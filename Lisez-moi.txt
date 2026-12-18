@@ -1,0 +1,6 @@
+PORTFOLIO — EZZOUBAIR GHAZAOUAT
+
+Extraire le dossier Portfolio-EG en entier et ouvrir index.html dans le navigateur.
+Garder les fichiers et le dossier assets à côté d’index.html.
+
+Une connexion Internet reste nécessaire pour les médias et PDF hébergés à distance.

@@ -1,0 +1,376 @@
+const bookImageCache = new Map();
+const portraitBookCovers = {
+  'brochure-langues': 'assets/books/shelf/brochure-langues.webp',
+  'histoire-cinema': 'assets/books/shelf/histoire-cinema.webp',
+  'msn-logos': 'assets/books/shelf/msn-logos.webp',
+  'lom-results': 'assets/books/shelf/lom-results.webp'
+};
+function bookPreviewIndices(book) {
+  return book.previewPages?.length ? book.previewPages : book.pages.map((_, index) => index);
+}
+function warmBookImage(src) {
+  if (!bookImageCache.has(src)) {
+    const image = new Image();
+    const promise = new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; });
+    image.src = src;
+    const ready = promise.then(() => image.decode ? image.decode() : undefined).catch(error => { bookImageCache.delete(src); throw error; });
+    bookImageCache.set(src, ready);
+    if (bookImageCache.size > 16) bookImageCache.delete(bookImageCache.keys().next().value);
+  }
+  return bookImageCache.get(src);
+}
+function warmBook(book) {
+  bookPreviewIndices(book).slice(0,3).forEach(index => warmBookImage(book.pages[index].src).catch(() => {}));
+}
+const bookShelfOrder = new Map([
+  'excel-magazine', 'recueil-fables', 'rammana',
+  'cahier-ramadan', 'al-qari-assaaid', 'arbaeen-excel', 'aghlifat-fosoul',
+  'brochure-langues', 'brochure-nm', 'rdp', 'rapport-stage-eg',
+  'lom-catalogue-v2', 'lom-results', 'msn-logos', 'cards', 'voyage-systeme-solaire'
+].map((id, index) => [id, index]));
+
+function libraryWall() {
+  const tones = ["#a37f55", "#728776", "#635849", "#8c7751", "#465647"];
+  const rows = Array.from({length: 3}, (_, row) => {
+    const spines = Array.from({length: 14}, (_, index) => {
+      const n = index + row * 3;
+      return `<i style="--spine-height:${56 + (n * 17) % 41}%;--spine-width:${2 + n % 4};--spine-tone:${tones[n % tones.length]};--spine-lean:${n % 7 === 5 ? -7 : 0}deg"></i>`;
+    });
+    return `<div class="library-wall-row">${spines.join("")}</div>`;
+  });
+  return `<div class="library-wall" aria-hidden="true">${rows.join("")}</div>`;
+}
+
+function mountBookLibrary(category, items, saved) {
+  const rank = book => {
+    if (book.id === 'excel-academy-livre') return bookShelfOrder.size + 2;
+    if (book.id === 'histoire-cinema') return bookShelfOrder.size + 1;
+    return bookShelfOrder.get(book.id) ?? bookShelfOrder.size;
+  };
+  const books = items.filter(project => project.pdf).sort((left, right) => rank(left) - rank(right));
+  content.innerHTML = '<section class="scene book-library-room" data-collection-view aria-labelledby="title">' +
+    libraryWall() +
+    sceneHeading(category,"book-library-heading") +
+    '<div class="library-layout"><div class="library-shelves" aria-label="Bibliothèque">' +
+    books.map(book =>
+      '<a class="work-link library-book" data-book-choice="' + book.id + '" href="' + projectHref(book) + '" aria-label="Feuilleter ' + book.title + '">' +
+      '<span class="library-book-object">' + (book.id === "excel-academy-livre"
+        ? '<span class="library-jacket"><span class="jacket-name">EXCEL<br>ACADEMY</span><span class="jacket-picture"><img src="' + book.image + '" alt="" decoding="async"></span><span class="jacket-edition">LE PROJET ÉDUCATIF<br><strong>2024 / 2025</strong></span></span>'
+        : book.id === 'voyage-systeme-solaire'
+          ? '<span class="library-solar-cover" aria-hidden="true"><span>Voyage dans <strong>le système<br>solaire</strong></span><i></i></span>'
+          : '<img src="' + (portraitBookCovers[book.id] || book.image) + '" alt="" decoding="async">') + '</span>' +
+      '<span class="library-book-name" ' + (book.language === "ar" ? 'dir="rtl" lang="ar"' : '') + '>' + book.title + '</span></a>'
+    ).join("") +
+    '</div><aside class="library-details" aria-label="Présentation du livre"><p class="library-detail-kicker"></p><h2 dir="auto"></h2>' +
+    '<p class="library-detail-description"></p><ul class="library-detail-features"></ul><a class="work-link library-read" href="#">Feuilleter ce livre</a></aside></div></section>';
+  const details = content.querySelector(".library-details");
+  const choices = [...content.querySelectorAll("[data-book-choice]")];
+  let selected = "";
+  let motion;
+  function select(book, animate = true) {
+    if (!book || selected === book.id) return;
+    selected = book.id;
+    const arabic = book.language === "ar";
+    choices.forEach(link => link.toggleAttribute("data-selected",link.dataset.bookChoice === book.id));
+    details.setAttribute("lang",book.language);
+    details.setAttribute("dir",arabic ? "rtl" : "ltr");
+    details.querySelector(".library-detail-kicker").textContent = book.format + " · " + bookPreviewIndices(book).length + (arabic ? " صفحة" : " pages");
+    details.querySelector("h2").textContent = book.title;
+    details.querySelector(".library-detail-description").textContent = book.description;
+    details.querySelector("ul").innerHTML = book.features.map(text => "<li>" + text + "</li>").join("");
+    const link = details.querySelector(".library-read");
+    link.href = projectHref(book);
+    link.textContent = arabic ? "تصفّح الكتاب" : "Feuilleter ce livre";
+    motion?.cancel();
+    if (animate && !reducedMotion.matches && details.animate) motion = details.animate([{opacity:.35,transform:"translateY(.35rem)"},{opacity:1,transform:"none"}],{duration:330,easing:"ease-out"});
+    warmBook(book);
+  }
+  choices.forEach(link => {
+    const choose = () => select(books.find(book => book.id === link.dataset.bookChoice));
+    link.addEventListener("pointerenter",choose);
+    link.addEventListener("focus",choose);
+    link.addEventListener("pointerdown",choose);
+  });
+  select(books.find(book => projectHref(book) === saved?.link) ?? books[0],false);
+  disposeView = () => motion?.cancel();
+}
+
+// The closed cover has one face; opening it reveals facing pages in reading order.
+function pdfPageGroups(project) {
+  const indices = bookPreviewIndices(project);
+  if (project.preimposedSpreads) return indices.map(index => [index]);
+  const groups = [indices.slice(0,1)];
+  for (let index=1;index<indices.length;index+=2) {
+    const pair=indices.slice(index,index+2);
+    groups.push(project.language==="ar" ? pair.reverse() : pair);
+  }
+  // Close on the actual back cover, even when the final open spread contains it.
+  if (groups[groups.length-1].length===2) groups.push([indices[indices.length-1]]);
+  return groups;
+}
+function pdfPageMarkup(project,index) {
+  const page=project.pages[index];
+  return '<div class="pdf-page"><img src="' + page.src + '" width="' + page.width + '" height="' + page.height + '" alt="' +
+    (project.language==="ar" ? "الصفحة " : "Page ") + (index+1) + '" decoding="async" fetchpriority="high" draggable="false"></div>';
+}
+function pdfClosedSide(project,group) {
+  const front=group[0]===bookPreviewIndices(project)[0];
+  return (front!==(project.language==="ar")) ? "right" : "left";
+}
+function pdfLayoutCount(project,group) {
+  return project.preimposedSpreads ? "full" : group.length;
+}
+function pdfCanvasRestTransform(project,group) {
+  return pdfLayoutCount(project,group)===1 ? "translateX("+(pdfClosedSide(project,group)==="right" ? "-25%" : "25%")+")" : "none";
+}
+function pdfTurnFaceMarkup(project,index,side) {
+  return '<div class="pdf-turn-face '+side+'">'+pdfPageMarkup(project,index)+'<span class="pdf-leaf-shade" aria-hidden="true"></span></div>';
+}
+function pdfSpreadMarkup(project,group,fullPage = false) {
+  return '<div class="pdf-spread" data-count="' + (fullPage ? "full" : pdfLayoutCount(project,group)) + '" data-closed-side="'+pdfClosedSide(project,group)+'" dir="ltr">'  + group.map(index=>pdfPageMarkup(project,index)).join("") + '</div>';
+}
+function leaveBookPreview() {
+  const page=content.querySelector(".published-book-page");
+  if (!page || reducedMotion.matches || !page.animate) return Promise.resolve();
+  if (page.bookExitPromise) return page.bookExitPromise;
+  const current=getComputedStyle(page);
+  page.dataset.leaving="true";
+  const movement=page.animate([{opacity:current.opacity,transform:current.transform},{opacity:0,transform:"translateY(.55rem) scale(.99)"}],{duration:280,easing:"ease-in",fill:"both"});
+  page.bookExitPromise=movement.finished.catch(()=>{});
+  return page.bookExitPromise;
+}
+function mountPublishedBook(project, category) {
+  if(project.id==="cards"){mountPlayingCards(project,category);return;}
+  if(project.foldedBrochure){mountFoldedBrochure(project,category);return;}
+  const arabic = project.language === "ar";
+  const indices = bookPreviewIndices(project);
+  const phoneReader = matchMedia("(max-width: 680px) and (orientation: portrait)").matches;
+  const compactPages = phoneReader && !project.preimposedSpreads;
+  const groups = compactPages ? indices.map(index => [index]) : pdfPageGroups(project);
+  const labels = arabic
+    ? { previous:"السابقة",next:"التالية",page:"صفحة",fullscreen:"ملء الشاشة",fit:"الخروج من ملء الشاشة",zoom:"تكبير المعاينة" }
+    : { previous:"Précédente",next:"Suivante",page:"Page",fullscreen:"Plein écran",fit:"Quitter le plein écran",zoom:"Zoom de la page" };
+  let position = 0, zoom = 1, turning = false, disposed = false;
+  let motions = [];
+  content.innerHTML = '<article class="project-page published-book-page" aria-labelledby="title">' +
+    '<header class="reader-topbar">' + localNavigation(category,true) +
+      '<div class="reader-book-name" ' + (arabic ? 'lang="ar" dir="rtl"' : '') + '><p>' + project.format + '</p><h1 id="title" tabindex="-1">' + project.title + '</h1>' + (project.bookVideos ? '<div class="reader-video-actions">' + project.bookVideos.map((video,index)=>'<button type="button" data-book-video="'+index+'">'+mediaIcon("play")+video.label+'</button>').join("")+'</div>' : '') +
+      (project.description ? '<details class="mobile-book-description"><summary>' + (arabic ? 'عن الكتاب' : 'À propos du livre') + '</summary><div>' + browseSafe(project.description) + '</div></details>' : '') + '</div></header>' +
+    '<section class="pdf-reader"' + (project.preimposedSpreads ? ' data-preimposed-spreads' : '') +
+      (phoneReader ? ' data-phone-reader' : '') + ' aria-label="' + (arabic ? "معاينة الكتاب" : "Aperçu du livre") + '">' +
+      '<div class="pdf-viewport"><div class="pdf-space"><div class="pdf-canvas" tabindex="0"><div class="pdf-sheet">' + pdfSpreadMarkup(project,groups[0],compactPages) + '</div></div></div></div>' +
+      '<nav class="pdf-toolbar" aria-label="' + (arabic ? "تصفح الصفحات" : "Feuilleter les pages") + '">' +
+        '<div class="pdf-turn-controls"><button type="button" data-pdf-step="-1">' + labels.previous + '</button><span class="pdf-position" aria-live="polite"></span><button type="button" data-pdf-step="1">' + labels.next + '</button></div>' +
+        '<div class="pdf-reading-tools"><label>' + labels.page + ' <input type="number" min="1" max="' + indices.length + '" value="1" step="1" inputmode="numeric"></label>' +
+          '<div class="pdf-zoom-controls" role="group" aria-label="' + labels.zoom + '"><button type="button" data-book-zoom="-1" aria-label="' + (arabic ? "تصغير" : "Réduire") + '">−</button><button type="button" class="pdf-fit" aria-label="' + (arabic ? "ملاءمة الصفحة" : "Ajuster la page") + '">100%</button><button type="button" data-book-zoom="1" aria-label="' + (arabic ? "تكبير" : "Agrandir") + '">+</button></div>' +
+          '<button type="button" class="pdf-fullscreen">' + labels.fullscreen + '</button></div></nav>' +
+      '<p class="pdf-error" role="status" hidden></p></section></article>';
+  const reader = content.querySelector(".pdf-reader");
+  const viewport = reader.querySelector(".pdf-viewport");
+  const canvas = reader.querySelector(".pdf-canvas");
+  let sheet = canvas.querySelector(".pdf-sheet");
+  const indicator = reader.querySelector(".pdf-position");
+  const jump = reader.querySelector("input");
+  const steps = [...reader.querySelectorAll("[data-pdf-step]")];
+  const full = reader.querySelector(".pdf-fullscreen");
+  const fit = reader.querySelector(".pdf-fit");
+  const error = reader.querySelector(".pdf-error");
+  if (arabic) reader.setAttribute("lang","ar");
+  function measure() {
+    const page = project.pages[groups[position][0]];
+    const ratio = page.width / page.height * (project.preimposedSpreads || compactPages ? 1 : 2);
+    const width = Math.min(Math.max(1,viewport.clientWidth - 32),Math.max(1,viewport.clientHeight - 32) * ratio);
+    const pixelRatio=window.devicePixelRatio||1;
+    canvas.style.width = Math.max(2,Math.round(width*zoom*pixelRatio/2)*2)/pixelRatio + "px";
+    canvas.style.aspectRatio = String(ratio);
+    canvas.style.transform = compactPages ? "none" : pdfCanvasRestTransform(project,groups[position]);
+    canvas.dataset.shadowCount=compactPages ? "full" : pdfLayoutCount(project,groups[position]);canvas.dataset.shadowSide=pdfClosedSide(project,groups[position]);
+    fit.textContent = Math.round(zoom * 100) + "%";
+    viewport.toggleAttribute("data-zoomed",zoom>1);
+  }
+  function sync() {
+    const numbers = groups[position].map(index=>indices.indexOf(index)+1).sort((a,b)=>a-b);
+    indicator.textContent = numbers.join("–") + " / " + indices.length;
+    jump.value = numbers[0]; jump.disabled = turning;
+    steps.forEach(button => { button.disabled = turning || position + Number(button.dataset.pdfStep) < 0 || position + Number(button.dataset.pdfStep) >= groups.length; });
+    [position+1,position+2].filter(index=>groups[index]).flatMap(index=>groups[index]).forEach(index=>warmBookImage(project.pages[index].src).catch(()=>{}));
+    measure();
+  }
+  const painted = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  async function go(index) {
+    if (turning || disposed || index<0 || index>=groups.length || index===position) return;
+    turning=true; error.hidden=true; viewport.setAttribute("data-turning",""); sync();
+    let incoming,leaf;
+    let committed=false;
+    const outgoing=sheet;
+    try {
+      await Promise.all(groups[index].map(page=>warmBookImage(project.pages[page].src)));
+      if (disposed) return;
+      incoming=document.createElement("div");
+      incoming.className="pdf-sheet pdf-incoming";
+      incoming.innerHTML=pdfSpreadMarkup(project,groups[index],compactPages);
+      await Promise.all([...incoming.querySelectorAll("img")].map(image=>image.decode ? image.decode() : Promise.resolve()));
+      if (disposed) return;
+      incoming.style.visibility="hidden";
+      canvas.append(incoming);
+      const animateTurn = !reducedMotion.matches && outgoing.animate;
+      if (animateTurn && (phoneReader || project.landscapePageTurns)) {
+        const fromRight = (index > position) !== arabic;
+        const angle = (fromRight ? -1 : 1) * (phoneReader ? 125 : 100);
+        leaf = document.createElement('div');
+        leaf.className = 'pdf-turn-leaf full-page-leaf ' + (phoneReader ? 'phone-page-leaf ' : '') + (fromRight ? 'from-right' : 'from-left');
+        leaf.setAttribute('aria-hidden', 'true');
+        leaf.innerHTML = pdfTurnFaceMarkup(project, groups[position][0], 'front') +
+          (phoneReader ? '<div class="pdf-turn-face back phone-page-reverse"></div>' : '');
+        const leafImage = leaf.querySelector('img');
+        if (leafImage.decode) await leafImage.decode();
+        if (disposed) return;
+        canvas.append(leaf);
+        incoming.style.visibility = '';
+        outgoing.style.visibility = 'hidden';
+        const options = { duration: phoneReader ? 680 : 820, easing: 'cubic-bezier(.42,.04,.24,1)', fill: 'both' };
+        motions = [
+          leaf.animate([{ transform: 'rotateY(0deg)', opacity: 1 },
+            { transform: `rotateY(${angle * .72}deg)`, opacity: 1, offset: .7 },
+            { transform: `rotateY(${angle}deg)`, opacity: 0 }], options),
+          leaf.querySelector('.pdf-leaf-shade').animate([{ opacity: 0 }, { opacity: .55 }], options)
+        ];
+        await Promise.all(motions.map(movement => movement.finished));
+      } else if (animateTurn && project.preimposedSpreads) {
+        motions=[outgoing.animate([{opacity:1},{opacity:0}],{duration:125,easing:"ease-in",fill:"forwards"})];
+        await motions[0].finished;
+      } else if (animateTurn) {
+        canvas.dataset.shadowCount=pdfLayoutCount(project,groups[index]);
+        canvas.dataset.shadowSide=pdfClosedSide(project,groups[index]);
+        const fromRight=(index>position)!==arabic;
+        const doubleTurn=groups[position].length===2 && groups[index].length===2;
+        if (doubleTurn) {
+          leaf=document.createElement("div");
+          leaf.className="pdf-turn-leaf " + (fromRight ? "from-right" : "from-left");
+          leaf.setAttribute("aria-hidden","true");
+          leaf.innerHTML=pdfTurnFaceMarkup(project,groups[position][fromRight ? 1 : 0],"front")+pdfTurnFaceMarkup(project,groups[index][fromRight ? 0 : 1],"back");
+          await Promise.all([...leaf.querySelectorAll("img")].map(image=>image.decode ? image.decode() : Promise.resolve()));
+          if (disposed) return;
+          canvas.append(leaf);
+          incoming.style.visibility="";
+          outgoing.style.clipPath=fromRight ? "inset(0 calc(50% + 1px) 0 0)" : "inset(0 0 0 calc(50% + 1px))";
+          motions=[leaf.animate([{transform:"rotateY(0deg)"},{transform:"rotateY(" + (fromRight ? -180 : 180) + "deg)"}],{duration:860,easing:"cubic-bezier(.42,.04,.24,1)",fill:"both"})];
+        } else {
+          const opening=groups[position].length===1 && groups[index].length===2;
+          const closing=groups[position].length===2 && groups[index].length===1;
+          const onRight=fromRight;
+          const options={duration:900,easing:"cubic-bezier(.38,.03,.23,1)",fill:"both"};
+          if(opening || closing) {
+            leaf=document.createElement("div");
+            leaf.className="pdf-turn-leaf cover-leaf "+(onRight ? "from-right" : "from-left");
+            leaf.setAttribute("aria-hidden","true");
+            const frontPage=opening ? groups[position][0] : groups[position][onRight ? 1 : 0];
+            const backPage=opening ? groups[index][onRight ? 0 : 1] : groups[index][0];
+            leaf.innerHTML=pdfTurnFaceMarkup(project,frontPage,"front")+pdfTurnFaceMarkup(project,backPage,"back");
+            await Promise.all([...leaf.querySelectorAll("img")].map(image=>image.decode ? image.decode() : Promise.resolve()));
+            if(disposed)return;
+            canvas.append(leaf);
+            if(opening) {
+              // A fixed spine and a separately centred stage keep the cover on its hinge.
+              incoming.style.clipPath=onRight ? "inset(0 0 0 calc(50% - 1px))" : "inset(0 calc(50% - 1px) 0 0)";
+              outgoing.style.visibility="hidden";
+            } else {
+              outgoing.style.clipPath=onRight ? "inset(0 calc(50% + 1px) 0 0)" : "inset(0 0 0 calc(50% + 1px))";
+            }
+            incoming.style.visibility="";
+            motions=[
+              canvas.animate([{transform:pdfCanvasRestTransform(project,groups[position])},{transform:pdfCanvasRestTransform(project,groups[index])}],options),
+              leaf.animate([{transform:"rotateY(0deg)"},{transform:"rotateY("+(onRight ? -180 : 180)+"deg)"}],options)
+            ];
+          } else {
+            // A direct page-number jump between closed covers has no intermediate spread.
+            incoming.style.visibility="";
+            motions=[outgoing.animate([{opacity:1},{opacity:0}],{duration:240,fill:"both"})];
+          }
+        }
+        if(leaf)leaf.querySelectorAll(".pdf-leaf-shade").forEach(shade=>motions.push(shade.animate([
+          {opacity:0},{opacity:.55,offset:.5},{opacity:0}
+        ],{duration:doubleTurn?860:900,easing:"ease-in-out",fill:"both"})));
+        await Promise.all(motions.map(movement=>movement.finished));
+      }
+      if (disposed) return;
+      incoming.style.zIndex="4";
+      incoming.className="pdf-sheet";
+      incoming.style.clipPath="";
+      incoming.style.visibility="";
+      outgoing.style.visibility="hidden";
+      if(leaf)leaf.style.visibility="hidden";
+      sheet=incoming; position=index; committed=true;
+      measure();
+      if (animateTurn && project.preimposedSpreads && !project.landscapePageTurns && !phoneReader) {
+        motions.push(incoming.animate([{opacity:0},{opacity:1}],{duration:180,easing:"ease-out"}));
+        await motions.at(-1).finished;
+      }
+      // Preserve the decoded incoming spread and paint it before retiring the leaf.
+      await painted();
+      outgoing.remove(); leaf?.remove();
+      incoming.style.zIndex="";
+      motions.forEach(movement=>movement.cancel()); motions=[];
+      viewport.scrollTo({top:0,left:0,behavior:"instant"});
+    } catch (failure) {
+      if (!disposed && failure?.name!=="AbortError") {
+        error.textContent=arabic ? "تعذّر تحميل الصفحة. أعد المحاولة." : "La page n’a pas pu être chargée. Réessayez.";
+        error.hidden=false;
+      }
+    } finally {
+      if (!committed) {
+        incoming?.remove(); leaf?.remove();
+        outgoing.style.clipPath=""; outgoing.style.visibility="";
+        motions.forEach(movement=>movement.cancel()); motions=[];
+      }
+      turning=false;
+      viewport.removeAttribute("data-turning");
+      if (!disposed) sync();
+    }
+  }
+  steps.forEach(button => button.addEventListener("click",() => go(position + Number(button.dataset.pdfStep))));
+  jump.addEventListener("change",() => {
+    const page=indices[Math.max(0,Math.min(indices.length-1,(Number(jump.value)||1)-1))];
+    const target=page===indices[indices.length-1] ? groups.length-1 : groups.findIndex(group=>group.includes(page));
+    if (target===position) sync(); else go(target);
+  });
+  function onBookKey(event) {
+    if (document.querySelector(".book-video-dialog[open]")) return;
+    if (disposed || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!["ArrowLeft","ArrowRight"].includes(event.key)) return;
+    if (event.target?.matches?.("input,textarea,select") || event.target?.isContentEditable) return;
+    event.preventDefault();
+    go(position + ((event.key==="ArrowRight")!==arabic ? 1 : -1));
+  }
+  document.addEventListener("keydown",onBookKey);
+  reader.querySelectorAll("[data-book-zoom]").forEach(button => button.addEventListener("click",() => {
+    zoom = Math.min(2.5,Math.max(1,zoom + Number(button.dataset.bookZoom)*.25)); measure();
+  }));
+  fit.addEventListener("click",() => { zoom = 1; measure(); viewport.scrollTo({top:0,left:0,behavior:"instant"}); });
+  full.hidden = !document.fullscreenEnabled || !reader.requestFullscreen;
+  full.addEventListener("click",async () => {
+    try { if (document.fullscreenElement === reader) await document.exitFullscreen(); else await reader.requestFullscreen(); } catch {}
+  });
+  reader.addEventListener("fullscreenchange",() => { full.textContent = document.fullscreenElement === reader ? labels.fit : labels.fullscreen; measure(); });
+  const observer = new ResizeObserver(measure); observer.observe(viewport);
+  const releasePan=installReaderPan(viewport);
+  warmBook(project); sync();
+  let closeBookVideo;
+  const root=content.querySelector(".published-book-page");
+  function presentVideo(index,automatic=false) {
+    if(disposed)return;
+    closeBookVideo?.();
+    if(automatic)root.setAttribute("data-book-intro-pending","");
+    closeBookVideo=showBookVideoDialog(project.bookVideos[index],()=>{
+      closeBookVideo=undefined;
+      if(disposed)return;
+      root.removeAttribute("data-book-intro-pending");
+      if(automatic&&!reducedMotion.matches&&root.animate)root.animate([{opacity:0,transform:"translateY(.5rem)"},{opacity:1,transform:"none"}],{duration:420,easing:"ease-out"});
+    });
+  }
+  root.querySelectorAll("[data-book-video]").forEach(button=>button.addEventListener("click",()=>presentVideo(Number(button.dataset.bookVideo))));
+  if(project.bookVideos?.length && project.bookVideoAutoPlay !== false && !seenBookOpenings.has(project.id)) {
+    seenBookOpenings.add(project.id);presentVideo(0,true);
+  }
+  disposeView = () => { disposed=true; releasePan(); closeBookVideo?.(); motions.forEach(movement=>movement.cancel()); observer.disconnect(); document.removeEventListener("keydown",onBookKey); };
+}

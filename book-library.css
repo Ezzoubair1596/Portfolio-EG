@@ -1,0 +1,120 @@
+.book-library-room { width:min(100%,100rem); padding-block:clamp(1rem,3vh,2rem) 2rem; }
+.book-library-heading { margin-bottom:clamp(1.3rem,3vh,2.5rem); }
+.book-library-heading .scene-title { font-size:clamp(2rem,4vw,4.1rem); }
+.book-library-heading .scene-copy { color:#bdc7b5; max-width:45rem; }
+.library-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(16rem,.36fr); gap:clamp(2rem,5vw,5rem); align-items:center; }
+.library-shelves { display:grid; gap:clamp(1.4rem,4vh,2.8rem); min-width:0; }
+.library-shelf { position:relative; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; gap:clamp(1rem,3vw,3rem); padding:0 .8rem; }
+.library-shelf::after { content:""; pointer-events:none; position:absolute; inset:clamp(8rem,21vh,13rem) -.5rem auto; height:.35rem; border-radius:1px; background:linear-gradient(#a79b7480,#544f3f); box-shadow:0 .4rem .9rem #07170f80; }
+.library-book { min-width:0; display:grid; grid-template-rows:clamp(8rem,21vh,13rem) auto; gap:.9rem; position:relative; }
+.library-book-object { display:block; height:100%; width:100%; min-width:0; position:relative; }
+.library-book-object img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center bottom; filter:drop-shadow(.4rem .4rem .4rem #06110b80); transform-origin:center bottom; transition:transform .4s cubic-bezier(.2,.7,.25,1),filter .4s; }
+.library-book:is(:hover,:focus-visible) .library-book-object img { transform:translateY(-.4rem) rotate(-1deg); filter:drop-shadow(.4rem .7rem .55rem #06110b90); }
+.library-solar-cover {
+  position:absolute; inset:0 auto 0 50%; translate:-50% 0;
+  width:min(100%,calc(var(--shelf-book-height) * .704));
+  display:grid; justify-items:center; align-items:start; overflow:hidden;
+  container-type:inline-size; isolation:isolate;
+  border-inline-start:2px solid #3d93a1; border-radius:1px 3px 3px 1px;
+  background:radial-gradient(ellipse at 0 0,#1c677a,transparent 72%),#081c2e;
+  box-shadow:.35rem .4rem .5rem #0b170e6e;
+  transform-origin:center bottom; transition:transform .4s cubic-bezier(.2,.7,.25,1);
+}
+.library-solar-cover > span {
+  position:relative; z-index:1; padding:32% .18rem 0; color:#fff9eb;
+  text-align:center; text-transform:uppercase; font:750 clamp(.48rem,7.7cqw,.85rem)/1.1 var(--sans);
+  letter-spacing:.075em;
+}
+.library-solar-cover strong {
+  display:block; margin-top:.24em; font:800 clamp(.69rem,12.4cqw,1.55rem)/1.06 var(--display);
+  letter-spacing:-.012em;
+}
+.library-solar-cover i {
+  position:absolute; inset:auto 0 0; height:53%;
+  background:url('assets/r2-dec17/voyage-systeme-solaire/page-001.webp') 46% bottom / auto 279% no-repeat;
+  mask-image:linear-gradient(transparent, #000 27% 94%, #000d);
+}
+.library-book:is(:hover,:focus-visible) .library-solar-cover { transform:translateY(-.4rem) rotate(-1deg); }
+.library-book-name { color:#d6ddc6; text-align:center; font:500 clamp(.86rem,1.1vw,1.04rem)/1.5 var(--sans); max-width:15rem; margin-inline:auto; transition:color .25s; }
+.library-book-name:lang(ar) { font-family:"Portfolio Arabic",var(--sans); line-height:1.8; font-size:.9rem; }
+.library-book[data-selected] .library-book-name { color:#ffe6ae; }
+.library-details { min-width:0; padding-block:1.6rem; border-block:1px solid #b8c29f45; }
+.library-detail-kicker { color:#b2bd9b; font-size:.79rem; line-height:1.8; }
+.library-details h2 { font:500 clamp(1.5rem,2.2vw,2.2rem)/1.3 var(--display); color:#f4ebcc; margin-top:.8rem; }
+.library-detail-description { color:#c0cbb8; font-size:.96rem; line-height:1.8; margin-top:1rem; }
+.library-detail-features { padding:0; margin:1.1rem 0 0; list-style:none; display:grid; gap:.5rem; color:#9ead99; font-size:.83rem; line-height:1.7; }
+.library-detail-features li { padding-inline-start:.8rem; border-inline-start:1px solid #9eac8557; }
+.library-read { display:inline-flex; justify-content:center; align-items:center; min-height:2.8rem; padding:.6rem 1.1rem; margin-top:1.5rem; color:#243327; background:#e6d7a9; border-radius:.5rem; border:1px solid #f6e8bd; font-size:.9rem; font-weight:600; }
+.library-read:hover { background:#fff0c5; }
+.library-details:lang(ar) { font-family:"Portfolio Arabic",var(--sans); }
+.library-details:lang(ar) h2 { font:600 clamp(1.25rem,1.8vw,1.65rem)/1.9 "Portfolio Arabic",var(--sans); }
+.library-details:lang(ar) .library-detail-description { line-height:2; }
+body:has(.published-book-page),:root:has(.published-book-page) { overflow:hidden; }
+.published-book-page { width:100%; max-width:none; min-height:0; height:100dvh; padding:clamp(.65rem,1.7vh,1.2rem) clamp(.7rem,2vw,2rem); display:grid; grid-template-rows:auto minmax(0,1fr); gap:.6rem; }
+.reader-topbar { display:flex; align-items:center; gap:1.5rem; min-height:3.5rem; }
+.reader-topbar .local-nav { margin:0; flex:none; }
+.reader-topbar .book-local-nav { flex-direction:column; align-items:flex-start; gap:.4rem; }
+.reader-topbar .book-local-nav .home-link { min-height:1.95rem; padding:.25rem .62rem; font-size:.71rem; }
+.book-return-icon { width:1.15rem; height:1.15rem; object-fit:contain; }
+.reader-topbar .nav-control { min-height:2.6rem; padding:.5rem .85rem; font-size:.82rem; }
+.reader-book-name { min-width:0; flex:1; text-align:end; }
+.reader-book-name p { font-size:.75rem; color:#aaba9f; line-height:1.5; }
+.reader-book-name h1 { font:500 clamp(1rem,1.65vw,1.45rem)/1.5 var(--display); color:#eee8cf; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.reader-book-name:lang(ar) { font-family:"Portfolio Arabic",var(--sans); }
+.reader-book-name:lang(ar) h1 { font:500 clamp(.92rem,1.5vw,1.2rem)/1.9 "Portfolio Arabic",var(--sans); }
+.pdf-reader { width:100%; height:100%; min-height:0; position:relative; display:grid; grid-template-rows:minmax(0,1fr) auto; color:#e9edd9; }
+.pdf-viewport { min-height:0; min-width:0; overflow:auto; scrollbar-width:thin; scrollbar-color:#6d7c60 transparent; border-radius:.6rem; background:radial-gradient(ellipse at 50% 40%,#58684b28,transparent 72%); }
+.pdf-space { min-width:100%; min-height:100%; display:grid; place-items:center; padding:1rem; }
+.pdf-viewport[data-zoomed] .pdf-space { width:max-content; height:max-content; }
+.pdf-canvas { position:relative; flex:none; isolation:isolate; perspective:3000px; min-width:1px; min-height:1px; background:transparent; box-shadow:0 .65rem 2.2rem #07150e7a; }
+.pdf-sheet { position:absolute; inset:0; z-index:2; backface-visibility:hidden; -webkit-backface-visibility:hidden; background:#fff; will-change:transform; }
+.pdf-incoming { z-index:1; }
+.pdf-page { position:absolute; inset:0; overflow:hidden; background:#fff; }
+.pdf-page img { position:absolute; inset:0; width:100%; height:100%; max-width:none; object-fit:contain; user-select:none; }
+.pdf-toolbar { display:flex; justify-content:space-between; align-items:center; gap:.7rem; padding-top:.75rem; min-height:3.6rem; }
+.pdf-turn-controls,.pdf-reading-tools,.pdf-zoom-controls { display:flex; align-items:center; gap:.5rem; }
+.pdf-toolbar button { display:inline-flex; align-items:center; justify-content:center; min-height:2.6rem; padding:.45rem .85rem; background:#253b2e; border:1px solid #a6b79245; border-radius:.45rem; color:#e8ebd4; font-size:.83rem; }
+.pdf-toolbar button:hover:not(:disabled) { background:#3c5540; border-color:#b9c89e; }
+.pdf-toolbar button:disabled { opacity:.3; cursor:default; }
+.pdf-toolbar :is([data-pdf-step],[data-card-step],[data-brochure-face]) {
+ background:#fff; border:1px solid #fff; color:#183125; font-weight:700;
+}
+.pdf-toolbar :is([data-pdf-step],[data-card-step],[data-brochure-face]):is(:hover,:focus-visible):not(:disabled) {
+ background:#e9f2e5; border-color:#b5ceb9;
+}
+.pdf-position { text-align:center; min-width:5.5rem; color:#c8d2b9; font-size:.84rem; font-variant-numeric:tabular-nums; }
+.pdf-reading-tools label { display:flex; align-items:center; gap:.5rem; color:#bbc9b0; font-size:.8rem; }
+.pdf-reading-tools input { min-height:2.6rem; width:3.5rem; padding:.25rem; text-align:center; background:#182b20; color:#e8ebd4; border:1px solid #a6b79245; border-radius:.45rem; font:inherit; }
+.pdf-zoom-controls { gap:0; border:1px solid #a6b79245; border-radius:.45rem; overflow:hidden; }
+.pdf-zoom-controls button { border:0; border-radius:0; min-width:2.3rem; padding-inline:.6rem; }
+.pdf-zoom-controls .pdf-fit { min-width:3.7rem; font-size:.76rem; }
+.pdf-reader:lang(ar) .pdf-toolbar { font-family:"Portfolio Arabic",var(--sans); }
+.pdf-error { position:absolute; bottom:4rem; left:50%; transform:translateX(-50%); padding:.6rem 1rem; background:#382e23; border-radius:.5rem; color:#f5d4ad; font:400 .9rem/1.7 "Portfolio Arabic",var(--sans); z-index:4; }
+.pdf-reader:fullscreen { height:100dvh; padding:.8rem; background:#1a2b21; }
+@media (max-width:900px) {
+ .library-layout { grid-template-columns:minmax(0,1fr); gap:2rem; }
+ .library-details { max-width:46rem; width:100%; margin-inline:auto; }
+ .library-details h2 { font-size:1.8rem; }
+ .library-shelf::after { inset-block-start:clamp(8rem,23vh,12rem); }
+ .library-book { grid-template-rows:clamp(8rem,23vh,12rem) auto; }
+}
+@media (max-width:620px) {
+ .library-shelf { gap:.65rem; padding:0; }
+ .library-book-name { font-size:.76rem; }
+ .library-book-name:lang(ar) { font-size:.7rem; }
+ .book-library-heading .scene-title { font-size:clamp(1.8rem,7vw,2.6rem); }
+ .reader-topbar { flex-wrap:wrap; gap:.3rem; }
+ .reader-topbar .local-nav { gap:.3rem; }
+ .reader-book-name { flex-basis:100%; text-align:start; }
+ .reader-book-name p { display:none; }
+ .reader-book-name h1 { font-size:1rem; }
+ .pdf-toolbar { flex-wrap:wrap; justify-content:center; gap:.5rem; }
+ .pdf-reading-tools { justify-content:center; }
+ .pdf-toolbar button { min-height:2.4rem; font-size:.74rem; padding-inline:.65rem; }
+ .pdf-reading-tools label { font-size:.72rem; }
+ .pdf-reading-tools input { min-height:2.4rem; width:3rem; }
+ .pdf-zoom-controls button { min-width:2rem; }
+ .pdf-fullscreen { max-width:7.8rem; }
+}
+@media (prefers-reduced-motion:reduce) { .library-book-object img,.library-book-name,.library-solar-cover { transition:none; } }
+:root:has(.published-book-page) { scrollbar-gutter:auto; }

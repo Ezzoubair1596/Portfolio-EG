@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Portfolio d’Ezzoubair Ghazaouat, infographiste et éditeur.">
+  <title>Ezzoubair Ghazaouat · Infographiste &amp; Éditeur</title>
+  <link rel="icon" href="assets/eg-favicon.png" type="image/png" sizes="64x64">
+  <link rel="stylesheet" href="style.css?v=82">
+  <link rel="stylesheet" href="worlds.css?v=17">
+  <link rel="stylesheet" href="film-player.css?v=86">
+  <link rel="stylesheet" href="audio-library.css?v=86">
+  <link rel="stylesheet" href="video-library.css?v=56">
+  <link rel="stylesheet" href="book-library.css?v=78">
+  <link rel="stylesheet" href="refinements.css?v=75">
+  <link rel="stylesheet" href="additions.css?v=48">
+  <link rel="stylesheet" href="material-studio.css?v=75">
+  <link rel="stylesheet" href="new-collections.css?v=78">
+  <link rel="stylesheet" href="collection-rooms.css?v=82">
+  <link rel="stylesheet" href="studio-backgrounds.css?v=68">
+  <link rel="stylesheet" href="site-intro.css?v=69">
+  <link rel="stylesheet" href="about-home.css?v=82">
+  <link rel="stylesheet" href="mobile-layout.css?v=86">
+  <script src="film-player.js?v=86" defer></script>
+  <script src="world-icons.js?v=17" defer></script>
+  <script src="home-music.js?v=66" defer></script>
+  <script src="social-carousel.js?v=86" defer></script>
+  <script src="works-catalog.js?v=81" defer></script>
+  <script src="books-catalog.js?v=75" defer></script>
+  <script src="packaging-catalog.js?v=75" defer></script>
+  <script src="audio-library.js?v=86" defer></script>
+  <script src="video-library.js?v=86" defer></script>
+  <script src="book-library.js?v=84" defer></script>
+  <script src="media-guard.js?v=17" defer></script>
+  <script src="book-extras.js?v=44" defer></script>
+  <script src="material-catalog.js?v=76" defer></script>
+  <script src="product-studio.js?v=84" defer></script>
+  <script src="media-interactions.js?v=86" defer></script>
+  <script src="new-collections.js?v=79" defer></script>
+  <script src="folder-viewer.js?v=78" defer></script>
+  <script src="gallery-dimensions.js?v=62" defer></script>
+  <script src="browse-board.js?v=85" defer></script>
+  <script src="site-intro.js?v=66" defer></script>
+  <script src="home-film-covers.js?v=64" defer></script>
+  <script src="home-filmstrip.js?v=64" defer></script>
+  <script src="portfolio.js?v=86" defer></script>
+</head>
+<body data-world="accueil">
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <main id="contenu" tabindex="-1"></main>
+  <dialog id="site-intro" class="site-intro" aria-label="Bienvenue dans le portfolio d’Ezzoubair Ghazaouat">
+    <div class="site-intro-layout">
+      <div class="site-intro-stage" aria-hidden="true">
+        <div class="site-intro-dial"></div>
+        <div class="site-intro-sections"></div>
+        <div class="site-intro-emblem"><img src="assets/eg-spine.webp" alt="" fetchpriority="high"><span></span></div>
+      </div>
+      <div class="site-intro-action"><button type="button" class="site-intro-enter" hidden>Cliquez pour entrer</button></div>
+    </div>
+  </dialog>
+  <div class="portal" aria-hidden="true" hidden>
+    <div class="portal-field"></div>
+    <div class="portal-display">
+      <div class="portal-scene">
+        <span class="portal-panel"></span><span class="portal-panel"></span><span class="portal-panel"></span>
+      </div>
+      <span class="portal-title"></span>
+    </div>
+  </div>
+  <dialog id="work-preview" class="work-preview" aria-labelledby="preview-title">
+    <section class="preview-shell">
+      <header class="preview-header preview-chrome">
+        <div class="preview-heading">
+          <p id="preview-kind" dir="auto"></p>
+          <h2 id="preview-title" dir="auto"></h2>
+        </div>
+        <div class="preview-actions">
+          <button type="button" class="preview-design-toggle" hidden>Voir la vidéo</button>
+          <button type="button" class="preview-zoom" aria-label="Agrandir à 200 %" aria-pressed="false" hidden>2×</button>
+          <button type="button" class="preview-return">Retour <span class="close-mark" aria-hidden="true"></span></button>
+        </div>
+      </header>
+      <div class="preview-body"></div>
+      <nav class="preview-queue preview-chrome" aria-label="Parcourir la collection" hidden>
+        <button type="button" data-preview-step="-1">Précédent</button>
+        <span class="preview-position" aria-live="polite" aria-atomic="true"></span>
+        <button type="button" data-preview-step="1">Suivant</button>
+      </nav>
+    </section>
+  </dialog>
+</body>
+</html>

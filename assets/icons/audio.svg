@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="metal" x1="18" y1="10" x2="106" y2="116" gradientUnits="userSpaceOnUse"><stop stop-color="#e8f0bc"/><stop offset=".28" stop-color="#fff8d5"/><stop offset=".57" stop-color="#b7c582"/><stop offset="1" stop-color="#566947"/></linearGradient>
+    <linearGradient id="deep" x1="20" y1="10" x2="98" y2="120" gradientUnits="userSpaceOnUse"><stop stop-color="#566947"/><stop offset=".5" stop-color="#30313b"/><stop offset="1" stop-color="#1b1c27"/></linearGradient>
+    <linearGradient id="rim" x1="10" y1="10" x2="118" y2="118" gradientUnits="userSpaceOnUse"><stop stop-color="#e8f0bc"/><stop offset="1" stop-color="#b7c582"/></linearGradient>
+    <linearGradient id="paper" x1="10" y1="10" x2="120" y2="110" gradientUnits="userSpaceOnUse"><stop stop-color="#fff8d5"/><stop offset="1" stop-color="#e8f0bc"/></linearGradient>
+    
+  </defs>
+  <path d="M28 77V57a36 36 0 0 1 72 0v20" fill="none" stroke="#101211" stroke-width="18" stroke-linecap="round" opacity=".7" transform="translate(0 3)"/>
+<path d="M27 76V57a37 37 0 0 1 74 0v19" fill="none" stroke="url(#metal)" stroke-width="15" stroke-linecap="round"/>
+<path d="M27 58a37 37 0 0 1 74 0" fill="none" stroke="#f5f2c1" stroke-width="1.9" opacity=".84"/>
+<path d="M35 59a29 29 0 0 1 58 0" fill="none" stroke="#1f2b22" stroke-width="5" opacity=".95"/>
+<rect x="12" y="60" width="25" height="43" rx="9" fill="url(#metal)" stroke="#dcebb3" stroke-width="1.4"/>
+<rect x="91" y="60" width="25" height="43" rx="9" fill="url(#metal)" stroke="#dcebb3" stroke-width="1.4"/>
+<rect x="29" y="62" width="12" height="39" rx="5.5" fill="url(#deep)" stroke="#98a86e" stroke-width="1.2"/>
+<rect x="87" y="62" width="12" height="39" rx="5.5" fill="url(#deep)" stroke="#98a86e" stroke-width="1.2"/>
+<path d="M18 70v22m92-22v22" stroke="#fcfccd" stroke-width="1.45" opacity=".6" stroke-linecap="round"/>
+<g stroke="url(#metal)" stroke-width="4.7" stroke-linecap="round">
+<path d="M47 78v8M55 72v20M64 62v40M73 69v26M81 78v8"/>
+</g>
+</svg>
+

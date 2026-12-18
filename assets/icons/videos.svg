@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="metal" x1="18" y1="10" x2="106" y2="116" gradientUnits="userSpaceOnUse"><stop stop-color="#ffdcb0"/><stop offset=".28" stop-color="#fff3ce"/><stop offset=".57" stop-color="#df9364"/><stop offset="1" stop-color="#754332"/></linearGradient>
+    <linearGradient id="deep" x1="20" y1="10" x2="98" y2="120" gradientUnits="userSpaceOnUse"><stop stop-color="#754332"/><stop offset=".5" stop-color="#30313b"/><stop offset="1" stop-color="#1b1c27"/></linearGradient>
+    <linearGradient id="rim" x1="10" y1="10" x2="118" y2="118" gradientUnits="userSpaceOnUse"><stop stop-color="#ffdcb0"/><stop offset="1" stop-color="#df9364"/></linearGradient>
+    <linearGradient id="paper" x1="10" y1="10" x2="120" y2="110" gradientUnits="userSpaceOnUse"><stop stop-color="#fff3ce"/><stop offset="1" stop-color="#ffdcb0"/></linearGradient>
+    
+  </defs>
+  <path d="M19 45h90v60c0 5-4 9-9 9H28c-5 0-9-4-9-9Z" fill="#100d13" opacity=".52" transform="translate(0 3)"/>
+<rect x="16" y="43" width="96" height="67" rx="9" fill="url(#deep)" stroke="url(#rim)" stroke-width="1.8"/>
+<path d="M17 55h94v12H17z" fill="#18171d" opacity=".85"/>
+<path d="M16 45 104 15a5 5 0 0 1 6 4l5 13-98 24Z" fill="url(#metal)" stroke="#ffe7c7" stroke-opacity=".54" stroke-width="1.3"/>
+<path d="m35 39 10-4 13 12-13 4Zm27-9 12-4 13 13-13 3Zm27-9 12-4 13 13-13 3Z" fill="#2a2328" opacity=".92"/>
+<clipPath id="strip"><rect x="16" y="49" width="96" height="12" rx="1"/></clipPath>
+<g clip-path="url(#strip)" fill="url(#metal)"><path d="m20 49 11 0-9 12H11Zm27 0h13L50 61H37Zm29 0h13L79 61H66Zm28 0h13l-10 12H94Z"/></g>
+<path d="M57 73q-2-1-2 2v22q0 3 3 1l19-12q2-1.8 0-3.6Z" fill="url(#metal)" stroke="#ffe8c8" stroke-width="1.2"/>
+<path d="M27 100h18m38 0h18" stroke="#e2a87c" stroke-width="1.7" stroke-linecap="round" opacity=".7"/>
+<circle cx="22" cy="49" r="3.2" fill="#1b171b" stroke="#ffe4c0" stroke-width="1.15"/>
+</svg>
+

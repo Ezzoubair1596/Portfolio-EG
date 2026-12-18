@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="metal" x1="18" y1="10" x2="106" y2="116" gradientUnits="userSpaceOnUse"><stop stop-color="#f5e5b0"/><stop offset=".28" stop-color="#fff9dc"/><stop offset=".57" stop-color="#c6aa69"/><stop offset="1" stop-color="#776441"/></linearGradient>
+    <linearGradient id="deep" x1="20" y1="10" x2="98" y2="120" gradientUnits="userSpaceOnUse"><stop stop-color="#776441"/><stop offset=".5" stop-color="#30313b"/><stop offset="1" stop-color="#1b1c27"/></linearGradient>
+    <linearGradient id="rim" x1="10" y1="10" x2="118" y2="118" gradientUnits="userSpaceOnUse"><stop stop-color="#f5e5b0"/><stop offset="1" stop-color="#c6aa69"/></linearGradient>
+    <linearGradient id="paper" x1="10" y1="10" x2="120" y2="110" gradientUnits="userSpaceOnUse"><stop stop-color="#fff9dc"/><stop offset="1" stop-color="#f5e5b0"/></linearGradient>
+    
+  </defs>
+  <path d="M10 32q23-8 54 8 31-16 54-8v66q-26-3-54 13-28-16-54-13Z" fill="#131915" opacity=".5" transform="translate(0 3)"/>
+<path d="M9 31q26-8 55 9 29-17 55-9v65q-30-4-55 14-26-18-55-14Z" fill="#61745a" stroke="#cdce9f" stroke-width="1.6"/>
+<path d="M14 29q26-7 50 10 24-17 50-10v60q-26-3-50 15-24-18-50-15Z" fill="#b4a077" stroke="#e8d4a1" stroke-width="1.8"/>
+<path d="M18 20c18-2 33 3 46 15v66c-14-12-30-17-46-16Z" fill="url(#metal)" stroke="#f3e1b1" stroke-width="1.3"/>
+<path d="M64 35c13-12 28-17 46-15v65c-16-1-32 4-46 16Z" fill="url(#paper)" stroke="#f4e7be" stroke-width="1.3"/>
+<path d="M64 36v65" stroke="#635538" stroke-opacity=".75" stroke-width="2.6"/>
+<g fill="none" stroke="#675b41" stroke-width="2.3" stroke-linecap="round" opacity=".82">
+<path d="M27 37q14 1 27 10M27 46q14 1 27 10M27 55q14 1 27 10M27 64q14 1 27 10M27 73q10 1 18 5"/>
+<path d="M73 70q14-9 29-10M73 79q14-9 29-10M73 88q10-6 21-8"/>
+</g>
+<path d="M75 39q13-7 26-8v22q-13 1-26 9Z" fill="#829271"/>
+<path d="M77 54q13-6 22-19m-17 13q10 1 13-8" stroke="#e8e5b4" fill="none" stroke-width="1.7" stroke-linecap="round"/>
+<path d="M86 99v16l6-5 6 2V93" fill="#ab6848" stroke="#e4ad79" stroke-width="1" stroke-linejoin="round"/>
+</svg>
+

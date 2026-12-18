@@ -1,0 +1,103 @@
+function folderSymbol(){return '<svg viewBox="0 0 64 50" fill="none" aria-hidden="true"><path d="M3 12V6a3 3 0 0 1 3-3h18l7 8h27a3 3 0 0 1 3 3v30a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="currentColor" opacity=".35"/><path d="M3 15h58v29a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="currentColor"/><path d="M12 26h24M12 33h16" stroke="var(--folder-ink,#24322c)" stroke-width="2"/></svg>';}
+function renderFolderPreview(project){
+ if (project.id === 'folder-carrousels') {
+  renderDesignCarousel(project.gallery);
+  return;
+ }
+ const views=(project.gallery||[]).filter(view=>!view.hidden),safe=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ preview.dataset.mediaType='folder';previewZoom.hidden=true;
+ previewBody.innerHTML='<section class="open-work-folder"><div class="folder-tab">'+safe(project.title)+'</div><div class="folder-layout"><div class="folder-stage preview-media"></div><aside class="folder-index" aria-label="Choisir un visuel">'+views.map((v,i)=>'<button type="button" data-folder-page="'+i+'" aria-label="Visuel '+(i+1)+'" aria-pressed="false"><img src="'+safe(v.thumb||v.image)+'" alt="" loading="lazy"><span>'+String(i+1).padStart(2,'0')+'</span></button>').join('')+'</aside></div></section>';
+ const host=previewBody.querySelector('.folder-stage');
+ const folder=previewBody.querySelector('.open-work-folder');
+ if (project.category === 'imprimes') {
+  folder.classList.add('print-proof');
+ }
+ function select(index){const v=views[index];folder.style.setProperty('--proof-aspect', v.width && v.height ? v.width / v.height : 1.4);host.querySelector('video')?.pause();host.innerHTML=v.clip?filmPlayerMarkup(v.clip,v.image,'Vidéo du dossier'):'<figure class="folder-image preview-image" tabindex="0" aria-label="Agrandir le visuel"><img src="'+safe(v.image)+'" alt="Visuel '+(index+1)+'" draggable="false"></figure>';if(v.clip)mountFilmPlayer(host);else wireImageZoom(host.querySelector('figure'));if(!reducedMotion.matches)host.animate?.([{opacity:.25,transform:'translateX(18px)'},{opacity:1,transform:'translateX(0)'}],{duration:280,easing:'ease-out'});previewState.zoom={scale:1,x:0,y:0};previewBody.querySelectorAll('[data-folder-page]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.folderPage)===index)));}
+ previewBody.querySelectorAll('[data-folder-page]').forEach(b=>b.addEventListener('click',()=>select(Number(b.dataset.folderPage))));if(views.length)select(0);
+}
+
+function renderDesignCarousel(views, { video = false, social = false } = {}) {
+  preview.dataset.mediaType = video ? 'video-carousel' : social ? 'photo-carousel' : 'design-carousel';
+  previewZoom.hidden = true;
+  const itemName = video ? 'Vidéo' : 'Visuel';
+  const collectionName = video ? 'vidéos' : 'visuels';
+  const poster = (view, index) => `<img src="${browseSafe(view.carouselImage || view.image)}" alt="" decoding="async" loading="${index < 2 || (social && index === views.length - 1) ? 'eager' : 'lazy'}" draggable="false">`;
+  previewBody.innerHTML = `<section class="design-carousel" aria-label="Carrousel de ${collectionName}">
+    <div class="design-carousel-rail" tabindex="0" aria-label="Parcourir les ${collectionName}">
+      ${views.map((view, index) => `<figure class="design-carousel-art" data-slide="${index}" aria-hidden="true">
+        ${poster(view, index)}
+      </figure>`).join('')}
+      <button class="design-carousel-arrow" type="button" data-carousel-step="-1" aria-label="${video ? 'Vidéo précédente' : 'Visuel précédent'}">${mediaIcon('left')}</button>
+      <button class="design-carousel-arrow" type="button" data-carousel-step="1" aria-label="${video ? 'Vidéo suivante' : 'Visuel suivant'}">${mediaIcon('right')}</button>
+    </div>
+    <footer class="design-carousel-footer">
+      <div class="design-carousel-dots" role="group" aria-label="${video ? 'Choisir une vidéo' : 'Choisir un visuel'}">
+        ${views.map((_, index) => `<button type="button" data-folder-page="${index}" aria-label="${itemName} ${index + 1} sur ${views.length}" aria-pressed="false"></button>`).join('')}
+      </div>
+      <p class="design-carousel-count" aria-live="polite"></p>
+    </footer>
+  </section>`;
+  const rail = previewBody.querySelector('.design-carousel-rail');
+  const slides = [...rail.querySelectorAll('[data-slide]')];
+  const arrows = [...rail.querySelectorAll('[data-carousel-step]')];
+  const dots = [...previewBody.querySelectorAll('[data-folder-page]')];
+  const count = previewBody.querySelector('.design-carousel-count');
+  let active = -1;
+  let pointer;
+
+  function select(index) {
+    if (social) index = (index + views.length) % views.length;
+    if (index === active || index < 0 || index >= views.length) return;
+    if (video && active !== -1) {
+      if (slides[active].contains(document.activeElement)) rail.focus({ preventScroll: true });
+      stopPreviewPlayback(true);
+      slides[active].innerHTML = poster(views[active], 0);
+    }
+    active = index;
+    slides.forEach((slide, position) => {
+      const relative = position - active;
+      const distance = social && Math.abs(relative) === views.length - 1 ? -Math.sign(relative) : relative;
+      slide.dataset.position = distance === 0 ? 'active' : Math.abs(distance) === 1 ? 'adjacent' : 'offstage';
+      slide.style.setProperty('--slide-distance', Math.max(-2, Math.min(2, distance)));
+      slide.className = distance === 0 ? 'design-carousel-art preview-media' : 'design-carousel-art';
+      slide.setAttribute('aria-hidden', String(distance !== 0));
+      slide.querySelector('img').alt = !video && distance === 0 ? `${itemName} ${position + 1} sur ${views.length}` : '';
+    });
+    if (video) {
+      const view = views[index];
+      const slide = slides[index];
+      slide.innerHTML = filmPlayerMarkup(browseSafe(view.clip), browseSafe(view.carouselImage || view.image), browseSafe(view.title), true);
+      mountFilmPlayer(slide);
+      slide.querySelector('video').loop = true;
+      if (preview.open) playPreviewFilm();
+    }
+    if (social) preview.dataset.projectId = views[index].id;
+    dots.forEach((dot, position) => dot.setAttribute('aria-pressed', String(position === active)));
+    arrows[0].disabled = !social && active === 0;
+    arrows[1].disabled = !social && active === views.length - 1;
+    count.textContent = `${active + 1} / ${views.length}`;
+  }
+  dots.forEach((dot, index) => dot.addEventListener('click', () => select(index)));
+  arrows.forEach(button => button.addEventListener('click', () => select(active + Number(button.dataset.carouselStep))));
+  previewBody.querySelector('.design-carousel').addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest('.film-player')) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    event.stopPropagation();
+    select(active + (event.key === 'ArrowRight' ? 1 : -1));
+  });
+  rail.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || event.target.closest('button, input') || (video && event.pointerType !== 'touch' && event.target.closest('.film-player'))) return;
+    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    if (!video || !event.target.closest('.film-player')) rail.setPointerCapture(event.pointerId);
+  });
+  rail.addEventListener('pointerup', event => {
+    if (pointer?.id !== event.pointerId) return;
+    const x = event.clientX - pointer.x;
+    const y = event.clientY - pointer.y;
+    pointer = null;
+    if (Math.abs(x) > Math.max(35, Math.abs(y))) select(active - Math.sign(x));
+  });
+  rail.addEventListener('pointercancel', () => { pointer = null; });
+  select(0);
+}

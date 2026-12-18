@@ -1,0 +1,1502 @@
+
+const categories = [
+  { id: "videos", name: "Vidéos & créations", short: "Vidéos, animations, séries", detail: "Vidéos, animations et sélections de créations." },
+  { id: "graphisme", name: "Design graphique", short: "Identités, affiches, visuels", detail: "Identités visuelles, compositions et leurs déclinaisons." },
+  { id: "audio", name: "Création sonore", short: "Voix, podcasts, séries", detail: "Voix, montage audio, ambiances et habillages sonores." },
+  { id: "edition", name: "Livres & édition", short: "Couvertures, pages, maquettes", detail: "Couvertures, mise en page et aperçus à feuilleter." },
+  { id: "imprimes", name: "Imprimés & signalétique", short: "Affiches, brochures, panneaux", detail: "Supports prêts à imprimer, du petit format à la signalétique." },
+  { id: "objets", name: "Packaging & textile", short: "Emballages, vêtements, objets", detail: "Créations graphiques appliquées à des emballages, vêtements et objets." },
+  { id: "social", name: "Réseaux sociaux", short: "Stories, Reels et visuels verticaux", detail: "Designs et vidéos en 9:16, pensés pour le téléphone." }
+];
+
+const projects = [
+  ...portfolioBooks,
+  ...portfolioPackaging,
+  ...portfolioVideoSeries,
+  ...portfolioAudioWorks.flatMap(work => work.tracks.map(track => ({
+    ...track, category: "audio", workId: work.id, language: "ar", image: work.image,
+    format: track.episode ? "الحلقة " + track.episode : work.subtitle,
+    role: work.subtitle, description: work.note ?? work.subtitle, publishedWork: true
+  }))),
+  ...portfolioNewCollections
+];
+
+const portraitImage = { src: "assets/eg-portrait.webp", alt: "Ezzoubair Ghazaouat" };
+
+const content = document.querySelector("#contenu");
+const portal = document.querySelector(".portal");
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const preview = document.querySelector("#work-preview");
+const previewBody = preview.querySelector(".preview-body");
+const previewQueue = preview.querySelector(".preview-queue");
+const previewZoom = preview.querySelector(".preview-zoom");
+const designVideoToggle = preview.querySelector(".preview-design-toggle");
+let previewState;
+let disposeView = () => {};
+let journey;
+
+function getCategory(id) {
+  return categories.find(category => category.id === id);
+}
+
+function projectImage(project) {
+  return project.image ?? worldIconPath(project.category);
+}
+
+function projectHref(project) {
+  return project.collectionParentId ? `#${project.category}/${project.collectionParentId}/view/${project.collectionViewIndex}` : `#${project.category}/${project.id}`;
+}
+
+function projectMeta(project) {
+  return [project.format, project.genre].filter(Boolean).join(" · ");
+}
+
+function isSocialPhoto(project) {
+  return project.category === "social" && !project.clip;
+}
+
+function projectDisplayTitle(project) {
+  return isSocialPhoto(project) || project.hideSocialTitle ? project.group || "Créations" : project.title;
+}
+
+function artwork(project, extra = "", variant = project.variant ?? "") {
+  return `<div class="art art-${variant} ${extra}" aria-hidden="true">
+    <img src="${projectImage(project)}" alt="" decoding="async">
+  </div>`;
+}
+
+const footerSocial = [
+  { name: "Facebook", icon: "facebook", href: "https://www.facebook.com/ezzoubair.ghazaouat/" },
+  { name: "Instagram", icon: "instagram", href: "https://www.instagram.com/ezzoubair_ghazaouat?evlk=MWl5Nnl0OXVwYTd1cQ==" },
+  { name: "X", icon: "x", href: "https://x.com/ezzoubair9" }
+];
+
+function mountHome() {
+  content.innerHTML = `<section class="home" aria-labelledby="title">
+    <div class="home-scene" aria-hidden="true"><div class="home-preview">${categories.map(({id}) => `<div class="studio-art" data-studio-art="${id}"><img alt="" decoding="async" fetchpriority="low"></div>`).join("")}</div></div>
+    <h1 id="title" tabindex="-1"><span>Ezzoubair</span> <span>Ghazaouat</span></h1>
+    <p class="byline">Infographiste &amp; Éditeur</p>
+    <div class="network">
+      <canvas class="network-lines" aria-hidden="true"></canvas>
+      <span class="network-anchor" aria-hidden="true"></span>
+      <div class="portrait-orbit">
+        <div class="portrait">${portraitImage.src ? `<img src="${portraitImage.src}" alt="${portraitImage.alt}"><img class="portrait-hem" src="${portraitImage.src}" alt="" aria-hidden="true" draggable="false">` : ""}</div>
+        ${portraitImage.src ? `<img class="portrait-crown" src="${portraitImage.src}" alt="" aria-hidden="true" draggable="false">` : ""}
+      </div>
+      <nav class="nodes" aria-label="Domaines de création">
+        ${categories.map((category, index) => `<a href="#${category.id}" class="node ${category.id}" data-world-link="${category.id}" aria-label="${category.name}" style="--delay:${index * 37}ms">
+          <span class="node-thumb"><img src="${worldIconPath(category.id)}" alt="" decoding="async"></span>
+          <span><strong class="node-heading">${category.name}</strong><span class="node-copy">${category.short}</span></span>
+        </a>`).join("")}
+      </nav>
+    </div>
+    <button type="button" class="about-open" aria-controls="about-profile" aria-expanded="false">About me</button>
+    ${aboutProfileMarkup()}
+    <footer class="home-signature">
+      <button type="button" class="home-sound" aria-label="Couper la musique"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M3 16C7 16 8 22 12 22S16 10 20 10 24 16 29 16"/></svg></button>
+      <div class="home-credit">
+        <small>© EZZOUBAIR GHAZAOUAT 2027</small>
+        <div class="home-social" aria-label="Réseaux sociaux">${footerSocial.map(({ name, icon, href }) =>
+          `<a href="${browseSafe(href)}" target="_blank" rel="noopener noreferrer" aria-label="${name}"><img src="assets/icons/${icon}.svg" alt=""></a>`).join("")}</div>
+      </div>
+    </footer>
+  </section>`;
+  mountNetwork();
+  mountAboutProfile(content.querySelector(".home"));
+}
+
+function aboutProfileMarkup() {
+  const experience = [
+    ["2023–2026", "Excel Academy", "Groupe des instituts Excel"],
+    ["Février 2023", "Imprimerie JINO PUB"],
+    ["Sept.–oct. 2022", "Imprimerie Elwatanya"],
+    ["Mars 2022", "Imprimerie Elwatanya"]
+  ];
+  const software = [
+    ["Ps", "Photoshop", "#79d9ff"], ["Ai", "Illustrator", "#ffbd73"],
+    ["Id", "InDesign", "#ff93bd"], ["Pr", "Premiere Pro", "#c9aeff"],
+    ["Ae", "After Effects", "#b6baff"], ["microsoft-office.webp", "Microsoft Office"],
+    ["davinci-resolve.svg", "DaVinci Resolve"], ["vegas-pro.svg", "VEGAS Pro"],
+    ["vs-code.svg", "VS Code"], ["obs-studio.svg", "OBS Studio"]
+  ];
+  return `<section id="about-profile" class="about-profile" aria-labelledby="about-title" inert>
+    <div class="about-content">
+      <button type="button" class="about-close">${mediaIcon("left")} Retour à l’accueil</button>
+      <header>
+        <span class="about-name">Ezzoubair Ghazaouat</span>
+        <h2 id="about-title">À propos</h2>
+        <p>Infographiste et éditeur, je conçois des identités visuelles, des mises en page et des supports de communication pour l’imprimé et le numérique. J’adapte aussi mes créations à la vidéo et aux réseaux sociaux, avec une attention particulière à la typographie, à la lisibilité et à la cohérence graphique.</p>
+      </header>
+      <div class="about-columns">
+        <section aria-labelledby="about-experience">
+          <h3 id="about-experience">Expérience</h3>
+          <ol class="about-timeline">${experience.map(([date, place, detail]) =>
+            `<li><span>${date}</span><strong>${place}</strong>${detail ? `<small>${detail}</small>` : ""}</li>`).join("")}</ol>
+        </section>
+        <div class="about-specialties">
+          <section aria-labelledby="about-skills">
+            <h3 id="about-skills">Compétences</h3>
+            <ul class="about-skills"><li>Gestion</li><li>Direction</li><li>Organisation</li><li>Esprit d’équipe</li><li>Communication</li></ul>
+          </section>
+          <section aria-labelledby="about-software">
+            <h3 id="about-software">Logiciels</h3>
+            <ul class="about-software">${software.map(([mark, label, color]) =>
+              `<li>${color
+                ? `<b aria-hidden="true" style="--app-color:${color}">${mark}</b>`
+                : `<img class="about-app-icon" src="assets/icons/${mark}" alt="">`}${label}</li>`).join("")}</ul>
+          </section>
+        </div>
+      </div>
+      <section class="about-contact" aria-labelledby="about-contact-title">
+        <h3 id="about-contact-title">Contact</h3>
+        <a href="tel:+212713293627">07&#8239;13&#8239;29&#8239;36&#8239;27</a>
+        <a href="mailto:ezzoubair@live.fr">ezzoubair@live.fr</a>
+      </section>
+    </div>
+  </section>`;
+}
+
+function mountAboutProfile(home) {
+  const open = home.querySelector(".about-open");
+  const close = home.querySelector(".about-close");
+  const profile = home.querySelector(".about-profile");
+  const nodes = home.querySelector(".nodes");
+  function showAbout(active) {
+    home.toggleAttribute("data-about", active);
+    open.setAttribute("aria-expanded", String(active));
+    open.inert = active;
+    nodes.inert = active;
+    profile.inert = !active;
+    home.scrollTop = 0;
+    if (active) profile.scrollTop = 0;
+    (active ? close : open).focus({ preventScroll: true });
+  }
+  open.addEventListener("click", () => showAbout(true));
+  close.addEventListener("click", () => showAbout(false));
+  home.addEventListener("keydown", event => {
+    if (event.key === "Escape" && home.hasAttribute("data-about")) showAbout(false);
+  });
+}
+
+function mountNetwork() {
+  const home = content.querySelector(".home");
+  portfolioMusic.bind(home.querySelector(".home-sound"));
+  const studioScenes = [...home.querySelectorAll("[data-studio-art]")];
+  function loadStudioScene(scene, priority = "low") {
+    const photo = scene.querySelector("img");
+    photo.fetchPriority = priority;
+    if (photo.getAttribute("src")) return;
+    photo.addEventListener("load", () => scene.setAttribute("data-ready", ""), { once: true });
+    const studio = scene.dataset.studioArt === "videos" ? "studio-51" : "studio-50";
+    photo.src = `assets/worlds/${studio}/${scene.dataset.studioArt}.webp${scene.dataset.studioArt === "social" ? "?v=69" : ""}`;
+    if (scene.dataset.studioArt === "videos") paintHomeFilmstrip(scene);
+  }
+  const network = home.querySelector(".network");
+  const canvas = network.querySelector("canvas");
+  const anchor = network.querySelector(".network-anchor");
+  const links = [...network.querySelectorAll(".node")];
+  const badges = links.map(link => link.querySelector(".node-thumb"));
+  const colors = links.map(link => getComputedStyle(link).getPropertyValue("--node-accent").trim());
+  const ctx = canvas.getContext("2d");
+  let curves = [];
+  let mobileOrbit = false;
+  let hovered = null;
+  let keyboardFocus = null;
+  let active = -1;
+  let pulseStart = 0;
+  let lineStart;
+  let frame = 0;
+  let arrivalCleanup;
+  const lineDuration = 920;
+
+  function beginArrival() {
+    lineStart = performance.now() + 650;
+    if (!canvas.clientWidth) home.setAttribute("data-network-ready", "");
+    else redraw();
+    arrivalCleanup = setTimeout(() => home.removeAttribute("data-intro-arrival"), 2650);
+  }
+  home.addEventListener("portfolio-arrival", beginArrival, {once:true});
+
+  function bezierSlice(points, t) {
+    const mix = (a, b) => a + (b - a) * t;
+    const ab = mix(points[0], points[1]), bc = mix(points[1], points[2]), cd = mix(points[2], points[3]);
+    const abc = mix(ab, bc), bcd = mix(bc, cd);
+    return [ab, abc, mix(abc, bcd)];
+  }
+
+  function paint(now) {
+    frame = 0;
+    if (!ctx || !curves.length) return;
+    ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+    const drawing = lineStart !== undefined && !reducedMotion.matches;
+    const progress = drawing ? Math.max(0, Math.min(1, (now - lineStart) / lineDuration)) : 1;
+    const reach = progress * progress * (3 - 2 * progress);
+    if (progress === 1 && lineStart !== undefined) {
+      lineStart = undefined;
+      home.setAttribute("data-network-ready", "");
+    }
+    if (!progress) {
+      frame = requestAnimationFrame(paint);
+      return;
+    }
+    curves.forEach(({ xs, ys }, index) => {
+      const lit = index === active;
+      const lineX = progress < 1 ? bezierSlice(xs, reach) : xs.slice(1);
+      const lineY = progress < 1 ? bezierSlice(ys, reach) : ys.slice(1);
+      ctx.globalAlpha = lit ? .98 : mobileOrbit ? .76 : .5;
+      ctx.strokeStyle = colors[index];
+      ctx.lineWidth = lit ? 1.8 : mobileOrbit ? 1.2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(xs[0], ys[0]);
+      ctx.bezierCurveTo(lineX[0], lineY[0], lineX[1], lineY[1], lineX[2], lineY[2]);
+      ctx.stroke();
+      ctx.fillStyle = colors[index];
+      ctx.beginPath();
+      ctx.arc(xs[0], ys[0], lit ? 3.5 : 2.25, 0, Math.PI * 2);
+      ctx.fill();
+      if (mobileOrbit && progress === 1) {
+        ctx.beginPath();
+        ctx.arc(xs[3], ys[3], lit ? 2.6 : 1.65, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const t = (now - pulseStart) / 670;
+      if (progress === 1 && (!lit || t < 0 || t >= 1 || reducedMotion.matches)) return;
+      const tipX = progress < 1 ? lineX[2] : bezierSlice(xs, t)[2];
+      const tipY = progress < 1 ? lineY[2] : bezierSlice(ys, t)[2];
+      ctx.save();
+      ctx.globalAlpha = progress < 1 ? .8 - progress * .34 : .98;
+      ctx.shadowColor = colors[index];
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, progress < 1 ? 2 : 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+    ctx.globalAlpha = 1;
+    if (!reducedMotion.matches && (progress < 1 || (active >= 0 && now - pulseStart < 670))) {
+      frame = requestAnimationFrame(paint);
+    }
+  }
+
+  function redraw() {
+    cancelAnimationFrame(frame);
+    paint(performance.now());
+  }
+
+  function measure() {
+    home.style.setProperty("--network-top", `${network.offsetTop}px`);
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (!ctx || !width || !height) {
+      curves = [];
+      if (lineStart !== undefined) {
+        lineStart = undefined;
+        home.setAttribute("data-network-ready", "");
+      }
+      return;
+    }
+    const scale = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    mobileOrbit = getComputedStyle(network).getPropertyValue("--mobile-orbit").trim() === "1";
+    // The lines keep the home coordinates while the portrait moves into the profile.
+    const radius = anchor.offsetWidth * (mobileOrbit ? .575 : .553);
+    const centerX = anchor.offsetLeft;
+    const centerY = anchor.offsetTop;
+    curves = links.map((link, index) => {
+      if (mobileOrbit) {
+        const dx = link.offsetLeft - centerX;
+        const dy = link.offsetTop - centerY;
+        const length = Math.max(1, Math.hypot(dx, dy));
+        const unitX = dx / length;
+        const unitY = dy / length;
+        const endRadius = badges[index].offsetWidth / 2 + 1;
+        const startX = centerX + unitX * radius;
+        const startY = centerY + unitY * radius;
+        const endX = link.offsetLeft - unitX * endRadius;
+        const endY = link.offsetTop - unitY * endRadius;
+        const runX = endX - startX;
+        const runY = endY - startY;
+        const curve = Math.max(0, Math.min(15, (length - radius - endRadius) * .18));
+        return {
+          xs: [startX, startX + runX * .32 - unitY * curve, endX - runX * .27 - unitY * curve * .5, endX],
+          ys: [startY, startY + runY * .32 + unitX * curve, endY - runY * .27 + unitX * curve * .5, endY]
+        };
+      }
+      if (link.dataset.worldLink === "social") {
+        const y = link.offsetTop - link.offsetHeight / 2;
+        return { xs: [centerX, centerX, centerX, centerX], ys: [centerY + radius, centerY + radius + 16, y - 16, y] };
+      }
+      const side = index < 3 ? -1 : 1;
+      const angle = (index % 3 - 1) * .65;
+      const startX = centerX + side * radius * Math.cos(angle);
+      const startY = centerY + radius * Math.sin(angle);
+      const endX = link.offsetLeft + (side < 0 ? link.offsetWidth : 0);
+      const endY = link.offsetTop;
+      const bend = (endX - startX) * .47;
+      return { xs: [startX, startX + bend, endX - bend, endX], ys: [startY, startY, endY, endY] };
+    });
+    redraw();
+  }
+
+  function highlight() {
+    const link = hovered ?? keyboardFocus;
+    const index = links.indexOf(link);
+    if (index === active) return;
+    active = index;
+    if (link) {
+      home.dataset.preview = link.dataset.worldLink;
+      const scene = studioScenes.find(node => node.dataset.studioArt === home.dataset.preview);
+      if (scene) loadStudioScene(scene, "high");
+      if (!journey) portfolioMusic.hover(index);
+      home.style.setProperty("--hover-accent", colors[index]);
+    } else {
+      delete home.dataset.preview;
+    }
+    pulseStart = performance.now();
+    redraw();
+  }
+
+  links.forEach((link, index) => {
+    link.addEventListener("pointerenter", event => {
+      if (event.pointerType === "touch") return;
+      hovered = link;
+      highlight();
+    });
+    link.addEventListener("pointerleave", () => {
+      if (hovered === link) hovered = null;
+      highlight();
+    });
+    link.addEventListener("focus", () => {
+      if (link.matches(":focus-visible")) keyboardFocus = link;
+      highlight();
+    });
+    link.addEventListener("blur", () => {
+      if (keyboardFocus === link) keyboardFocus = null;
+      highlight();
+    });
+    link.addEventListener("click", () => {
+      if (!mobileOrbit || active === index) return;
+      active = index;
+      pulseStart = performance.now();
+      redraw();
+    });
+  });
+
+  const observer = new ResizeObserver(measure);
+  observer.observe(network);
+  disposeView = () => {
+    observer.disconnect();
+    clearTimeout(arrivalCleanup);
+    portfolioMusic.unbind();
+    cancelAnimationFrame(frame);
+  };
+  measure();
+}
+
+function localNavigation(category, project = false) {
+  const destinations = {
+    videos: "aux vidéos", graphisme: "aux créations", audio: "aux pistes",
+    edition: "aux livres", imprimes: "aux imprimés", objets: "aux objets",
+    social: "aux réseaux sociaux"
+  };
+  const books = project && category.id === "edition";
+  const home = `<a class="nav-control home-link" href="#accueil"><span class="home-mark" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 10h-11m0 0 4-4m-4 4 4 4"/></svg></span>Accueil</a>`;
+  const back = project ? `<a class="nav-control back-link" href="#${category.id}">${books ? `<img class="book-return-icon" src="${worldIconPath("edition")}" alt="">` : ""}Retour ${destinations[category.id]}</a>` : "";
+  return `<nav class="local-nav${books ? " book-local-nav" : ""}" aria-label="Navigation">${books ? home + back : back + home}</nav>`;
+}
+
+function sceneTitle(category) {
+  return `<div class="collection-signature">
+    <span class="collection-emblem-slot"><img class="collection-emblem" src="${worldIconPath(category.id)}" alt=""></span>
+    <h1 class="scene-title" id="title" tabindex="-1">${category.name}</h1>
+    <p class="scene-copy">${category.detail}</p>
+  </div>`;
+}
+
+function sceneHeading(category, classes, project = false) {
+  return `<header class="${classes} collection-heading">
+    ${localNavigation(category, project)}
+    ${sceneTitle(category)}
+  </header>`;
+}
+
+function searchMark() {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="5.8"/><path d="m15 15 4 4"/></svg>';
+}
+
+function mountCompactSearch(root, field, {title = "Rechercher une création", chooseCollection = false} = {}) {
+  const nav = root.querySelector(".collection-heading > .local-nav");
+  const input = field.querySelector("input");
+  const control = document.createElement("button");
+  control.type = "button";
+  control.className = "phone-search-toggle";
+  control.innerHTML = searchMark();
+  control.setAttribute("aria-label", "Rechercher");
+  control.setAttribute("aria-expanded", "false");
+  control.setAttribute("aria-haspopup", "dialog");
+  const dialog = document.createElement("dialog");
+  dialog.id = "phone-search";
+  dialog.className = "phone-search-dialog";
+  dialog.setAttribute("aria-labelledby", "phone-search-title");
+  dialog.innerHTML = `<div class="phone-search-sheet">
+    <div class="phone-search-heading"><h2 id="phone-search-title">${title}</h2>
+    <button type="button" data-close-search aria-label="Fermer la recherche">×</button></div>
+    <div class="phone-search-body"></div>
+    ${chooseCollection ? '' : '<button type="button" class="phone-search-results" data-close-search>Voir les résultats</button>'}
+  </div>`;
+  const location = document.createComment("Desktop search");
+  field.before(location);
+  control.setAttribute("aria-controls", dialog.id);
+  nav.append(control);
+  root.append(dialog);
+  root.setAttribute("data-compact-search", "");
+
+  control.addEventListener("click", () => {
+    if (dialog.open) return;
+    dialog.querySelector(".phone-search-body").append(field);
+    field.hidden = false;
+    control.setAttribute("aria-expanded", "true");
+    dialog.showModal();
+    input.focus({preventScroll:true});
+  });
+  dialog.addEventListener("close", () => {
+    if (chooseCollection) field.hidden = true;
+    location.after(field);
+    control.setAttribute("aria-expanded", "false");
+    if (control.getClientRects().length) control.focus({preventScroll:true});
+  });
+  dialog.addEventListener("click", event => {
+    if (event.target === dialog || event.target.closest("[data-close-search], [data-social-group]")) dialog.close();
+  });
+  input.addEventListener("input", () => {
+    if (!chooseCollection) control.toggleAttribute("data-has-query", Boolean(input.value.trim()));
+  });
+  input.addEventListener("keydown", event => {
+    if (event.key === "Enter" && dialog.open && !chooseCollection && !event.isComposing) {
+      event.preventDefault();
+      dialog.close();
+    }
+  });
+  const phone = matchMedia("(max-width: 680px)");
+  const closeOnDesktop = () => { if (!phone.matches && dialog.open) dialog.close(); };
+  phone.addEventListener("change", closeOnDesktop);
+  return () => {
+    phone.removeEventListener("change", closeOnDesktop);
+    if (dialog.open) dialog.close();
+  };
+}
+
+function mountCinema(category, items, saved) {
+  mountBrowseBoard(category,items.filter(p=>p.publishedWork));
+}
+
+function mountAtelier(category, items) {
+  mountBrowseBoard(category, items);
+}
+
+function trackTime(seconds) {
+  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+}
+
+function mountListeningRoom(category, items, saved) {
+  mountAudioLibrary(category, items, saved);
+}
+
+function mountReadingRoom(category, items, saved) {
+  mountBookLibrary(category, items, saved);
+}
+
+function mountPress(category, items) {
+  mountBrowseBoard(category, items);
+}
+
+function mountShowroom(category, items, saved) {
+  mountProductStudio(category, items, saved);
+}
+
+function mountSocial(category, items) {
+  const collections = socialCollections(items);
+  content.innerHTML = `<section class="scene social-gallery" data-collection-view aria-labelledby="title">
+    <div class="social-backdrops" aria-hidden="true">
+      ${["instagram", "tiktok", "facebook", "youtube"].map(platform => `<i data-social-palette="${platform}"></i>`).join("")}
+    </div>
+    <header class="social-title collection-heading">
+      ${localNavigation(category)}
+      <div class="social-masthead">
+        ${sceneTitle(category)}
+        <div class="social-platforms">
+          <button type="button" class="social-motion" data-social-auto aria-label="Suspendre le défilement automatique"></button>
+          <nav class="phone-collection-rail social-collection-rail" aria-label="Collections">
+            <button type="button" data-social-group="" aria-pressed="true">${museumCollectionIcon("Tous")}<span>Toutes</span></button>
+            ${[...collections.keys()].map(name => `<button type="button" data-social-group="${browseSafe(name)}" aria-pressed="false"><span>${socialText(name)}</span></button>`).join("")}
+          </nav>
+          <div class="social-category">
+            <button type="button" class="social-category-trigger" aria-label="Chercher ou choisir une collection" aria-expanded="false" aria-controls="social-categories">${folderSymbol()}<span class="social-collection-search-mark">${searchMark()}</span><span class="category-name">Toutes les collections</span><span class="category-chevron" aria-hidden="true"></span></button>
+            <div id="social-categories" class="social-category-panel" hidden>
+              <input type="search" placeholder="Trouver une collection…" aria-label="Trouver une collection">
+              <div class="social-category-options">
+                <button type="button" data-social-group="" aria-pressed="true">Toutes les collections</button>
+                ${[...collections.keys()].map(name=>`<button type="button" data-social-group="${browseSafe(name)}" aria-pressed="false">${socialText(name)}</button>`).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+    <section class="social-carousel" role="region" aria-roledescription="carrousel" aria-label="Stories et Reels">
+      <div class="social-stage">
+        <button type="button" class="social-arrow social-prev" data-social-step="-1" aria-label="Créations précédentes" title="Créations précédentes">${mediaIcon("left")}</button>
+        <div class="social-viewport"><div class="social-track"></div></div>
+        <button type="button" class="social-arrow social-next" data-social-step="1" aria-label="Créations suivantes" title="Créations suivantes">${mediaIcon("right")}</button>
+      </div>
+      <span class="social-announcement" aria-live="polite" aria-atomic="true"></span>
+    </section>
+  </section>`;
+  const releaseCategory = mountSocialCategory(content);
+  const root = content.querySelector(".social-gallery");
+  const releaseSearch = mountCompactSearch(root, root.querySelector(".social-category-panel"),
+    {title:"Chercher une collection", chooseCollection:true});
+  const carousel = mountSocialCarousel(content, collections);
+  disposeView=()=>{carousel.dispose();releaseCategory();releaseSearch();};
+  return carousel.ready;
+}
+
+const collectionViews = {
+  videos: mountCinema,
+  graphisme: mountAtelier,
+  audio: mountListeningRoom,
+  edition: mountReadingRoom,
+  imprimes: mountPress,
+  objets: mountShowroom,
+  social: mountSocial
+};
+
+function specs(project) {
+  const fields = [["Type", project.format], ["Travail présenté", project.role], ...(project.specs ?? [])];
+  return `<dl class="specs">${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>`;
+}
+
+function projectFeature(project) {
+  if (project.clip) {
+    return `<figure class="feature">
+      ${filmPlayerMarkup(project.clip, projectImage(project), project.title, project.category === "social" || project.portraitFilm, project.portraitFilm)}
+      ${project.runtime ? `<figcaption>${project.runtime}</figcaption>` : ""}
+    </figure>`;
+  }
+  if (project.audio) {
+    return `<figure class="feature">
+      ${artwork(project, "listening-art")}
+      <audio class="audio-controls" controls preload="none" src="${project.audio}" aria-label="Écouter l’enregistrement"></audio>
+      ${project.runtime ? `<figcaption>${project.runtime}</figcaption>` : ""}
+    </figure>`;
+  }
+  return `<figure class="feature">
+    <button class="open-visual" type="button" id="enlarge" aria-label="Agrandir ${project.title}">
+      ${artwork(project)}
+      <span class="enlarge-label"><span class="expand-mark" aria-hidden="true"></span>Agrandir</span>
+    </button>
+  </figure>`;
+}
+
+function episodeLanguage(project) {
+  if (project.language !== "ar") return "";
+  return `dir="${project.episodeDirection === "ltr" ? "ltr" : "rtl"}" lang="ar"`;
+}
+
+function seriesLayout(project) {
+  const layout = project.episodesRtl ? " episodes-rtl" : "";
+  const language = episodeLanguage(project);
+  const heading = project.episodeLabels?.heading
+    ?? (project.episodesRtl ? "الحلقات" : project.language === "ar" ? "الفيديوهات" : "Vidéos");
+  return `<div class="project-layout">
+    <figure class="feature">
+      <div id="episode-art">${artwork(project)}</div>
+      <figcaption class="episode-description${layout}" ${language} aria-live="polite" id="episode-description"></figcaption>
+    </figure>
+    <section class="project-side series-panel${layout}" ${language} aria-labelledby="episode-heading">
+      <h2 class="episode-heading" id="episode-heading">${heading}</h2>
+      <div class="season-controls" role="group" aria-label="Sélections" ${project.seasons.length===1 ? "hidden" : ""}>
+        ${project.seasons.map((_, index) => `<button type="button" class="pill" style="--item:${index}" data-season="${index}" aria-pressed="${index === 0}">${project.language === "ar" ? "المجموعة" : "Sélection"} ${index + 1}</button>`).join("")}
+      </div>
+      <ol class="episode-list" id="episodes"></ol>
+    </section>
+  </div>`;
+}
+
+function mountSeries(project, root = content) {
+  let season = 0;
+  const list = root.querySelector("#episodes");
+  const art = root.querySelector("#episode-art");
+  const description = root.querySelector("#episode-description");
+  const seasonButtons = [...root.querySelectorAll("[data-season]")];
+  const language = episodeLanguage(project);
+  const itemLabel = project.episodeLabels?.item
+    ?? (project.episodesRtl ? "الحلقة" : project.language === "ar" ? "الفيديو" : "Vidéo");
+
+  function selectEpisode(index, play = false) {
+    const episode = project.seasons[season][index];
+    const existingPlayer = art.querySelector(".film-player");
+    if (episode.clip && existingPlayer) {
+      switchFilmSource(existingPlayer, episode.clip, play);
+      existingPlayer.querySelector("video").setAttribute("aria-label", episode.title);
+    } else {
+      art.querySelector("video")?.pause();
+      art.innerHTML = episode.clip
+        ? filmPlayerMarkup(episode.clip, projectImage(project), episode.title)
+        : artwork(project, "", season > 0 ? "season-two" : project.variant);
+      if (episode.clip) mountFilmPlayer(art, { coverFade:project.category === "videos" });
+      if (play) art.querySelector("video")?.play().catch(() => {});
+    }
+    list.querySelectorAll("[data-episode]").forEach(button => {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.episode) === index));
+    });
+    description.innerHTML = `<p class="meta">${itemLabel} ${index + 1}</p>
+      <h2>${episode.title}</h2>${episode.summary ? `<p>${episode.summary}</p>` : ""}`;
+  }
+
+  function renderSeason() {
+    list.innerHTML = project.seasons[season].map((episode, index) => `<li style="--item:${Math.min(index, 7)}">
+      <button type="button" class="episode" ${language} data-episode="${index}" aria-pressed="false">
+        <span class="episode-number">${String(index + 1).padStart(2, "0")}</span>
+        <strong>${episode.title}</strong>
+        ${episode.duration ? `<small>${episode.duration}</small>` : ""}
+      </button>
+    </li>`).join("");
+    selectEpisode(0);
+  }
+
+  seasonButtons.forEach(button => button.addEventListener("click", () => {
+    if (season === Number(button.dataset.season)) return;
+    season = Number(button.dataset.season);
+    seasonButtons.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+    renderSeason();
+  }));
+  list.addEventListener("click", event => {
+    const button = event.target.closest("[data-episode]");
+    if (button) selectEpisode(Number(button.dataset.episode), true);
+  });
+  renderSeason();
+}
+
+function mountProject(project, category) {
+  if (project.designVideo) {
+    mountBrowseBoard(category, projects.filter(item => item.category === category.id), project.id);
+    const source = content.querySelector('.room-work[data-active="true"]');
+    if (source) requestAnimationFrame(() => openInlinePreview(source, project));
+    return;
+  }
+  if(['graphisme','imprimes'].includes(project.category)&&(project.folder||project.gallery?.length>1)){collectionViews[project.category](category,projects.filter(p=>p.category===project.category));const source=[...content.querySelectorAll('.work-link')].find(link=>link.getAttribute('href')===projectHref(project));const origin=source||content.querySelector('.room-work, .collection-card');if(origin)requestAnimationFrame(()=>openInlinePreview(origin,project));return;}
+  if(project.category==="objets"&&project.gallery){mountProductStudio(category,projects.filter(item=>item.category==="objets"),{materialProject:project.id});return;}
+  if (project.category==="videos" && project.clip && !project.seasons) { mountStandaloneFilm(project,category); return; }
+  if (project.pdf) { mountPublishedBook(project, category); return; }
+  const title = projectDisplayTitle(project);
+  content.innerHTML = `<article class="project-page ${category.id}" aria-labelledby="title">
+    ${localNavigation(category, true)}
+    <header class="page-heading">
+      ${isSocialPhoto(project) || project.hideSocialTitle ? "" : `<p class="meta">${projectMeta(project)}</p>`}
+      <h1 class="page-title" id="title" tabindex="-1" dir="auto" lang="${filmTitleLanguage(title)}">${title}</h1>
+      <p class="page-copy">${project.description}</p>
+    </header>
+    ${project.seasons ? seriesLayout(project) : `<div class="project-layout">
+      ${projectFeature(project)}
+      <aside class="project-side" aria-label="Informations du projet">
+        ${specs(project)}
+      </aside>
+    </div>`}
+  </article>`;
+
+  if (project.seasons) mountSeries(project);
+  else if (project.clip) mountFilmPlayer(content);
+  const media = content.querySelector("audio, video");
+  if (media) disposeView = () => {
+    content.querySelector("audio, video")?.pause();
+  };
+  content.querySelector("#enlarge")?.addEventListener("click", event => openInlinePreview(event.currentTarget, project));
+}
+
+const inlineCategories = new Set(["videos", "graphisme", "imprimes", "objets", "social"]);
+
+function rectangleFrame(rect) {
+  return { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` };
+}
+
+function makePreviewFlight(visual, rect) {
+  // The thumbnail already displayed in the collection provides the first
+  // frame, even when the selected video is still loading.
+  const layer = document.createElement("div");
+  layer.className = "preview-flight";
+  layer.setAttribute("aria-hidden", "true");
+  let picture;
+  if (visual.tagName === "VIDEO" && visual.readyState >= 2 && visual.videoWidth) {
+    try {
+      picture = document.createElement("canvas");
+      picture.width = visual.videoWidth;
+      picture.height = visual.videoHeight;
+      picture.getContext("2d").drawImage(visual, 0, 0);
+    } catch {
+      picture = undefined;
+    }
+  }
+  if (!picture) {
+    picture = new Image();
+    picture.src = visual.tagName === "VIDEO" ? visual.poster : visual.currentSrc || visual.src;
+  }
+  const computed = getComputedStyle(visual);
+  picture.style.filter = computed.filter;
+  picture.style.objectPosition = computed.objectPosition;
+  if (visual.closest(".preview-image[data-zoomed]")) {
+    picture.style.transformOrigin = "0 0";
+    picture.style.transform = computed.transform;
+  }
+  Object.assign(layer.style, rectangleFrame(rect));
+  layer.append(picture);
+  preview.append(layer);
+  return layer;
+}
+
+function stopPreviewPlayback(detach = false) {
+  const video = previewBody.querySelector("video");
+  video?.pause();
+  if (detach && video) {
+    video.removeAttribute("src");
+    video.load();
+  }
+}
+
+function renderPreviewProject(project) {
+  const state = previewState;
+  stopPreviewPlayback(state.showingDesignVideo || state.queue.length > 1);
+  state.showingDesignVideo = false;
+  designVideoToggle.hidden = !project.designVideo;
+  designVideoToggle.textContent = "Voir la vidéo";
+  state.project = project;
+  state.zoom = { scale: 1, x: 0, y: 0 };
+  state.drag = null;
+  state.suppressClick = false;
+  const type = project.seasons ? "series" : project.category === "social" ? "vertical" : project.clip ? "video" : "image";
+  preview.dataset.mediaType = type;
+  preview.dataset.projectId = project.id;
+  const sourceImage = state.source.querySelector("img");
+  const dimensions=galleryImageDimensions[project.image];
+  const imageAspect=dimensions?dimensions[0]/dimensions[1]:project.width&&project.height?project.width/project.height:sourceImage?.naturalWidth&&sourceImage?.naturalHeight?sourceImage.naturalWidth/sourceImage.naturalHeight:1;
+  const aspect = type === "vertical" ? 9 / 16 : project.clip || project.seasons ? project.aspect ?? 16 / 9 : imageAspect;
+  preview.style.setProperty("--preview-aspect", aspect);
+  const title = state.collectionTitle || projectDisplayTitle(project);
+  preview.querySelector("#preview-title").textContent = title;
+  preview.querySelector("#preview-title").setAttribute("dir", project.episodeDirection ?? "auto");
+  preview.querySelector("#preview-title").lang = /[\u0600-\u06ff]/.test(title) ? "ar" : "fr";
+  const details = ["imprimes", "objets"].includes(project.category) ? (project.specs ?? []).slice(0, 2).map(([, value]) => value) : [];
+  const kind = preview.querySelector("#preview-kind");
+  kind.hidden = (isSocialPhoto(project) || project.hideSocialTitle) && !state.collectionTitle;
+  kind.textContent = [projectMeta(project), ...details].join(" · ");
+  previewZoom.hidden = Boolean(project.clip || project.seasons);
+  previewZoom.textContent = "2×";
+  previewZoom.setAttribute("aria-pressed", "false");
+  previewZoom.setAttribute("aria-label", "Agrandir à 200 %");
+
+  preview.dataset.hideCaption=String(Boolean(project.hideCaption));
+  if (state.collectionTitle) {
+    const video = Boolean(project.clip);
+    kind.textContent = `${state.queue.length} ${video ? "vidéos" : "visuels"}`;
+    renderDesignCarousel(state.queue, { video, social: true });
+  } else if(project.folder || (project.category==='imprimes' && project.gallery?.length>1)) { renderFolderPreview(project); }
+  else if (project.seasons) {
+    previewBody.innerHTML = seriesLayout(project);
+    previewBody.querySelector("#episode-art").classList.add("preview-media");
+    previewBody.querySelector(".episode-description").classList.add("preview-chrome");
+    previewBody.querySelector(".project-side").classList.add("preview-chrome");
+    mountSeries(project, previewBody);
+  } else {
+    previewBody.innerHTML = `<figure class="preview-media art-${project.variant ?? ""}${project.clip ? "" : " preview-image"}"${project.clip ? "" : ' tabindex="0" aria-label="Visuel. Entrée pour agrandir, flèches pour déplacer."'}>
+      ${project.clip
+        ? filmPlayerMarkup(project.clip, projectImage(project), project.title, type === "vertical" || project.portraitFilm, project.portraitFilm)
+        : `<img src="${projectImage(project)}" alt="${project.title}" draggable="false">`}
+    </figure>`;
+    if (project.clip) { mountFilmPlayer(previewBody, { coverFade:project.category === 'videos', fallbackSource:project.fallbackClip }); if(project.category==='social')previewBody.querySelector('video').loop=true; }
+    else wireImageZoom(previewBody.querySelector(".preview-image"));
+  }
+  previewBody.scrollTop = 0;
+  installFilmPoster(previewBody,project);
+  const index = state.queue.indexOf(project);
+  previewQueue.hidden = Boolean(state.collectionTitle) || state.queue.length < 2;
+  previewQueue.querySelector(".preview-position").textContent = state.queue.length ? `${index + 1} / ${state.queue.length}` : "";
+}
+
+function updateImagePan(frame, x, y) {
+  const zoom = previewState.zoom;
+  const bound = (value, size) => Math.min(0, Math.max(size * (1 - zoom.scale), value));
+  zoom.x = bound(x, frame.clientWidth);
+  zoom.y = bound(y, frame.clientHeight);
+  frame.style.setProperty("--pan-x", `${zoom.x}px`);
+  frame.style.setProperty("--pan-y", `${zoom.y}px`);
+}
+
+function setPreviewZoom(zoomed, point) {
+  const frame = previewBody.querySelector(".preview-image");
+  if (!frame || !previewState) return;
+  const zoom = previewState.zoom;
+  zoom.scale = zoomed ? 2 : 1;
+  frame.toggleAttribute("data-zoomed", zoomed);
+  frame.style.setProperty("--zoom-scale", zoom.scale);
+  updateImagePan(frame, zoomed ? -(point?.x ?? frame.clientWidth / 2) : 0, zoomed ? -(point?.y ?? frame.clientHeight / 2) : 0);
+  previewZoom.textContent = zoomed ? "1×" : "2×";
+  previewZoom.setAttribute("aria-pressed", String(zoomed));
+  previewZoom.setAttribute("aria-label", zoomed ? "Ajuster le visuel" : "Agrandir à 200 %");
+}
+
+function wireImageZoom(frame) {
+  frame.addEventListener("click", event => {
+    const state = previewState;
+    if (state.suppressClick) {
+      state.suppressClick = false;
+      return;
+    }
+    const bounds = frame.getBoundingClientRect();
+    setPreviewZoom(state.zoom.scale === 1, { x: event.clientX - bounds.left, y: event.clientY - bounds.top });
+  });
+  frame.addEventListener("pointerdown", event => {
+    const state = previewState;
+    if (state.zoom.scale === 1 || event.button !== 0) return;
+    state.drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY, panX: state.zoom.x, panY: state.zoom.y, moved: false };
+    frame.setAttribute("data-panning", "");
+    frame.setPointerCapture(event.pointerId);
+  });
+  frame.addEventListener("pointermove", event => {
+    const drag = previewState.drag;
+    if (!drag || event.pointerId !== drag.pointer) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+    if (drag.moved) updateImagePan(frame, drag.panX + dx, drag.panY + dy);
+  });
+  const finishDrag = event => {
+    const state = previewState;
+    if (!state?.drag || event.pointerId !== state.drag.pointer) return;
+    state.suppressClick = state.drag.moved;
+    state.drag = null;
+    frame.removeAttribute("data-panning");
+  };
+  frame.addEventListener("pointerup", finishDrag);
+  frame.addEventListener("pointercancel", finishDrag);
+  frame.addEventListener("lostpointercapture", event => {
+    if (previewState?.drag) finishDrag(event);
+  });
+  frame.addEventListener("keydown", event => {
+    const zoom = previewState.zoom;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      setPreviewZoom(zoom.scale === 1);
+      return;
+    }
+    const directions = { ArrowLeft: [38, 0], ArrowRight: [-38, 0], ArrowUp: [0, 38], ArrowDown: [0, -38] };
+    const shift = directions[event.key];
+    if (zoom.scale > 1 && shift) {
+      event.preventDefault();
+      updateImagePan(frame, zoom.x + shift[0], zoom.y + shift[1]);
+    }
+  });
+}
+
+// The moving case lives inside the top-layer dialog, in viewport coordinates.
+function flyCassette(state, playerRect, returning) {
+  const seat = state.source.getBoundingClientRect();
+  const travel = Math.min(seat.height * .16, 65);
+  const lift = { left:seat.left, top:seat.top - travel, width:seat.width, height:seat.height };
+  const carrier = document.createElement('div');
+  carrier.className = 'tape-flight';
+  carrier.toggleAttribute('data-phone', state.phoneCassette);
+  carrier.dataset.series = String(Boolean(state.project.seasons));
+  carrier.dataset.posterWide = state.link.dataset.posterWide || 'false';
+  carrier.setAttribute('aria-hidden','true');
+  carrier.innerHTML = cassetteShell(state.project);
+  for (const image of carrier.querySelectorAll('img')) image.loading = 'eager';
+  preview.append(carrier);
+  state.flight = carrier;
+  const shell = carrier.querySelector('.tape-shell');
+  const upright = state.project.portraitFilm;
+  const angle = state.phoneCassette ? 0 : Number(state.link.dataset.tapeAngle || 0);
+  const seated = `translateX(-50%) translateZ(0px) rotateZ(0deg) rotateX(-2deg) rotateY(${angle}deg)`;
+  const rolls = !upright && carrier.dataset.posterWide === 'true';
+  // The wide artwork stays fixed to the case. Roll the whole case and swap its
+  // landing dimensions so its edges align with the player after the quarter-turn.
+  const landing = rolls ? {
+    left: playerRect.left + (playerRect.width - playerRect.height) / 2,
+    top: playerRect.top + (playerRect.height - playerRect.width) / 2,
+    width: playerRect.height,
+    height: playerRect.width
+  } : playerRect;
+  const options = { duration:740, direction:returning ? 'reverse' : 'normal', fill:'both' };
+  const ease = 'cubic-bezier(.32,.04,.22,1)';
+  const path = carrier.animate([
+    { ...rectangleFrame(seat), offset:0, easing:'ease-out' },
+    { ...rectangleFrame(lift), offset:.27, easing:ease },
+    { ...rectangleFrame(landing), offset:1 }
+  ], options);
+  const turn = shell.animate([
+    { width:state.phoneCassette ? '100%' : '104%', transform:state.phoneCassette ? 'translateX(-50%)' : returning ? seated : state.seatedPose, offset:0, easing:'ease-out' },
+    { width:'104%', transform:`translateX(-50%) translateZ(${upright ? 70 : 42}px) rotateZ(${state.phoneCassette ? -5 : 0}deg) rotateX(-5deg) rotateY(${angle * .8}deg)`, offset:.27, easing:ease },
+    { width:'100%', transform:`translateX(-50%) translateZ(-12cqw) rotateZ(${rolls ? -90 : 0}deg) rotateX(0deg) rotateY(0deg)`, offset:1 }
+  ], options);
+  state.caseMotion = [path, turn];
+  state.animations.push(...state.caseMotion);
+  return path;
+}
+
+function playPreviewFilm() {
+  const player = previewBody.querySelector(".film-player");
+  player?.querySelector("video")?.play().catch(() => {});
+}
+
+function revealPreview(state) {
+  if (previewState !== state || state.closing) return;
+  preview.dataset.phase = "ready";
+  if (!state.cassette) state.source.classList.remove("preview-origin");
+  preview.querySelector(".preview-return").focus({ preventScroll: true });
+  if (state.project.clip || state.project.seasons) {
+    const video=previewBody.querySelector("video");
+    if (!video?.paused) return;
+    if (!state.flight) playPreviewFilm();
+  }
+}
+
+// Animation completion is bounded: a cancelled or suspended animation cannot leave
+// a dialog permanently in its hidden opening phase.
+async function finishPreviewMotion(animation,limit=900){let timer;try{await Promise.race([animation.finished,new Promise(resolve=>{timer=setTimeout(resolve,limit);})]);}catch{}finally{clearTimeout(timer);}}
+async function openInlinePreview(link, project, queue = [], collectionTitle) {
+  if(preview.open){if(previewState?.closing)finishPreviewClose(false);else return;}
+  const seat = link.querySelector('.tape-slot');
+  const source = seat || link.querySelector('.room-art, .collection-art, .art') || link;
+  const origin = source.getBoundingClientRect();
+  const state={source,link,queue,project,collectionTitle,scrollY:window.scrollY,flight:null,animations:[],closing:false};previewState=state;
+  state.cassette = Boolean(seat);
+  state.phoneCassette = state.cassette && matchMedia('(max-width: 680px)').matches;
+  preview.toggleAttribute('data-cassette', state.cassette);
+  preview.toggleAttribute('data-print-work', project.category === 'imprimes');
+  if (seat) state.seatedPose = getComputedStyle(seat.querySelector('.tape-shell')).transform || `translateX(-50%) rotateX(-2deg) rotateY(${link.dataset.tapeAngle || 0}deg)`;
+  preview.dataset.phase='opening';
+  try{
+    renderPreviewProject(project);preview.dataset.reveal='true';preview.showModal();
+    if (!state.cassette && (project.clip || project.seasons)) playPreviewFilm();
+    if (project.category === 'imprimes') { revealPreview(state); return; }
+    const target=previewBody.querySelector('.preview-media'),media=seat ? seat.querySelector('.room-art img') : source.querySelector('img, video'),destination=target?.getBoundingClientRect();
+    if(reducedMotion.matches||!target?.animate||!media||!destination?.width||!destination?.height){revealPreview(state);return;}
+    if (state.cassette) {
+      source.classList.add('preview-origin');
+      const slide = flyCassette(state, destination, false);
+      await finishPreviewMotion(slide, 1000);
+      if (previewState !== state || state.closing) return;
+      const player = previewBody.querySelector('.film-player');
+      if (player) player.inert = true;
+      revealPreview(state);
+      if (state.phoneCassette) {
+        const cover = state.flight.querySelector('.tape-face');
+        const hinge = cover.animate([
+          {transform:'skewY(-2.3deg) rotateY(0deg)', transformOrigin:'right center'},
+          {transform:'skewY(-2.3deg) rotateY(-70deg)', transformOrigin:'right center'}
+        ], {duration:360, easing:'cubic-bezier(.22,.7,.24,1)', fill:'both'});
+        state.animations.push(hinge);
+      }
+      const fade = state.flight.animate([{opacity:1},{opacity:0}], {duration:360,easing:'ease-out',fill:'both'});
+      state.animations.push(fade);
+      await finishPreviewMotion(fade, 460);
+      if (previewState === state && !state.closing) {
+        state.flight.remove();
+        state.flight = null;
+        if (player) player.inert = false;
+        const video = previewBody.querySelector('video');
+        if (video?.paused && !video.ended) playPreviewFilm();
+      }
+      return;
+    }
+    const flight=makePreviewFlight(media,origin);state.flight=flight;source.classList.add('preview-origin');
+    const entrance=flight.animate([{...rectangleFrame(origin),borderRadius:'.15rem'},{...rectangleFrame(destination),borderRadius:'.45rem'}],{duration:500,easing:'cubic-bezier(.19,.76,.19,1)',fill:'both'});state.animations.push(entrance);
+    await finishPreviewMotion(entrance);if(previewState!==state||state.closing)return;
+    revealPreview(state);const fade=flight.animate([{opacity:1},{opacity:0}],{duration:150,fill:'both'});state.animations.push(fade);await finishPreviewMotion(fade,350);
+    if(previewState===state&&!state.closing){flight.remove();state.flight=null;}
+  }catch(error){
+    console.error('Preview failed',project.id,error);state.flight?.remove();state.source.classList.remove('preview-origin');
+    // Preserve a usable native preview if an enhanced player cannot initialize.
+    if(previewState!==state||state.closing)return;
+    previewBody.innerHTML=project.clip?'<figure class="preview-media"><video controls playsinline src="'+browseSafe(project.clip)+'" poster="'+browseSafe(project.image)+'"></video></figure>':'<figure class="preview-media preview-image"><img src="'+browseSafe(project.image)+'" alt=""></figure>';
+    if(!preview.open)preview.showModal();revealPreview(state);
+  }
+}
+
+function finishPreviewClose(restoreFocus = true) {
+  const state = previewState;
+  previewState = null;
+  state?.source.classList.remove("preview-origin");
+  state?.animations.forEach(animation => animation.cancel());
+  state?.flight?.remove();
+  stopPreviewPlayback(state?.showingDesignVideo || state?.queue.length > 1);
+  if (preview.open) preview.close();
+  preview.removeAttribute("data-phase");
+  preview.removeAttribute("data-cassette");
+  preview.removeAttribute("data-print-work");
+  preview.removeAttribute("data-reveal");
+  previewBody.replaceChildren();
+  if (restoreFocus && state?.link.isConnected) {
+    state.link.focus({ preventScroll: true });
+    window.scrollTo(0, state.scrollY);
+  }
+}
+
+function closeInlinePreview(animated=true){
+ if(!previewState){if(preview.open)preview.close();return;}
+ if(!animated||reducedMotion.matches){finishPreviewClose(animated);return;}
+ const state=previewState;if(state.closing)return;state.closing=true;
+ if (state.cassette && state.source.isConnected) {
+   previewBody.querySelectorAll('video').forEach(video => video.pause());
+   const playerRect = previewBody.querySelector('.preview-media')?.getBoundingClientRect();
+   if (playerRect?.width && playerRect.height) {
+     const reversing = preview.dataset.phase === 'opening' && state.flight && state.caseMotion;
+     preview.dataset.phase = 'closing';
+     let slide;
+     if (reversing) {
+       state.caseMotion.forEach(motion => motion.reverse());
+       slide = state.caseMotion[0];
+     } else {
+       state.animations.forEach(motion => motion.cancel());
+       state.flight?.remove();
+       state.source.classList.add('preview-origin');
+       slide = flyCassette(state, playerRect, true);
+       const dissolve = state.flight.animate([{opacity:0},{opacity:1}], {duration:160,fill:'both'});
+       state.animations.push(dissolve);
+     }
+     finishPreviewMotion(slide, 1000).then(() => {
+       if (previewState === state) finishPreviewClose();
+     });
+     return;
+   }
+ }
+ state.animations.forEach(a=>a.cancel());state.flight?.remove();state.source.classList.remove('preview-origin');previewBody.querySelectorAll('video').forEach(v=>v.pause());
+ preview.dataset.phase='closing';const shell=preview.querySelector('.preview-shell');
+ if(!shell?.animate){finishPreviewClose();return;}
+ const exit=shell.animate([{opacity:1,transform:'translateY(0) scale(1)'},{opacity:0,transform:'translateY(8px) scale(.985)'}],{duration:240,easing:'ease-in',fill:'both'});state.animations.push(exit);
+ finishPreviewMotion(exit,500).then(()=>{if(previewState===state)finishPreviewClose();});
+}
+
+function saveCollectionAndOpen(link) {
+  const collection = document.body.dataset.world;
+  const savedView = {
+    collection,
+    y: window.scrollY,
+    link: link.hash,
+    audioTrack: document.querySelector(".listen-player")?.dataset.track ?? "",
+    audioPlaylist: content.querySelector(".audio-album[aria-pressed=\"true\"]")?.dataset.listSelect ?? "",
+    exhibit: content.querySelector(".exhibit")?.dataset.project ?? ""
+  };
+  history.replaceState({ returnedView: savedView }, "");
+  history.pushState({ fromCollection: collection }, "", link.hash);
+  renderRoute();
+}
+
+function restoreCollection(savedView) {
+  const link = [...content.querySelectorAll(".work-link")].find(item => item.hash === savedView.link);
+  if (link) link.focus({ preventScroll: true });
+  window.scrollTo(0, savedView.y);
+}
+
+function renderRoute({ focus = true, arriving = false } = {}) {
+  clearFilmPoster();
+  disposeView();
+  disposeView = () => {};
+  if (preview.open) closeInlinePreview(false);
+
+  const [section, id, viewTag, viewIndex] = window.location.hash.slice(1).split("/");
+  const category = getCategory(section);
+  let project = id && projects.find(item => item.id === id && item.category === section);
+  if (project?.folder && viewTag === "view" && project.gallery[Number(viewIndex)]?.hidden) project = null;
+  if(project?.folder&&viewTag==="view"&&/^\d+$/.test(viewIndex)&&project.gallery[Number(viewIndex)]){
+    const view=project.gallery[Number(viewIndex)];project={...project,...view,folder:false,gallery:undefined,title:view.filename||project.title,hideCaption:true};
+  }
+  const savedView = !project && category && history.state?.returnedView?.collection === category.id
+    ? history.state.returnedView
+    : null;
+
+  document.documentElement.toggleAttribute("data-design-gallery", category?.id === "graphisme" && !project);
+  document.body.dataset.world = category?.id ?? "accueil";
+  let readiness;
+  if (project) {
+    mountProject(project, category);
+  } else if (category) {
+    readiness = collectionViews[category.id](category, projects.filter(item => item.category === category.id), savedView);
+  } else {
+    mountHome();
+  }
+
+  document.title = category
+    ? `${project ? projectDisplayTitle(project) : category.name} · Ezzoubair Ghazaouat`
+    : "Ezzoubair Ghazaouat · Infographiste & Éditeur";
+  if (arriving) content.firstElementChild.classList.add("portal-arrival");
+  if (savedView) {
+    restoreCollection(savedView);
+  } else if (focus) {
+    content.querySelector("#title").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+  return readiness;
+}
+
+const roomMotion = {
+  videos: [
+    ["rotate(-60deg) scale(.58)", "rotate(-6deg) scale(1)", "rotate(55deg) scale(1.42)"],
+    ["scale(.68) rotateX(16deg)", "scale(1)", "scale(1.2) rotateX(-12deg)"],
+    ["rotate(52deg) scale(1.26)", "rotate(0deg) scale(1.04)", "rotate(-60deg) scale(1.55)"]
+  ],
+  graphisme: [
+    ["translateX(6%) rotate(-15deg) scale(.8)", "translate(-19%, 7%) rotate(-10deg) scale(.9)", "translate(-104%, 14%) rotate(-32deg)"],
+    ["translateY(15%) rotate(7deg) scale(.75)", "translateY(-2%) rotate(1deg) scale(.96)", "translateY(-75%) rotate(-14deg) scale(1.1)"],
+    ["translateX(-6%) rotate(17deg) scale(.8)", "translate(19%, 8%) rotate(11deg) scale(.9)", "translate(105%, 18%) rotate(32deg)"]
+  ],
+  audio: [
+    ["scale(.62) rotate(-40deg)", "scale(1.17) rotate(10deg)", "scale(1.63) rotate(70deg)"],
+    ["scale(.72) rotate(-20deg)", "scale(.92) rotate(6deg)", "scale(1.26) rotate(70deg)"],
+    ["translateY(29%) scaleX(.4) scaleY(.18)", "translateY(51%) scaleX(1.26) scaleY(.10)", "translateY(75%) scaleX(1.73) scaleY(.03)"]
+  ],
+  edition: [
+    ["rotateY(65deg) scale(.7)", "rotateY(0deg) scale(1)", "rotateY(-58deg) scale(1.33)"],
+    ["scale(.68) rotateX(14deg)", "scale(1)", "scale(1.18) rotateX(-10deg)"],
+    ["rotateY(-65deg) scale(1.12)", "rotateY(0deg) scale(1.04)", "rotateY(58deg) scale(1.43)"]
+  ],
+  imprimes: [
+    ["translateY(-35%) skewX(-12deg) scale(.76)", "translate(-12%, -8%) skewX(-9deg) scale(.9)", "translateY(-115%) skewX(-16deg) scale(1.18)"],
+    ["translateY(18%) scale(.78)", "translateY(0) scale(.98)", "translateY(100%) scale(1.04)"],
+    ["translateY(-31%) skewX(10deg) scale(.76)", "translate(12%, 9%) skewX(6deg) scale(.89)", "translateY(-110%) skewX(17deg) scale(.88)"]
+  ],
+  objets: [
+    ["translateY(24%) scale(.61)", "translateY(13%) scale(1.07)", "translateY(56%) scale(1.66)"],
+    ["translateY(-18%) scale(.78)", "translateY(-3%) scale(1)", "translateY(-47%) scale(1.33)"],
+    ["translateY(56%) scaleX(.66) scaleY(.1)", "translateY(53%) scaleX(1.2) scaleY(.13)", "translateY(88%) scaleX(1.64) scaleY(.06)"]
+  ],
+  social: [
+    ["translate(-12%, 38%) rotate(-16deg) scale(.7)", "translate(-70%, 8%) rotate(-13deg) scale(.85)", "translate(-170%, 80%) rotate(-31deg) scale(.91)"],
+    ["translateY(57%) scale(.77)", "translateY(-4%) scale(1)", "translateY(-112%) scale(1.18)"],
+    ["translate(12%, 38%) rotate(16deg) scale(.7)", "translate(70%, 8%) rotate(13deg) scale(.85)", "translate(170%, 80%) rotate(31deg) scale(.91)"]
+  ]
+};
+
+function clearPortal() {
+  const active = journey;
+  journey = undefined;
+  portal.hidden = true;
+  active?.home?.removeAttribute("data-opening");
+  active?.home?.removeAttribute("data-returning");
+  active?.home?.querySelector(".is-returning")?.classList.remove("is-returning");
+  active?.animations.forEach(animation => animation.cancel());
+}
+
+async function enterRoom(link, category) {
+  const firstCovers = category.id === "videos"
+    ? warmFilmOpening(projects.filter(project => project.category === "videos" && project.publishedWork))
+    : null;
+  const home = content.querySelector(".home");
+  const origin = link.querySelector(".node-thumb").getBoundingClientRect();
+  const field = portal.querySelector(".portal-field");
+  const display = portal.querySelector(".portal-display");
+  const panels = [...portal.querySelectorAll(".portal-panel")];
+  const title = portal.querySelector(".portal-title");
+  const biasX = (origin.left + origin.width / 2 - window.innerWidth / 2) * .39;
+  const biasY = (origin.top + origin.height / 2 - window.innerHeight / 2) * .39;
+  const color = getComputedStyle(link).getPropertyValue("--node-accent").trim();
+  portal.dataset.world = category.id;
+  setPortalArt(category);
+  portal.style.setProperty("--entrance-rim", color);
+  title.textContent = category.name;
+  portal.hidden = false;
+  home.dataset.opening = category.id;
+  home.style.setProperty("--hover-accent", color);
+  const movement = { home, animations: [] };
+  journey = movement;
+
+  function animate(element, frames, options) {
+    const animation = element.animate(frames, { fill: "both", ...options });
+    movement.animations.push(animation);
+    return animation.finished;
+  }
+
+  const shapes = roomMotion[category.id];
+  try {
+    const dim = animate(field, [{ opacity: 0 }, { opacity: 1 }], { duration: 475, easing: "ease-out" });
+    const float = animate(display, [
+      { transform: `translate(${biasX}px, ${biasY}px) scale(.47)`, opacity: .16 },
+      { transform: "translate(0, 0) scale(1)", opacity: 1 }
+    ], { duration: 785, easing: "cubic-bezier(.17,.71,.26,1)" });
+    const collect = panels.map((panel, index) => animate(panel, [
+      { transform: shapes[index][0], opacity: 0 },
+      { transform: shapes[index][1], opacity: 1 }
+    ], { delay: 110 + index * 69, duration: 600, easing: "cubic-bezier(.22,.72,.25,1)" }));
+    const caption = animate(title, [
+      { clipPath: "inset(100% 0 0)", transform: "translateY(1rem)", opacity: .2 },
+      { clipPath: "inset(0% 0 0)", transform: "translateY(0)", opacity: 1 }
+    ], { delay: 515, duration: 490, easing: "cubic-bezier(.21,.82,.29,1)" });
+    await Promise.all([dim, float, caption, ...collect]);
+    if (journey !== movement) return;
+
+    history.pushState(null, "", link.hash);
+    const readiness = renderRoute({ arriving: true });
+    if (readiness) await readiness;
+    if (firstCovers) {
+      let revealLimit;
+      await Promise.race([firstCovers, new Promise(resolve => { revealLimit = setTimeout(resolve, 450); })]);
+      clearTimeout(revealLimit);
+    }
+    if (journey !== movement) return;
+    const reveal = animate(field, [
+      { opacity: 1 }, { opacity: .9, offset: .22 }, { opacity: 0 }
+    ], { duration: 745, easing: "ease-in-out" });
+    const release = panels.map((panel, index) => animate(panel, [
+      { transform: shapes[index][1], opacity: 1 },
+      { transform: shapes[index][category.id === "imprimes" ? 1 : 2], opacity: 0 }
+    ], { delay: index * 32, duration: 745, easing: "cubic-bezier(.54,.05,.24,1)" }));
+    const fadeTitle = animate(title, [
+      { transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-.9rem)", opacity: 0 }
+    ], { delay: 135, duration: 490, easing: "ease-out" });
+    await Promise.all([reveal, fadeTitle, ...release]);
+  } catch {
+    if (journey === movement && window.location.hash !== link.hash) window.location.hash = link.hash;
+  } finally {
+    if (journey === movement) clearPortal();
+  }
+}
+
+async function returnHome(category, updateHistory = true) {
+  const soundFade=fadeOutCurrentMedia();
+  const field = portal.querySelector(".portal-field");
+  const display = portal.querySelector(".portal-display");
+  const panels = [...portal.querySelectorAll(".portal-panel")];
+  const title = portal.querySelector(".portal-title");
+  const color = getComputedStyle(document.body).getPropertyValue("--accent").trim();
+  const shapes = roomMotion[category.id];
+  const movement = { home: null, animations: [] };
+  journey = movement;
+  portal.dataset.world = category.id;
+  setPortalArt(category);
+  portal.style.setProperty("--entrance-rim", color);
+  title.textContent = category.name;
+  portal.hidden = false;
+
+  function animate(element, frames, options) {
+    const animation = element.animate(frames, { fill: "both", ...options });
+    movement.animations.push(animation);
+    return animation.finished;
+  }
+
+  function showHome() {
+    if (updateHistory && window.location.hash !== "#accueil") history.pushState(null, "", "#accueil");
+    renderRoute();
+  }
+
+  try {
+    const fieldIn = animate(field, [{ opacity: 0 }, { opacity: 1 }], { duration: 570, easing: "ease-in-out" });
+    const reassemble = panels.map((panel, index) => animate(panel, [
+      { transform: shapes[index][2], opacity: 0 },
+      { transform: shapes[index][1], opacity: 1 }
+    ], { duration: 750, delay: index * 45, easing: "cubic-bezier(.2,.74,.25,1)" }));
+    const lift = animate(display, [
+      { transform: "scale(1.17)", opacity: .15 },
+      { transform: "scale(1)", opacity: 1 }
+    ], { duration: 720, easing: "cubic-bezier(.2,.7,.22,1)" });
+    const titleIn = animate(title, [
+      { transform: "translateY(.8rem)", opacity: 0 },
+      { transform: "none", opacity: 1 }
+    ], { duration: 410, delay: 250, easing: "ease-out" });
+    await Promise.all([fieldIn, lift, titleIn, soundFade, ...reassemble]);
+    if (journey !== movement) return;
+
+    // The category assembles over its old scene, then contracts into its own
+    // tile on the hub while the homepage is revealed behind it.
+    showHome();
+    const home = content.querySelector(".home");
+    movement.home = home;
+    home.dataset.returning = category.id;
+    home.classList.add("returned");
+    const link = home.querySelector(`[data-world-link="${category.id}"]`);
+    link.classList.add("is-returning");
+    const thumb = link.querySelector(".node-thumb").getBoundingClientRect();
+    const centre = portal.querySelector(".portal-scene").getBoundingClientRect();
+    const scale = Math.max(.08, Math.min(.28, thumb.width / centre.width));
+    const viewportX = window.innerWidth / 2;
+    const viewportY = window.innerHeight / 2;
+    const dx = thumb.left + thumb.width / 2 - viewportX - (centre.left + centre.width / 2 - viewportX) * scale;
+    const dy = thumb.top + thumb.height / 2 - viewportY - (centre.top + centre.height / 2 - viewportY) * scale;
+    const fieldOut = animate(field, [
+      { opacity: 1 }, { opacity: .54, offset: .46 }, { opacity: 0 }
+    ], { duration: 870, easing: "ease-in-out" });
+    const retreat = animate(display, [
+      { transform: "translate(0, 0) scale(1)", opacity: 1 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 1, offset: .88 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0 }
+    ], { duration: 870, easing: "cubic-bezier(.51,.07,.2,1)" });
+    const fold = panels.map((panel, index) => animate(panel, [
+      { transform: shapes[index][1], opacity: 1 },
+      { transform: index === 1 ? "scale(1)" : shapes[index][0], opacity: index === 1 ? 1 : 0 }
+    ], { duration: 690, easing: "cubic-bezier(.42,.08,.22,1)" }));
+    const titleOut = animate(title, [
+      { opacity: 1, transform: "none" },
+      { opacity: 0, transform: "translateY(.45rem)" }
+    ], { duration: 300, easing: "ease-out" });
+    await Promise.all([fieldOut, retreat, titleOut, ...fold]);
+  } catch {
+    await soundFade;
+    if (journey === movement && document.body.dataset.world !== "accueil") showHome();
+  } finally {
+    if (journey === movement) clearPortal();
+  }
+}
+
+function canTravel() {
+  return !reducedMotion.matches && portal.animate && CSS.supports("clip-path", "inset(10%)");
+}
+
+function plainActivation(event) {
+  return !event.defaultPrevented && event.button === 0 &&
+    !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
+let homeFadeNavigation=false;
+content.addEventListener("click", async event => {
+  if (!plainActivation(event)) return;
+  const homeLink = event.target.closest(".home-link");
+  const currentCategory = getCategory(document.body.dataset.world);
+  if (homeLink && currentCategory) {
+    event.preventDefault();
+    if(journey||homeFadeNavigation)return;
+    if(canTravel())returnHome(currentCategory);
+    else {
+      homeFadeNavigation=true;
+      await fadeOutCurrentMedia();
+      history.pushState(null,"","#accueil");renderRoute();homeFadeNavigation=false;
+    }
+    return;
+  }
+  if (event.target.closest(".back-link") && history.state?.fromCollection === document.body.dataset.world) {
+    event.preventDefault();
+    history.back();
+    return;
+  }
+  const node = event.target.closest("[data-world-link]");
+  const category = node && getCategory(node.dataset.worldLink);
+  if (category && canTravel()) {
+    event.preventDefault();
+    if (!journey) enterRoom(node, category);
+    return;
+  }
+
+  const projectLink = event.target.closest("a.work-link");
+  if (projectLink?.closest("[data-collection-view]")) {
+    event.preventDefault();
+    const project = projects.find(item => projectHref(item) === decodeURI(projectLink.hash));
+    if (project && inlineCategories.has(project.category)) openInlinePreview(projectLink, project);
+    else saveCollectionAndOpen(projectLink);
+  }
+});
+
+designVideoToggle.addEventListener("click", () => {
+  const state = previewState;
+  if (!state?.project.designVideo || state.closing || preview.dataset.phase !== "ready") return;
+  if (state.showingDesignVideo) {
+    renderPreviewProject(state.project);
+    return;
+  }
+  state.showingDesignVideo = true;
+  preview.dataset.mediaType = "video";
+  preview.style.setProperty("--preview-aspect", 16 / 9);
+  previewZoom.hidden = true;
+  designVideoToggle.textContent = "Voir le visuel";
+  previewBody.innerHTML = `<figure class="preview-media">
+    ${filmPlayerMarkup(browseSafe(state.project.designVideo), "", "Vidéo du projet")}
+  </figure>`;
+  const video = previewBody.querySelector("video");
+  video.removeAttribute("poster");
+  mountFilmPlayer(previewBody);
+  video.play().catch(() => {});
+});
+
+preview.querySelector(".preview-return").addEventListener("click", () => closeInlinePreview());
+preview.addEventListener("click", event => {
+  if (event.target === preview) closeInlinePreview();
+});
+preview.addEventListener("cancel", event => {
+  event.preventDefault();
+  closeInlinePreview();
+});
+function stepPreviewQueue(step) {
+  const state = previewState;
+  if (!state || state.closing || preview.dataset.phase !== "ready" || state.queue.length < 2) return;
+  const { queue } = state;
+  const index = (queue.indexOf(state.project) + step + queue.length) % queue.length;
+  renderPreviewProject(queue[index]);
+  playPreviewFilm();
+}
+previewQueue.querySelectorAll("[data-preview-step]").forEach(button => {
+  button.addEventListener("click", () => stepPreviewQueue(Number(button.dataset.previewStep)));
+});
+preview.addEventListener("keydown", event => {
+  if (previewQueue.hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+      event.defaultPrevented || event.target.closest(".preview-body")) return;
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  event.preventDefault();
+  stepPreviewQueue(event.key === "ArrowRight" ? 1 : -1);
+});
+let previewSwipeStart;
+previewBody.addEventListener("touchstart", event => {
+  const touch = event.touches[0];
+  previewSwipeStart = !previewQueue.hidden && event.touches.length === 1 &&
+    previewState?.zoom.scale === 1 && !event.target.closest("button, input")
+    ? { id: touch.identifier, x: touch.clientX, y: touch.clientY } : undefined;
+}, { passive: true });
+previewBody.addEventListener("touchcancel", () => { previewSwipeStart = undefined; });
+previewBody.addEventListener("touchend", event => {
+  const start = previewSwipeStart;
+  previewSwipeStart = undefined;
+  if (!start) return;
+  const touch = [...event.changedTouches].find(point => point.identifier === start.id);
+  if (!touch) return;
+  const dx = touch.clientX - start.x;
+  const dy = touch.clientY - start.y;
+  if (Math.abs(dx) < 45 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+  if (event.cancelable) event.preventDefault();
+  stepPreviewQueue(dx < 0 ? 1 : -1);
+});
+document.querySelector(".skip-link").addEventListener("click", event => {
+  event.preventDefault();
+  content.focus();
+});
+previewBody.addEventListener("loadedmetadata", event => {
+  const video = event.target;
+  if (video.tagName !== "VIDEO" || !video.videoWidth || !video.videoHeight) return;
+  const frame = video.closest(".preview-media");
+  const ratio = frame.clientWidth / frame.clientHeight;
+  if (Math.abs(video.videoWidth / video.videoHeight - ratio) > .04) video.style.objectFit = "contain";
+}, true);
+previewZoom.addEventListener("click", () => {
+  if (previewState && !previewState.closing) setPreviewZoom(previewState.zoom.scale === 1);
+});
+let bookHashGeneration=0;
+window.addEventListener("hashchange", async () => {
+  const generation=++bookHashGeneration;
+  if(["","#accueil"].includes(location.hash)){await fadeOutCurrentMedia();if(generation!==bookHashGeneration)return;}
+  if (content.querySelector(".published-book-page")) {
+    await leaveBookPreview();
+    if (generation!==bookHashGeneration || journey) return;
+  }
+  const from = getCategory(document.body.dataset.world);
+  const returning = !journey && from && ["", "#accueil"].includes(location.hash) && canTravel();
+  clearPortal();
+  if (returning) {
+    if (preview.open) closeInlinePreview(false);
+    returnHome(from, false);
+  } else {
+    renderRoute();
+  }
+});
+history.scrollRestoration = "manual";
+if (location.hash && location.hash !== "#accueil" &&
+    performance.getEntriesByType("navigation")[0]?.type === "reload") {
+  history.replaceState(null, "", "#accueil");
+}
+renderRoute({ focus: false });
+mountSiteIntro(categories, worldIconPath, reducedMotion);
