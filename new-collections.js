@@ -2671,8 +2671,8 @@ const portfolioNewCollections = [
     "group": "Culture & activités",
     "format": "Création",
     "description": "",
-    "image": "assets/videos/new27/festival-marrakech-01.webp",
-    "thumb": "assets/videos/new27/festival-marrakech-01-thumb.webp",
+    "image": "assets/social-covers/social27-233.webp",
+    "thumb": "assets/social-covers/social27-233.webp",
     "publishedWork": true,
     "clip": "https://pub-c8a6f650e30d41aeabc5e792c19c1899.r2.dev/Festival%20Marrakech%20Story.mp4"
   },
