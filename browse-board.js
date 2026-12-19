@@ -255,11 +255,10 @@ function mountBrowseBoard(category, items, initialDesignId) {
   const introducedCovers = new Set();
   const coverSheens = new WeakMap();
   const galleryMotions = new WeakMap();
-  const warmedGalleryCovers = new Map();
-  let galleryReadyTimer;
+  const galleryCards = new Map();
+  const galleryExits = new Map();
   let galleryWarmTimer;
   let galleryTintTimer;
-  let galleryOriginal;
   let galleryStepFrame = 0;
   let galleryStepTimer;
   let galleryStepDirection = 0;
@@ -366,67 +365,64 @@ function mountBrowseBoard(category, items, initialDesignId) {
   }
 
   function stopGalleryArtwork() {
-    clearTimeout(galleryReadyTimer);
     clearTimeout(galleryWarmTimer);
     clearTimeout(galleryTintTimer);
-    if (!galleryOriginal) return;
-    const { image, card } = galleryOriginal;
-    galleryOriginal = undefined;
-    card.removeAttribute('data-original-requested');
-    image.removeAttribute('src');
   }
 
-  function prepareGalleryArtwork(active, activeCard, direction) {
-    if (!activeCard) return;
-    if (!navigator.connection?.saveData && records.length) {
-      galleryWarmTimer = setTimeout(() => {
-        const radius = smallScreen.matches ? 2 : 3;
-        const sign = Math.sign(direction) || 1;
-        for (const offset of [radius * sign, -radius * sign]) {
-          const project = records[(cursor + offset + records.length * 3) % records.length];
-          const source = project?.thumb || project?.image;
-          if (!source || warmedGalleryCovers.has(source)) continue;
-          const image = new Image();
-          image.fetchPriority = 'low';
-          image.decoding = 'async';
-          image.src = source;
-          warmedGalleryCovers.set(source, image);
-          if (warmedGalleryCovers.size > 8) warmedGalleryCovers.delete(warmedGalleryCovers.keys().next().value);
-        }
-      }, 180);
+  function galleryCard(project) {
+    const key = projectHref(project);
+    let card = galleryCards.get(key);
+    if (card) {
+      galleryCards.delete(key);
+    } else {
+      const holder = document.createElement('div');
+      holder.innerHTML = roomCard('museum', project, 0, false);
+      card = holder.firstElementChild;
+      card.remove();
+      const photo = card.querySelector('img');
+      const show = () => card.setAttribute('data-art-ready', '');
+      if (photo.complete && photo.naturalWidth) show();
+      else photo.addEventListener('load', show, { once:true });
+      card.addEventListener('click', event => {
+        if (!plainActivation(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!suppressTouchClick) openInlinePreview(card, project);
+      });
     }
-    if (!active.thumb || active.image === active.thumb || activeCard.hasAttribute('data-original-requested') ||
-        navigator.connection?.saveData) return;
-    galleryReadyTimer = setTimeout(async () => {
-      const thumb = activeCard.querySelector('img');
-      const density = Math.min(window.devicePixelRatio || 1, 1.5);
-      const canUseThumb = thumb.naturalWidth >= thumb.clientWidth * density &&
-        thumb.naturalHeight >= thumb.clientHeight * density;
-      if (!thumb.naturalWidth || canUseThumb) return;
-      activeCard.setAttribute('data-original-requested', '');
-      const original = new Image();
-      original.alt = '';
-      original.draggable = false;
-      original.fetchPriority = 'low';
-      original.decoding = 'async';
-      const request = { card:activeCard, image:original };
-      galleryOriginal = request;
-      try {
-        const loaded = original.decode ? null : new Promise((resolve, reject) => {
-          original.addEventListener('load', resolve, { once:true });
-          original.addEventListener('error', reject, { once:true });
-        });
-        original.src = active.image;
-        await (loaded ?? original.decode());
-        if (galleryOriginal === request && activeCard.isConnected && activeCard.dataset.active === 'true') {
-          galleryOriginal = undefined;
-          thumb.replaceWith(original);
-          activeCard.setAttribute('data-art-ready', '');
-          return;
-        }
-      } catch {}
-      if (galleryOriginal === request) stopGalleryArtwork();
-    }, direction ? 1250 : 900);
+    galleryCards.set(key, card);
+    return card;
+  }
+
+  function trimGalleryCache() {
+    const limit = smallScreen.matches ? 12 : 16;
+    for (const [key, card] of galleryCards) {
+      if (galleryCards.size <= limit) break;
+      if (!card.isConnected) galleryCards.delete(key);
+    }
+  }
+
+  function warmGalleryNeighbors() {
+    if (navigator.connection?.saveData || !records.length) return;
+    galleryWarmTimer = setTimeout(() => {
+      const radius = smallScreen.matches ? 2 : 3;
+      for (const offset of [-radius, radius]) {
+        const index = (cursor + offset + records.length * 3) % records.length;
+        galleryCard(records[index]);
+      }
+      trimGalleryCache();
+    }, 110);
+  }
+
+  function clearGalleryExit(card) {
+    const motion = galleryExits.get(card);
+    if (!motion) return;
+    galleryExits.delete(card);
+    motion.cancel();
+    card.remove();
+    card.inert = false;
+    card.classList.remove('museum-piece-exit');
+    for (const property of ['left','top','bottom','width','height','transform']) card.style.removeProperty(property);
   }
 
   function render(direction = 0, switchingCollection = false) {
@@ -456,7 +452,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
     const slideGallery = animateGallery && smallScreen.matches && !switchingCollection;
     const trackBounds = slideGallery ? track.getBoundingClientRect() : null;
     if (isGallery) {
-      track.querySelectorAll('.museum-piece-exit').forEach(node => node.remove());
+      for (const card of galleryExits.keys()) clearGalleryExit(card);
       for (const node of track.querySelectorAll('[data-work-key]')) {
         const style = animateGallery ? getComputedStyle(node) : null;
         old.set(node.dataset.workKey, {
@@ -500,7 +496,6 @@ function mountBrowseBoard(category, items, initialDesignId) {
       stage.style.setProperty('--file-count', visible.length || 1);
     }
     let bindCards = true;
-    const newGalleryCards = new Set();
     if (kind === 'film') {
       const signature = JSON.stringify([grid, ...records.map(projectHref)]);
       bindCards = signature !== railSignature;
@@ -546,17 +541,14 @@ function mountBrowseBoard(category, items, initialDesignId) {
       updateFilmCaption();
     } else if (isGallery) {
       const cards = visible.map(({ project, slot }) => {
-        let card = old.get(projectHref(project))?.node;
-        if (!card) {
-          const template = document.createElement('div');
-          template.innerHTML = roomCard(kind, project, slot, project === active);
-          card = template.firstElementChild;
-          newGalleryCards.add(card);
+        const card = galleryCard(project);
+        if (card.dataset.slot !== String(slot)) {
+          card.dataset.slot = slot;
+          card.style.setProperty('--slot', slot);
+          card.style.setProperty('--depth', Math.abs(slot));
         }
-        card.dataset.slot = slot;
-        card.dataset.active = String(project === active);
-        card.style.setProperty('--slot', slot);
-        card.style.setProperty('--depth', Math.abs(slot));
+        const selected = String(project === active);
+        if (card.dataset.active !== selected) card.dataset.active = selected;
         card.style.zIndex = 10 - Math.abs(slot);
         return card;
       });
@@ -567,8 +559,8 @@ function mountBrowseBoard(category, items, initialDesignId) {
           node.remove();
           continue;
         }
-        delete node.dataset.workKey;
         node.inert = true;
+        node.dataset.active = 'false';
         node.classList.add('museum-piece-exit');
         Object.assign(node.style, {
           left: `${rectangle.left - trackBounds.left}px`, top: `${rectangle.top - trackBounds.top}px`,
@@ -579,9 +571,15 @@ function mountBrowseBoard(category, items, initialDesignId) {
           { translate: '0px', opacity },
           { translate: `${-direction * trackBounds.width * .4}px`, opacity: 0 }
         ], { duration: 610, easing: 'cubic-bezier(.22,.7,.2,1)', fill: 'forwards' });
-        exit.finished.then(() => node.remove(), () => node.remove());
+        galleryExits.set(node, exit);
+        exit.finished.then(() => {
+          if (galleryExits.get(node) === exit) clearGalleryExit(node);
+        }, () => {});
       }
-      for (const card of newGalleryCards) track.append(card);
+      for (const card of cards) {
+        if (!card.isConnected) track.append(card);
+      }
+      trimGalleryCache();
     } else {
       track.innerHTML = visible.map(({ project, slot }) => roomCard(kind, project, slot, project === active, !grid || slot < 4)).join('');
     }
@@ -591,14 +589,14 @@ function mountBrowseBoard(category, items, initialDesignId) {
       const next = cursor + Number(step.dataset.collectionStep);
       step.disabled = isGallery ? records.length < 2 : next < 0 || next >= pageCount();
     }
-    const mountedCards = bindCards ? [...track.querySelectorAll('[data-work-key]')] : [];
+    const mountedCards = bindCards ? [...track.querySelectorAll('[data-work-key]:not(.museum-piece-exit)')] : [];
     const galleryPoses = animateGallery ? new Map(mountedCards.map(card => {
       const style = getComputedStyle(card);
       return [card, { transform:style.transform, opacity:style.opacity, rectangle:slideGallery ? card.getBoundingClientRect() : null }];
     })) : null;
     for (const card of mountedCards) {
       const project = registry.get(card.dataset.workKey);
-      if (!isGallery || newGalleryCards.has(card)) card.addEventListener('click', event => {
+      if (!isGallery) card.addEventListener('click', event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         event.stopPropagation();
@@ -633,12 +631,6 @@ function mountBrowseBoard(category, items, initialDesignId) {
           updateFilmCaption();
         });
       }
-      if (isGallery && newGalleryCards.has(card)) {
-        const photo = card.querySelector('img');
-        const show = () => card.setAttribute('data-art-ready', '');
-        if (photo.complete && photo.naturalWidth) show();
-        else photo.addEventListener('load', show, { once:true });
-      }
       if (galleryPoses) {
         const after = galleryPoses.get(card);
         if (switchingCollection) {
@@ -668,7 +660,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
           : [{ opacity: 0 }, { opacity: after.opacity }], { duration: 560, easing: 'cubic-bezier(.22,.7,.2,1)' }));
       }
     }
-    if (isGallery) prepareGalleryArtwork(active, mountedCards.find(card => card.dataset.active === 'true'), direction);
+    if (isGallery) warmGalleryNeighbors();
     if (outgoingPage) {
       pageMotion = stage.animate([{transform:`translateY(${direction * pressWindow.clientHeight}px)`},{transform:'none'}],
         {duration:560,easing:'cubic-bezier(.22,.7,.22,1)'});
@@ -829,7 +821,8 @@ function mountBrowseBoard(category, items, initialDesignId) {
     clearTimeout(galleryStepTimer);
     stopGalleryArtwork();
     cancelAnimationFrame(lightFrame);
-    warmedGalleryCovers.clear();
+    for (const card of galleryExits.keys()) clearGalleryExit(card);
+    galleryCards.clear();
     pageMotion?.cancel();
     if (isGallery) {
       for (const card of track.children) galleryMotions.get(card)?.cancel();

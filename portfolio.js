@@ -936,12 +936,25 @@ function flyCassette(state, playerRect, returning) {
   const angle = state.phoneCassette ? 0 : Number(state.link.dataset.tapeAngle || 0);
   const seated = `translateX(-50%) translateZ(0px) rotateZ(0deg) rotateX(-2deg) rotateY(${angle}deg)`;
   const rolls = !upright && carrier.dataset.posterWide === 'true';
-  // The case keeps its aspect ratio throughout the flight. The player's own
-  // poster fills the display after the case dissolves.
-  const scale = Math.min(
+  let scale = Math.min(
     playerRect.width / (rolls ? seat.height : seat.width),
     playerRect.height / (rolls ? seat.width : seat.height)
   );
+  const cover = carrier.querySelector('.tape-face .room-art img');
+  const sourceCover = state.source.querySelector('.tape-face .room-art img');
+  const poster = previewBody.querySelector('.film-playback-cover');
+  let landingCrop;
+  if (!state.phoneCassette && sourceCover.naturalWidth && cover.offsetWidth && cover.offsetHeight &&
+      sourceCover.src === poster?.src && getComputedStyle(cover).objectFit === 'contain') {
+    // Match the printed cover itself to the poster in the player. Near the
+    // end of the turn the player frame trims the extra width of the case.
+    const shelfFit = Math.min(cover.offsetWidth / sourceCover.naturalWidth, cover.offsetHeight / sourceCover.naturalHeight);
+    const playerFit = Math.min(playerRect.width / sourceCover.naturalWidth, playerRect.height / sourceCover.naturalHeight);
+    scale = playerFit / shelfFit;
+    const insetX = (seat.width - (rolls ? playerRect.height : playerRect.width) / scale) / 2;
+    const insetY = (seat.height - (rolls ? playerRect.width : playerRect.height) / scale) / 2;
+    landingCrop = `inset(${insetY}px ${insetX}px round ${7 / scale}px)`;
+  }
   const landing = {
     left: playerRect.left + (playerRect.width - seat.width * scale) / 2,
     top: playerRect.top + (playerRect.height - seat.height * scale) / 2,
@@ -950,7 +963,6 @@ function flyCassette(state, playerRect, returning) {
   };
   const options = { duration:740, direction:returning ? 'reverse' : 'normal', fill:'both' };
   const ease = 'cubic-bezier(.32,.04,.22,1)';
-  const handoff = !state.phoneCassette && !returning;
   const path = carrier.animate([
     { transform:flightTransform(seat, seat), offset:0, easing:'ease-out' },
     { transform:flightTransform(seat, lift), offset:.27, easing:ease },
@@ -962,14 +974,11 @@ function flyCassette(state, playerRect, returning) {
     { transform:'translateX(-50%) translateZ(-12cqw) rotateZ(0deg) rotateX(0deg) rotateY(0deg)', offset:1 }
   ], options);
   state.caseMotion = [path, turn];
-  if (handoff) {
-    preview.setAttribute('data-cassette-handoff', '');
-    const shell = preview.querySelector('.preview-shell');
-    const dissolve = {...options, easing:'ease-in-out'};
-    state.caseMotion.push(
-      shell.animate([{opacity:0}, {opacity:0, offset:.62}, {opacity:1}], dissolve),
-      carrier.animate([{opacity:1}, {opacity:1, offset:.62}, {opacity:0}], dissolve)
-    );
+  if (landingCrop) {
+    const openCrop = 'inset(-48% -48% round 0px)';
+    state.caseMotion.push(carrier.animate([
+      {clipPath:openCrop}, {clipPath:openCrop, offset:.78}, {clipPath:landingCrop}
+    ], {...options, easing:'ease-in-out'}));
   }
   state.animations.push(...state.caseMotion);
   return path;
@@ -1018,27 +1027,20 @@ async function openInlinePreview(link, project, queue = [], collectionTitle) {
       const slide = flyCassette(state, destination, false);
       await finishPreviewMotion(slide, 1000);
       if (previewState !== state || state.closing) return;
-      const player = previewBody.querySelector('.film-player');
-      if (player) player.inert = true;
-      const video = player?.querySelector('video');
-      if (video) video.preload = 'metadata';
-      revealPreview(state);
       if (state.phoneCassette) {
         const cover = state.flight.querySelector('.tape-face');
         const hinge = cover.animate([
           {transform:'skewY(-2.3deg) rotateY(0deg)', transformOrigin:'right center'},
           {transform:'skewY(-2.3deg) rotateY(-70deg)', transformOrigin:'right center'}
         ], {duration:360, easing:'cubic-bezier(.22,.7,.24,1)', fill:'both'});
+        state.hinge = hinge;
         state.animations.push(hinge);
-        const fade = state.flight.animate([{opacity:1},{opacity:0}], {duration:360,easing:'ease-in-out',fill:'both'});
-        state.animations.push(fade);
-        await finishPreviewMotion(fade, 460);
+        await finishPreviewMotion(hinge, 460);
       }
       if (previewState === state && !state.closing) {
         state.flight.remove();
         state.flight = null;
-        if (player) player.inert = false;
-        if (video?.paused && !video.ended) playPreviewFilm();
+        revealPreview(state);
       }
       return;
     }
@@ -1066,7 +1068,6 @@ function finishPreviewClose(restoreFocus = true) {
   if (preview.open) preview.close();
   preview.removeAttribute("data-phase");
   preview.removeAttribute("data-cassette");
-  preview.removeAttribute("data-cassette-handoff");
   preview.removeAttribute("data-print-work");
   preview.removeAttribute("data-reveal");
   previewBody.replaceChildren();
@@ -1086,20 +1087,24 @@ function closeInlinePreview(animated=true){
    if (playerRect?.width && playerRect.height) {
      const reversing = preview.dataset.phase === 'opening' && state.flight && state.caseMotion;
      preview.dataset.phase = 'closing';
-     preview.removeAttribute('data-cassette-handoff');
-     let slide;
+     let completed;
      if (reversing) {
-       state.caseMotion.forEach(motion => motion.reverse());
-       slide = state.caseMotion[0];
+       completed = (async () => {
+         if (state.hinge) {
+           state.hinge.reverse();
+           await finishPreviewMotion(state.hinge, 460);
+         }
+         if (previewState !== state) return;
+         state.caseMotion.forEach(motion => motion.reverse());
+         await finishPreviewMotion(state.caseMotion[0], 1000);
+       })();
      } else {
        state.animations.forEach(motion => motion.cancel());
        state.flight?.remove();
        state.source.classList.add('preview-origin');
-       slide = flyCassette(state, playerRect, true);
-       const dissolve = state.flight.animate([{opacity:0},{opacity:1}], {duration:160,fill:'both'});
-       state.animations.push(dissolve);
+       completed = finishPreviewMotion(flyCassette(state, playerRect, true), 1000);
      }
-     finishPreviewMotion(slide, 1000).then(() => {
+     completed.then(() => {
        if (previewState === state) finishPreviewClose();
      });
      return;
