@@ -110,7 +110,7 @@ function aboutProfileMarkup() {
     ["2023–2026", "Excel Academy", "Groupe des instituts Excel"],
     ["2023", "Imprimerie JINO PUB"],
     ["2021–2022", "Imprimerie Elwatanya"],
-    ["2027–2020", "Freelance"]
+    ["2017–2020", "Freelance"]
   ];
   const software = [
     ["Ps", "Photoshop", "#79d9ff"], ["Ai", "Illustrator", "#ffbd73"],
