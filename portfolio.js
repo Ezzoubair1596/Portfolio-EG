@@ -108,7 +108,8 @@ function mountHome() {
 
 function aboutProfileMarkup() {
   const experience = [
-    ["2023–2026", "Excel Academy", "Groupe des instituts Excel"],
+    ["2024–2027", "Excel Academy"],
+    ["2023", "Groupe des instituts Excel"],
     ["2023", "Imprimerie JINO PUB"],
     ["2021–2022", "Imprimerie Elwatanya"],
     ["2017–2020", "Freelance"]
@@ -599,10 +600,12 @@ function mountSocial(category, items) {
         ${sceneTitle(category)}
         <div class="social-platforms">
           <button type="button" class="social-motion" data-social-auto aria-label="Suspendre le défilement automatique"></button>
-          <nav class="phone-collection-rail social-collection-rail" aria-label="Collections">
+          <nav id="social-collection-rail" class="phone-collection-rail social-collection-rail" aria-label="Collections">
             <button type="button" data-social-group="" aria-pressed="true">${museumCollectionIcon("Tous")}<span>Toutes</span></button>
             ${[...collections.keys()].map(name => `<button type="button" data-social-group="${browseSafe(name)}" aria-pressed="false"><span>${socialText(name)}</span></button>`).join("")}
           </nav>
+          <button type="button" class="social-collection-next" aria-controls="social-collection-rail"
+            aria-label="Voir les collections suivantes" hidden>${mediaIcon("right")}</button>
           <div class="social-category">
             <button type="button" class="social-category-trigger" aria-label="Chercher ou choisir une collection" aria-expanded="false" aria-controls="social-categories">${folderSymbol()}<span class="social-collection-search-mark">${searchMark()}</span><span class="category-name">Toutes les collections</span><span class="category-chevron" aria-hidden="true"></span></button>
             <div id="social-categories" class="social-category-panel" hidden>
@@ -865,6 +868,7 @@ function renderPreviewProject(project) {
   const type = project.seasons ? "series" : project.category === "social" ? "vertical" : project.clip ? "video" : "image";
   const preload = state.cassette && preview.dataset.phase === "opening" ? "none" : "metadata";
   preview.dataset.mediaType = type;
+  preview.toggleAttribute("data-social-preview", project.category === "social");
   preview.dataset.projectId = project.id;
   const sourceImage = state.source.querySelector("img");
   const dimensions=galleryImageDimensions[project.image];
@@ -872,9 +876,11 @@ function renderPreviewProject(project) {
   const aspect = type === "vertical" ? 9 / 16 : project.clip || project.seasons ? project.aspect ?? 16 / 9 : imageAspect;
   preview.style.setProperty("--preview-aspect", aspect);
   const title = state.collectionTitle || projectDisplayTitle(project);
-  preview.querySelector("#preview-title").textContent = title;
-  preview.querySelector("#preview-title").setAttribute("dir", project.episodeDirection ?? "auto");
-  preview.querySelector("#preview-title").lang = /[\u0600-\u06ff]/.test(title) ? "ar" : "fr";
+  const heading = preview.querySelector("#preview-title");
+  heading.textContent = title;
+  heading.dir = project.episodeDirection ?? "auto";
+  heading.lang = /[\u0600-\u06ff]/.test(title) ? "ar" : "fr";
+  heading.title = project.category === "social" ? title : "";
   const details = ["imprimes", "objets"].includes(project.category) ? (project.specs ?? []).slice(0, 2).map(([, value]) => value) : [];
   const kind = preview.querySelector("#preview-kind");
   kind.hidden = (isSocialPhoto(project) || project.hideSocialTitle) && !state.collectionTitle;
@@ -1274,32 +1280,23 @@ function waitForPreviews(ready, minimum, maximum) {
 }
 
 async function showPreparedRoute({ focus = true } = {}) {
-  const category = getCategory(location.hash.slice(1).split("/")[0]);
+  const [section, id] = location.hash.slice(1).split("/");
+  const category = getCategory(section);
   if (!category) {
     renderRoute({focus});
     return;
   }
-  const bookChange = category.id === "edition" &&
-    (location.hash.includes("/") || document.body.dataset.world === "edition");
-  const route = location.hash;
-  previewWait.getAnimations?.().forEach(a => a.cancel());
-  previewWait.toggleAttribute("data-book", bookChange);
-  previewWait.querySelector("img").src = bookChange ? "assets/eg-spine.webp" : worldIconPath(category.id);
+  // The reader and shelves already animate in, and the reader fades out on return.
+  if (section === "edition" && (id || content.querySelector(".published-book-page"))) {
+    renderRoute({focus});
+    return;
+  }
+  previewWait.querySelector("img").src = worldIconPath(category.id);
   previewWait.querySelector("span").textContent = category.name;
   previewWait.hidden = false;
-  const fade = bookChange && !reducedMotion.matches && previewWait.animate;
-  if (fade) {
-    await finishPreviewMotion(previewWait.animate([{opacity:0},{opacity:1}], {duration:150}), 180);
-    if (location.hash !== route) return;
-  }
   const staged = renderRoute({focus, prepare:true});
-  await waitForPreviews(staged.ready, 1000, bookChange ? 2210 : 2750);
-  if (!staged.reveal()) return;
-  if (fade) {
-    await finishPreviewMotion(previewWait.animate([{opacity:1},{opacity:0}], {duration:215}), 250);
-    if (location.hash !== route || content.firstElementChild !== staged.scene) return;
-  }
-  previewWait.hidden = true;
+  await waitForPreviews(staged.ready, 1000, 2750);
+  if (staged.reveal()) previewWait.hidden = true;
 }
 
 function renderRoute({ focus = true, arriving = false, prepare = false } = {}) {

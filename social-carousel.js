@@ -50,6 +50,8 @@ function mountSocialCarousel(gallery, collections) {
   const dots = [...gallery.querySelectorAll("[data-social-position]")];
   const groupButtons = [...gallery.querySelectorAll("[data-social-group]")];
   const groupLabel = gallery.querySelector(".category-name");
+  const collectionRail = gallery.querySelector(".social-collection-rail");
+  const collectionNext = gallery.querySelector(".social-collection-next");
   const desktop = matchMedia("(min-width: 1000px)");
   const phone = matchMedia("(max-width: 680px)");
   const cards = new Map();
@@ -123,7 +125,7 @@ function mountSocialCarousel(gallery, collections) {
   function warmNeighbors() {
     if (!count) return;
     // A manual step shows one complete page in either direction.
-    const extra = phone.matches ? 1 : Math.min(count, items.length - count);
+    const extra = phone.matches ? 2 : Math.min(count, items.length - count);
     const keep = new Set();
     for (let i = -extra; i < count + extra; i++) {
       const key = wrap(first + i);
@@ -175,6 +177,9 @@ function mountSocialCarousel(gallery, collections) {
   }
   function measureStep() {
     return track.firstElementChild.getBoundingClientRect().width + (parseFloat(getComputedStyle(track).columnGap) || 0);
+  }
+  function moveDuration(step) {
+    return step / (phone.matches ? automaticSpeed * 2 : automaticSpeed);
   }
   function paint(action) {
     const p = action.progress;
@@ -258,7 +263,7 @@ function mountSocialCarousel(gallery, collections) {
     if (!action.step) { finishMove(action, false, false); return; }
     action.started = true;
     track.append(action.entering);
-    action.duration = action.step / (phone.matches ? automaticSpeed * 2 : automaticSpeed);
+    action.duration = moveDuration(action.step);
     action.progress = 0;
     action.elapsed = 0;
     action.lastTime = null;
@@ -271,7 +276,9 @@ function mountSocialCarousel(gallery, collections) {
     const entry = availableCard(first + count);
     const action = { next: wrap(first + 1), leaving: track.firstElementChild, entering: entry.el, entry, started: false };
     move = action;
-    if (entry.decoded) beginMove(action);
+    // The next phone card starts outside the viewport. Let it load in motion
+    // so decoding a still image can never stop the strip at the handoff.
+    if (phone.matches || entry.decoded) beginMove(action);
     else entry.ready.then(() => { if (move === action && canAutoplay()) beginMove(action); });
   }
 
@@ -304,21 +311,20 @@ function mountSocialCarousel(gallery, collections) {
     }, () => {});
   }
 
-  async function shiftPhone(direction) {
-    const page = {};
-    pendingPage = page;
+  function shiftPhone(direction) {
     stopFrame();
-    const entry = availableCard(direction > 0 ? first + count : first - 1);
-    if (!entry.decoded) await entry.ready;
-    if (pendingPage !== page) return;
-    pendingPage = null;
-    if (preview.open || document.hidden) { autoplay(); return; }
-    const offset = move?.started ? -move.step * move.progress : 0;
+    const entering = move?.started ? move.entering : null;
+    const offset = entering ? -move.step * move.progress : 0;
+    const entry = direction > 0 && entering
+      ? entering : availableCard(direction > 0 ? first + count : first - 1).el;
     if (move) finishMove(move, false, false);
     const step = measureStep();
     const leaving = direction > 0 ? track.firstElementChild : track.lastElementChild;
-    if (direction > 0) track.append(entry.el);
-    else track.prepend(entry.el);
+    if (direction > 0) track.append(entry);
+    else {
+      track.prepend(entry);
+      if (entering) track.append(entering);
+    }
     const animation = track.animate([
       {transform:`translateX(${offset - (direction < 0 ? step : 0)}px)`},
       {transform:`translateX(${direction > 0 ? -step : 0}px)`}
@@ -327,6 +333,7 @@ function mountSocialCarousel(gallery, collections) {
     animation.finished.then(() => {
       if (pageMotion !== animation) return;
       leaving.remove();
+      if (direction < 0) entering?.remove();
       first = wrap(first + direction);
       updateDots();
       clearPageMotion();
@@ -429,8 +436,13 @@ function mountSocialCarousel(gallery, collections) {
     for (const button of groupButtons) {
       button.setAttribute("aria-pressed", String(button.dataset.socialGroup === group));
     }
-    const selected = gallery.querySelector('.social-collection-rail [aria-pressed="true"]');
-    if (selected?.offsetWidth) selected.scrollIntoView({ block:"nearest", inline:"nearest" });
+    const selected = collectionRail.querySelector('[aria-pressed="true"]');
+    if (phone.matches && selected?.offsetWidth) {
+      const bounds = collectionRail.getBoundingClientRect();
+      const button = selected.getBoundingClientRect();
+      if (button.left < bounds.left) collectionRail.scrollLeft += button.left - bounds.left;
+      if (button.right > bounds.right) collectionRail.scrollLeft += button.right - bounds.right;
+    }
   }
   function jumpTo(group) {
     const category = group ? collections.get(group) : allItems;
@@ -459,24 +471,37 @@ function mountSocialCarousel(gallery, collections) {
   for (const button of groupButtons) button.addEventListener("click", () => jumpTo(button.dataset.socialGroup));
   gallery.querySelector('[data-social-select]')?.addEventListener('change',e=>jumpTo(e.target.value));
   function resize() {
-    if (pendingPage || pageMotion) {
+    const nextCount = visibleCount();
+    const nextStep = count ? measureStep() : 0;
+    if (nextCount === count && Math.abs(nextStep - cardStep) < .25) return;
+    if (pendingPage || pageMotion || nextCount !== count) {
       clearPageMotion();
       renderCards();
       return;
     }
-    const nextCount = visibleCount();
-    if (nextCount !== count) {
-      renderCards();
-      return;
-    }
-    cardStep = count ? measureStep() : 0;
+    cardStep = nextStep;
     if (move?.started && cardStep) {
       move.step = cardStep;
-      move.duration = move.step / automaticSpeed;
+      move.duration = moveDuration(move.step);
       move.elapsed = move.progress * move.duration;
       paint(move);
     }
   }
+
+  function updateCollectionArrow() {
+    const overflow = collectionRail.scrollWidth - collectionRail.clientWidth;
+    // With the chevron visible, keep its slot stable when it changes direction.
+    const reserve = collectionNext.hidden ? 0 : collectionNext.offsetWidth + 8;
+    collectionNext.hidden = !phone.matches || overflow <= reserve + 1;
+    const back = !collectionNext.hidden && collectionRail.scrollLeft >= overflow - 2;
+    collectionNext.toggleAttribute("data-back", back);
+    collectionNext.setAttribute("aria-label", back ? "Revenir aux premières collections" : "Voir les collections suivantes");
+  }
+  collectionNext.addEventListener("click", () => {
+    const left = collectionNext.hasAttribute("data-back") ? 0 : collectionRail.scrollLeft + collectionRail.clientWidth * .82;
+    collectionRail.scrollTo({left, behavior:reducedMotion.matches ? "auto" : "smooth"});
+  });
+  collectionRail.addEventListener("scroll", updateCollectionArrow, {passive:true});
 
   arrows.forEach(button => button.addEventListener("click", () => shift(Number(button.dataset.socialStep))));
   dots.forEach((dot, index) => dot.addEventListener("click", () => {
@@ -559,6 +584,7 @@ function mountSocialCarousel(gallery, collections) {
   const heading = gallery.querySelector(".social-title");
   function sizeCards() {
     if (phone.matches) area.style.setProperty("--social-overhead", (heading.offsetTop + heading.offsetHeight + 81) + "px");
+    updateCollectionArrow();
     resize();
   }
   const headerSize = new ResizeObserver(sizeCards);

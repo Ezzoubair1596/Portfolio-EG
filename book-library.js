@@ -422,22 +422,31 @@ function mountPublishedBook(project, category) {
     go(position + ((event.key==="ArrowRight")!==arabic ? 1 : -1));
   }
   document.addEventListener("keydown",onBookKey);
-  let swipe;
+  const mouseReader = matchMedia("(min-width:681px) and (hover:hover) and (pointer:fine)");
+  let pageGesture;
   viewport.addEventListener("pointerdown", event => {
-    if (event.pointerType !== "touch" || !event.isPrimary || zoom > 1) return;
-    swipe = {id:event.pointerId, x:event.clientX, y:event.clientY};
+    if (event.button !== 0 || !event.isPrimary || zoom > 1) return;
+    if (event.pointerType !== "touch" && !(mouseReader.matches && event.pointerType === "mouse")) return;
+    pageGesture = {id:event.pointerId, x:event.clientX, y:event.clientY};
   });
   viewport.addEventListener("pointerup", event => {
-    if (swipe?.id !== event.pointerId) return;
+    if (pageGesture?.id !== event.pointerId) return;
+    const dx = event.clientX - pageGesture.x, dy = event.clientY - pageGesture.y;
+    pageGesture = null;
+    if (event.pointerType === "mouse") {
+      if (zoom > 1 || Math.hypot(dx,dy) > 7 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const bounds = canvas.getBoundingClientRect();
+      const right = event.clientX >= bounds.left + bounds.width / 2;
+      go(position + (right !== arabic ? 1 : -1));
+      return;
+    }
     const rotated = reader.hasAttribute("data-reading-full") && matchMedia("(orientation:portrait)").matches;
-    const dx = event.clientX - swipe.x, dy = event.clientY - swipe.y;
     const x = rotated ? dy : dx, y = rotated ? -dx : dy;
-    swipe = null;
     if (Math.abs(x) >= 45 && Math.abs(x) > Math.abs(y) * 1.45) {
       go(position + ((x < 0) !== arabic ? 1 : -1));
     }
   });
-  viewport.addEventListener("pointercancel", () => { swipe = null; });
+  viewport.addEventListener("pointercancel", () => { pageGesture = null; });
   reader.querySelectorAll("[data-book-zoom]").forEach(button => button.addEventListener("click",() => {
     zoom = Math.min(2.5,Math.max(1,zoom + Number(button.dataset.bookZoom)*.25)); measure();
   }));
