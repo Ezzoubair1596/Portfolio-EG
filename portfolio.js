@@ -123,21 +123,17 @@ function aboutProfileMarkup() {
   const software = [
     ["Ps", "Photoshop", "#8ed7fc", "#102b52"], ["Ai", "Illustrator", "#ffbf7e", "#4b2b1a"],
     ["Id", "InDesign", "#ff99bc", "#50243b"], ["Pr", "Premiere Pro", "#cdc4ff", "#302655"],
-    ["Ae", "After Effects", "#bcbbff", "#30265d"], ["neural", "AI TOOLS", "#bceaff", "#262146"],
+    ["Ae", "After Effects", "#bcbbff", "#30265d"], ["blender", "Blender", "#ff943f", "#252935"],
     ["davinci-resolve.svg", "DaVinci Resolve", "#c3dcff", "#273347"],
     ["vegas-pro.svg", "VEGAS Pro", "#9fe2ff", "#24364f"],
     ["vs-code.svg", "VS Code", "#86dbff", "#19364b"], ["obs-studio.svg", "OBS Studio", "#eee2dd", "#39303d"]
   ];
   const lineIcon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
-  const neural = `<svg viewBox="0 0 32 32" aria-hidden="true" fill="none">
-    <defs><linearGradient id="ai-spectrum" x1="2" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#88f6ff"/><stop offset=".46" stop-color="#b1b6ff"/><stop offset="1" stop-color="#fd9cde"/>
-    </linearGradient></defs>
-    <g stroke="url(#ai-spectrum)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="5.5" y="5.5" width="21" height="21" rx="5"/>
-      <path d="M11 2v3m5-3v3m5-3v3M11 27v3m5-3v3m5-3v3M2 11h3m-3 5h3m-3 5h3m22-10h3m-3 5h3m-3 5h3"/>
-      <path stroke-width="2.35" d="M10 21l3.6-10h.8L18 21m-6.6-3.5h5.2M21.5 11v10"/>
-    </g></svg>`;
+  const blender = `<svg viewBox="0 0 128 128" aria-hidden="true">
+    <path fill="#ea7600" d="M39.5 74.5 14.4 95C10 98.5 4 98.5 1.4 95S.1 86 4.6 82.5L51 48H25C16 48 16 35 28.5 35H79L62 21.5C57 17 66 9 72.5 14L112.5 44.5C122.5 52 128 63 128 75.5C128 98 108 115.6 83.5 115.6C60 115.6 39.2 99 39.2 79z"/>
+    <ellipse cx="83.6" cy="72" rx="27.2" ry="24.5" fill="#fff"/>
+    <ellipse cx="83.6" cy="70.8" rx="17.3" ry="15.6" fill="#265787"/>
+  </svg>`;
   const telephone = lineIcon("M7 3H4.5a1.5 1.5 0 0 0-1.5 1.7A17.8 17.8 0 0 0 19.3 21a1.5 1.5 0 0 0 1.7-1.5V17l-4.8-2-1.8 2.2A14 14 0 0 1 6.8 9.6L9 7.8 7 3Z");
   const envelope = lineIcon("M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm0 2 8 6 8-6");
   return `<section id="about-profile" class="about-profile" aria-labelledby="about-title" inert>
@@ -162,8 +158,8 @@ function aboutProfileMarkup() {
           <section aria-labelledby="about-software">
             <h3 id="about-software">Logiciels</h3>
             <ul class="about-software">${software.map(([mark, label, color, background]) =>
-              `<li><span class="about-tool-mark" aria-hidden="true" style="--tool-ink:${color};--tool-surface:${background}">${mark === "neural"
-                ? neural : mark.endsWith(".svg")
+              `<li><span class="about-tool-mark" aria-hidden="true" style="--tool-ink:${color};--tool-surface:${background}">${mark === "blender"
+                ? blender : mark.endsWith(".svg")
                   ? `<img src="assets/icons/${mark}" alt="">` : mark}</span>${label}</li>`).join("")}</ul>
           </section>
         </div>
