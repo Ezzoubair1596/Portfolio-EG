@@ -187,25 +187,23 @@ function mountSocialCarousel(gallery, collections) {
     const p = action.progress;
     const offset = -action.step * p;
     track.style.transform = "translate3d(" + offset + "px,0,0)";
-    if (phone.matches) {
-      for (const edge of [action.leaving, action.entering]) {
-        if (!edge.style.opacity) continue;
-        edge.style.removeProperty("opacity");
-        edge.style.removeProperty("pointer-events");
-        edge.removeAttribute("tabindex");
-      }
-      return;
-    }
+    if (phone.matches) return;
     const departingOpacity = 1 - smooth((p - .14) / .86);
     const arrivingOpacity = smooth(p / .86);
     action.leaving.style.opacity = String(departingOpacity);
     action.entering.style.opacity = String(arrivingOpacity);
     // A partially visible card is still selectable. Only fully faded cards
     // are removed from pointer and keyboard navigation.
-    action.leaving.style.pointerEvents = departingOpacity < .12 ? "none" : "";
-    action.entering.style.pointerEvents = arrivingOpacity < .12 ? "none" : "";
-    action.leaving.tabIndex = departingOpacity < .12 ? -1 : 0;
-    action.entering.tabIndex = arrivingOpacity < .12 ? -1 : 0;
+    if (action.departed !== (departingOpacity < .12)) {
+      action.departed = departingOpacity < .12;
+      action.leaving.style.pointerEvents = action.departed ? "none" : "";
+      action.leaving.tabIndex = action.departed ? -1 : 0;
+    }
+    if (action.arrived !== (arrivingOpacity >= .12)) {
+      action.arrived = arrivingOpacity >= .12;
+      action.entering.style.pointerEvents = action.arrived ? "" : "none";
+      action.entering.tabIndex = action.arrived ? 0 : -1;
+    }
   }
 
   function tick(now) {

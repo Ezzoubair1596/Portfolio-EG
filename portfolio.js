@@ -1,7 +1,7 @@
 
 const categories = [
-  { id: "videos", name: "Vidéos & créations", short: "Vidéos, animations, séries", detail: "Vidéos, animations et sélections de créations." },
-  { id: "graphisme", name: "Design graphique", short: "Identités, affiches, visuels", detail: "Identités visuelles, compositions et leurs déclinaisons." },
+  { id: "videos", name: "Vidéos & créations", short: "Vidéos, animations, séries", detail: "Vidéos, animations et séries." },
+  { id: "graphisme", name: "Design graphique", short: "Identités, affiches, visuels", detail: "Identités visuelles et affiches." },
   { id: "audio", name: "Création sonore", short: "Voix, podcasts, séries", detail: "Voix, montage audio, ambiances et habillages sonores." },
   { id: "edition", name: "Livres & édition", short: "Couvertures, pages, maquettes", detail: "Couvertures, mise en page et aperçus à feuilleter." },
   { id: "imprimes", name: "Imprimés & signalétique", short: "Affiches, brochures, panneaux", detail: "Supports prêts à imprimer, du petit format à la signalétique." },
@@ -28,13 +28,11 @@ const portal = document.querySelector(".portal");
 const previewWait = document.querySelector(".preview-wait");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const phoneNavigation = matchMedia("(max-width:680px), (pointer:coarse) and (max-height:680px)").matches;
-// Mobile engines get the full visual sequence; only the rendering workload is optimized.
-const lightweightMotion = !phoneNavigation && (
-  /Instagram|FBAN|FBAV|FB_IAB|FB4[AI]/i.test(navigator.userAgent) ||
+// Keep the same effects across devices. Limit speculative work, not motion.
+const conserveResources = navigator.connection?.saveData ||
   (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4) ||
-  (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4));
+  (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
 document.documentElement.toggleAttribute("data-mobile-performance", phoneNavigation);
-document.documentElement.toggleAttribute("data-lightweight-motion", lightweightMotion);
 const preview = document.querySelector("#work-preview");
 const previewBody = preview.querySelector(".preview-body");
 const previewQueue = preview.querySelector(".preview-queue");
@@ -125,13 +123,21 @@ function aboutProfileMarkup() {
   const software = [
     ["Ps", "Photoshop", "#8ed7fc", "#102b52"], ["Ai", "Illustrator", "#ffbf7e", "#4b2b1a"],
     ["Id", "InDesign", "#ff99bc", "#50243b"], ["Pr", "Premiere Pro", "#cdc4ff", "#302655"],
-    ["Ae", "After Effects", "#bcbbff", "#30265d"], ["sparkles", "AI TOOLS", "#ffe3ab", "#463553"],
+    ["Ae", "After Effects", "#bcbbff", "#30265d"], ["neural", "AI TOOLS", "#bceaff", "#262146"],
     ["davinci-resolve.svg", "DaVinci Resolve", "#c3dcff", "#273347"],
     ["vegas-pro.svg", "VEGAS Pro", "#9fe2ff", "#24364f"],
     ["vs-code.svg", "VS Code", "#86dbff", "#19364b"], ["obs-studio.svg", "OBS Studio", "#eee2dd", "#39303d"]
   ];
   const lineIcon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
-  const sparkles = lineIcon("M10 2c.7 4.9 2.7 6.9 7.6 7.6-4.9.7-6.9 2.7-7.6 7.6-.7-4.9-2.7-6.9-7.6-7.6C7.3 8.9 9.3 6.9 10 2ZM19 13v8m-4-4h8M19.5 3v4m-2-2h4");
+  const neural = `<svg viewBox="0 0 32 32" aria-hidden="true" fill="none">
+    <defs><linearGradient id="ai-spectrum" x1="2" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#88f6ff"/><stop offset=".46" stop-color="#b1b6ff"/><stop offset="1" stop-color="#fd9cde"/>
+    </linearGradient></defs>
+    <g stroke="url(#ai-spectrum)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5.5" y="5.5" width="21" height="21" rx="5"/>
+      <path d="M11 2v3m5-3v3m5-3v3M11 27v3m5-3v3m5-3v3M2 11h3m-3 5h3m-3 5h3m22-10h3m-3 5h3m-3 5h3"/>
+      <path stroke-width="2.35" d="M10 21l3.6-10h.8L18 21m-6.6-3.5h5.2M21.5 11v10"/>
+    </g></svg>`;
   const telephone = lineIcon("M7 3H4.5a1.5 1.5 0 0 0-1.5 1.7A17.8 17.8 0 0 0 19.3 21a1.5 1.5 0 0 0 1.7-1.5V17l-4.8-2-1.8 2.2A14 14 0 0 1 6.8 9.6L9 7.8 7 3Z");
   const envelope = lineIcon("M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm0 2 8 6 8-6");
   return `<section id="about-profile" class="about-profile" aria-labelledby="about-title" inert>
@@ -156,8 +162,8 @@ function aboutProfileMarkup() {
           <section aria-labelledby="about-software">
             <h3 id="about-software">Logiciels</h3>
             <ul class="about-software">${software.map(([mark, label, color, background]) =>
-              `<li><span class="about-tool-mark" aria-hidden="true" style="--tool-ink:${color};--tool-surface:${background}">${mark === "sparkles"
-                ? sparkles : mark.endsWith(".svg")
+              `<li><span class="about-tool-mark" aria-hidden="true" style="--tool-ink:${color};--tool-surface:${background}">${mark === "neural"
+                ? neural : mark.endsWith(".svg")
                   ? `<img src="assets/icons/${mark}" alt="">` : mark}</span>${label}</li>`).join("")}</ul>
           </section>
         </div>
@@ -210,7 +216,17 @@ function mountNetwork() {
     photo.src = `assets/worlds/home-previews/${world}.webp`;
   }
   if (!phoneNavigation && matchMedia("(any-hover: hover)").matches && !navigator.connection?.saveData) {
-    studioScenes.forEach(scene => loadStudioScene(scene));
+    if (!conserveResources) studioScenes.forEach(scene => loadStudioScene(scene));
+    else if (!navigator.connection?.saveData) {
+      // Leave first paint and the intro free for the actual icons.
+      let index = 0;
+      const warm = () => {
+        if (!home.isConnected || index >= studioScenes.length) return;
+        loadStudioScene(studioScenes[index++]);
+        if (index < studioScenes.length) setTimeout(warm, 280);
+      };
+      setTimeout(warm, 2200);
+    }
   }
   const network = home.querySelector(".network");
   const canvas = network.querySelector("canvas");
@@ -229,7 +245,7 @@ function mountNetwork() {
   let pulseStart = 0;
   let lineStart, ringStart;
   let frame = 0;
-  let arrivalCleanup;
+  let arrivalCleanup, paintDelay;
   const lineDuration = 920;
 
   function beginArrival() {
@@ -251,7 +267,7 @@ function mountNetwork() {
   function paint(now) {
     frame = 0;
     if (!ctx || !curves.length) return;
-    if (phoneNavigation && document.hidden) return;
+    clearTimeout(paintDelay);
     ctx.clearRect(0, 0, canvasWidth, canvasHeight);
     const drawing = lineStart !== undefined && !reducedMotion.matches;
     const progress = drawing ? Math.max(0, Math.min(1, (now - lineStart) / lineDuration)) : 1;
@@ -261,7 +277,7 @@ function mountNetwork() {
       home.setAttribute("data-network-ready", "");
     }
     if (!progress) {
-      frame = requestAnimationFrame(paint);
+      paintDelay = setTimeout(() => { frame = requestAnimationFrame(paint); }, Math.max(0,lineStart-now-12));
       return;
     }
     const ringAlpha = ringStart === undefined ? 1 : Math.min(1, Math.max(0, (now-ringStart)/360));
@@ -319,8 +335,12 @@ function mountNetwork() {
       ctx.restore();
     });
     ctx.globalAlpha = 1;
-    if (!reducedMotion.matches && (progress < 1 || (mobileOrbit && ringAlpha < 1) || (active >= 0 && now - pulseStart < 670))) {
-      frame = requestAnimationFrame(paint);
+    if (!reducedMotion.matches) {
+      if (progress < 1 || (active >= 0 && now - pulseStart < 670) || (mobileOrbit && ringAlpha > 0 && ringAlpha < 1)) {
+        frame = requestAnimationFrame(paint);
+      } else if (mobileOrbit && ringAlpha === 0) {
+        paintDelay = setTimeout(() => { frame = requestAnimationFrame(paint); }, Math.max(0,ringStart-now-12));
+      }
     }
   }
 
@@ -376,8 +396,8 @@ function mountNetwork() {
       return;
     }
     const scale = Math.min(window.devicePixelRatio || 1, phoneNavigation ? 1.5 : 2);
-    canvas.width = Math.round(width * scale);
-    canvas.height = Math.round(height * scale);
+    if (canvas.width !== Math.round(width * scale)) canvas.width = Math.round(width * scale);
+    if (canvas.height !== Math.round(height * scale)) canvas.height = Math.round(height * scale);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     mobileOrbit = getComputedStyle(network).getPropertyValue("--mobile-orbit").trim() === "1";
     if (mobileOrbit) positionOrbit();
@@ -470,6 +490,7 @@ function mountNetwork() {
   disposeView = () => {
     observer.disconnect();
     clearTimeout(arrivalCleanup);
+    clearTimeout(paintDelay);
     portfolioMusic.unbind();
     cancelAnimationFrame(frame);
   };
@@ -708,7 +729,7 @@ function seriesLayout(project) {
   </div>`;
 }
 
-function mountSeries(project, root = content, { preload = "metadata" } = {}) {
+function mountSeries(project, root = content, { preload = "metadata", poster = projectImage(project) } = {}) {
   let season = 0;
   const list = root.querySelector("#episodes");
   const art = root.querySelector("#episode-art");
@@ -727,7 +748,7 @@ function mountSeries(project, root = content, { preload = "metadata" } = {}) {
     } else {
       art.querySelector("video")?.pause();
       art.innerHTML = episode.clip
-        ? filmPlayerMarkup(episode.clip, projectImage(project), episode.title, false, false, preload)
+        ? filmPlayerMarkup(episode.clip, poster, episode.title, false, false, preload)
         : artwork(project, "", season > 0 ? "season-two" : project.variant);
       if (episode.clip) mountFilmPlayer(art, { coverFade:project.category === "videos" });
       if (play) art.querySelector("video")?.play().catch(() => {});
@@ -873,6 +894,7 @@ function renderPreviewProject(project) {
   state.suppressClick = false;
   const type = project.seasons ? "series" : project.category === "social" ? "vertical" : project.clip ? "video" : "image";
   const preload = state.cassette && preview.dataset.phase === "opening" ? "none" : "metadata";
+  const poster = state.fadeToBlack ? "" : projectImage(project);
   preview.dataset.mediaType = type;
   preview.toggleAttribute("data-social-preview", project.category === "social");
   preview.dataset.projectId = project.id;
@@ -907,11 +929,11 @@ function renderPreviewProject(project) {
     previewBody.querySelector("#episode-art").classList.add("preview-media");
     previewBody.querySelector(".episode-description").classList.add("preview-chrome");
     previewBody.querySelector(".project-side").classList.add("preview-chrome");
-    mountSeries(project, previewBody, { preload });
+    mountSeries(project, previewBody, { preload, poster });
   } else {
     previewBody.innerHTML = `<figure class="preview-media art-${project.variant ?? ""}${project.clip ? "" : " preview-image"}"${project.clip ? "" : ' tabindex="0" aria-label="Visuel. Entrée pour agrandir, flèches pour déplacer."'}>
       ${project.clip
-        ? filmPlayerMarkup(project.clip, projectImage(project), project.title, type === "vertical" || project.portraitFilm, project.portraitFilm, preload)
+        ? filmPlayerMarkup(project.clip, poster, project.title, type === "vertical" || project.portraitFilm, project.portraitFilm, preload)
         : `<img src="${projectImage(project)}" alt="${project.title}" draggable="false">`}
     </figure>`;
     if (project.clip) { mountFilmPlayer(previewBody, { coverFade:project.category === 'videos', fallbackSource:project.fallbackClip }); if(project.category==='social')previewBody.querySelector('video').loop=true; }
@@ -1030,7 +1052,7 @@ function flyCassettePoster(state, target, returning) {
     {transform:flightTransform(to,from,angle), opacity:0, easing:"ease-out"},
     {transform:flightTransform(to,lift,angle * .7), opacity:1, offset:.24, easing:"cubic-bezier(.21,.64,.25,1)"},
     {transform:"none", opacity:1}
-  ], {duration:lightweightMotion ? 420 : 720, direction:returning ? "reverse" : "normal", fill:"both"});
+  ], {duration:720, direction:returning ? "reverse" : "normal", fill:"both"});
   state.caseMotion = [path];
   state.animations.push(path);
   return path;
@@ -1140,7 +1162,6 @@ function playPreviewFilm() {
 function revealPreview(state) {
   if (previewState !== state || state.closing) return;
   preview.dataset.phase = "ready";
-  if (!state.cassette) state.source.classList.remove("preview-origin");
   preview.querySelector(".preview-return").focus({ preventScroll: true });
   if (state.project.clip || state.project.seasons) {
     const video=previewBody.querySelector("video");
@@ -1160,9 +1181,12 @@ async function openInlinePreview(link, project, queue = [], collectionTitle) {
   const state={source,link,queue,project,collectionTitle,scrollY:window.scrollY,flight:null,animations:[],closing:false};previewState=state;
   state.cassette = Boolean(seat);
   state.phoneCassette = state.cassette && matchMedia("(max-width:680px)").matches;
-  state.posterCassette = state.cassette && !state.phoneCassette && (project.portraitFilm || lightweightMotion);
+  state.posterCassette = state.cassette && !state.phoneCassette && Boolean(project.portraitFilm);
   preview.toggleAttribute("data-poster-cassette", state.posterCassette);
   preview.toggleAttribute("data-phone-cassette", state.phoneCassette);
+  state.fadeToBlack = state.cassette && project.category === "videos" &&
+    matchMedia("(max-width:680px), (pointer:coarse) and (max-height:680px)").matches;
+  preview.toggleAttribute("data-fade-black", state.fadeToBlack);
   preview.toggleAttribute('data-cassette', state.cassette);
   preview.toggleAttribute('data-print-work', project.category === 'imprimes');
   if (seat) state.seatedPose = getComputedStyle(seat.querySelector('.tape-shell')).transform || `translateX(-50%) rotateX(-2deg) rotateY(${link.dataset.tapeAngle || 0}deg)`;
@@ -1177,7 +1201,7 @@ async function openInlinePreview(link, project, queue = [], collectionTitle) {
     const target=previewBody.querySelector('.preview-media'),media=seat ? seat.querySelector('.room-art img') : source.querySelector('img, video'),destination=target?.getBoundingClientRect();
     if(reducedMotion.matches||!target?.animate||!media||!destination?.width||!destination?.height){revealPreview(state);return;}
     if (state.cassette) {
-      if (state.posterCassette || state.phoneCassette) {
+      if (state.posterCassette && !state.fadeToBlack) {
         const poster = previewBody.querySelector(".film-playback-cover");
         if (poster && !poster.complete) await waitForPreviews(imageDecoded(poster), 0, 115);
         if (previewState !== state || state.closing) return;
@@ -1186,10 +1210,10 @@ async function openInlinePreview(link, project, queue = [], collectionTitle) {
       const slide = (state.posterCassette ? flyCassettePoster : flyCassette)(state, destination, false);
       await finishPreviewMotion(slide, 1000);
       if (previewState !== state || state.closing) return;
-      if (state.posterCassette || state.phoneCassette) {
-        // Keep the player and heading in place throughout the blend.
+      if (state.posterCassette || state.fadeToBlack) {
+        // Phones reveal a black player under the cassette until the first video frame.
         preview.dataset.phase = "landing";
-        const duration = state.phoneCassette ? 470 : 180;
+        const duration = state.fadeToBlack ? 420 : 180;
         const blend = state.flight.animate([{opacity:1},{opacity:0}],
           {duration, easing:"ease-in-out", fill:"both"});
         state.animations.push(blend);
@@ -1202,7 +1226,9 @@ async function openInlinePreview(link, project, queue = [], collectionTitle) {
       }
       return;
     }
-    const flight=makePreviewFlight(media,origin);state.flight=flight;source.classList.add('preview-origin');
+    // The animated copy travels above a dimmed but intact gallery.
+    const flight=makePreviewFlight(media,origin);
+    state.flight=flight;
     const entrance=flight.animate([{transform:'none',borderRadius:'.15rem'},{transform:flightTransform(origin,destination),borderRadius:'.45rem'}],{duration:500,easing:'cubic-bezier(.19,.76,.19,1)',fill:'both'});state.animations.push(entrance);
     await finishPreviewMotion(entrance);if(previewState!==state||state.closing)return;
     revealPreview(state);const fade=flight.animate([{opacity:1},{opacity:0}],{duration:150,fill:'both'});state.animations.push(fade);await finishPreviewMotion(fade,350);
@@ -1211,7 +1237,7 @@ async function openInlinePreview(link, project, queue = [], collectionTitle) {
     console.error('Preview failed',project.id,error);state.flight?.remove();state.source.classList.remove('preview-origin');
     // Preserve a usable native preview if an enhanced player cannot initialize.
     if(previewState!==state||state.closing)return;
-    previewBody.innerHTML=project.clip?'<figure class="preview-media"><video controls playsinline src="'+browseSafe(project.clip)+'" poster="'+browseSafe(project.image)+'"></video></figure>':'<figure class="preview-media preview-image"><img src="'+browseSafe(project.image)+'" alt=""></figure>';
+    previewBody.innerHTML=project.clip?'<figure class="preview-media"><video controls playsinline src="'+browseSafe(project.clip)+'"'+(state.fadeToBlack?'':' poster="'+browseSafe(project.image)+'"')+'></video></figure>':'<figure class="preview-media preview-image"><img src="'+browseSafe(project.image)+'" alt=""></figure>';
     if(!preview.open)preview.showModal();revealPreview(state);
   }
 }
@@ -1228,6 +1254,7 @@ function finishPreviewClose(restoreFocus = true) {
   preview.removeAttribute("data-cassette");
   preview.removeAttribute("data-poster-cassette");
   preview.removeAttribute("data-phone-cassette");
+  preview.removeAttribute("data-fade-black");
   preview.removeAttribute("data-print-work");
   preview.removeAttribute("data-reveal");
   previewBody.replaceChildren();
@@ -1253,19 +1280,19 @@ async function closeInlinePreview(animated=true, fromHistory=false){
    const playerRect = previewBody.querySelector('.preview-media')?.getBoundingClientRect();
    if (playerRect?.width && playerRect.height) {
      const reversing = preview.dataset.phase === 'opening' && state.flight && state.caseMotion;
-     if ((state.posterCassette || state.phoneCassette) && preview.dataset.phase === "ready") {
+     if (state.posterCassette && !state.fadeToBlack && preview.dataset.phase === "ready") {
        const player = previewBody.querySelector(".film-player");
        const cover = player?.querySelector(".film-playback-cover");
        if (cover?.animate && !player.hasAttribute("data-cover-visible")) {
          player.setAttribute("data-cover-visible", "");
-         const duration = state.phoneCassette ? 470 : 250;
+         const duration = 250;
          const fade = cover.animate([{opacity:0},{opacity:1}], {duration, easing:"ease-out"});
          state.animations.push(fade);
          await finishPreviewMotion(fade, duration + 80);
          if (previewState !== state) return;
        }
      }
-     // Keep the real poster visible until the case is blended in on return.
+     // Crossfade the paused frame directly to the unfolded cassette on mobile.
      preview.dataset.phase = state.phoneCassette && !reversing ? 'landing' : 'closing';
      let completed;
      if (reversing) {
@@ -1281,7 +1308,7 @@ async function closeInlinePreview(animated=true, fromHistory=false){
        const motion = (state.posterCassette ? flyCassettePoster : flyCassette)(state, playerRect, true);
        if (state.phoneCassette) {
          // Hold the unfolded case at the exact player position while crossing
-         // over from the real poster. Then fold it back into the shelf.
+         // over from the last frame. Then fold it back into the shelf.
          state.caseMotion.forEach(part => { part.pause(); part.currentTime = 0; });
          const blend = state.flight.animate([{opacity:0},{opacity:1}],
            {duration:470, easing:"ease-in-out", fill:"both"});
@@ -1340,6 +1367,13 @@ function imageDecoded(image) {
 function visiblePreviewImages(root) {
   return [...root.querySelectorAll("img[src]")].filter(image => {
     if (image.closest("[hidden],.film-sleeve[inert]")) return false;
+    // Avoid forcing a layout inside every offscreen content-visibility slot.
+    const slot = image.closest(".tape-slot");
+    if (slot) {
+      if (!image.matches(".room-art img")) return false;
+      const bounds = slot.getBoundingClientRect();
+      return bounds.bottom > 0 && bounds.top < innerHeight && bounds.right > 0 && bounds.left < innerWidth;
+    }
     const rect = image.getBoundingClientRect();
     if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= innerHeight ||
         rect.right <= 0 || rect.left >= innerWidth) return false;
@@ -1386,7 +1420,7 @@ async function showPreparedRoute({ focus = true } = {}) {
   previewWait.querySelector("span").textContent = category.name;
   previewWait.hidden = false;
   const staged = renderRoute({focus, prepare:true});
-  await waitForPreviews(staged.ready, lightweightMotion ? 180 : 1000, lightweightMotion ? 1300 : 2750);
+  await waitForPreviews(staged.ready, 1000, 2750);
   if (staged.reveal()) previewWait.hidden = true;
 }
 
@@ -1695,7 +1729,7 @@ async function returnHome(category, updateHistory = true) {
 }
 
 function canTravel() {
-  return !lightweightMotion && !reducedMotion.matches && portal.animate && CSS.supports("clip-path", "inset(10%)");
+  return !reducedMotion.matches && portal.animate && CSS.supports("clip-path", "inset(10%)");
 }
 
 function plainActivation(event) {

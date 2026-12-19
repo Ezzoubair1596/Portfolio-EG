@@ -15,7 +15,7 @@ function mediaIcon(name) {
 function filmPlayerMarkup(src, poster, label, vertical = false, portraitFeature = false, preload = "metadata") {
   return `<div class="film-player${vertical ? " film-player-portrait" : ""}${portraitFeature ? " film-player-portrait-feature" : ""}" role="group" aria-label="Lecteur vidéo">
     <div class="film-surface">
-      <video controls playsinline preload="${preload}"${src ? ` src="${src}"` : ""} poster="${poster}" aria-label="${label}"></video>
+      <video controls playsinline preload="${preload}"${src ? ` src="${src}"` : ""}${poster ? ` poster="${poster}"` : ""} aria-label="${label}"></video>
       <div class="film-loader" role="status" aria-label="Chargement de la vidéo" hidden><img src="assets/eg-spine.webp" alt=""></div>
       <button class="film-start" type="button" data-film-play aria-label="Lire la vidéo" hidden>${mediaIcon("play")}</button>
       <div class="film-transport" hidden>

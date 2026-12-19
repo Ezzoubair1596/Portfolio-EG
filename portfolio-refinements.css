@@ -198,13 +198,18 @@ img[data-preview-late] { opacity:0; }
   /* The carousel moves still frames, including clips. */
   :root:has(body[data-world="social"]) { overflow-x:hidden; scrollbar-width:none; }
   :root:has(body[data-world="social"])::-webkit-scrollbar { display:none; }
-  body[data-world="social"] {
-    background:radial-gradient(ellipse at 88% 3%,#80503b64,transparent 46%),
-      radial-gradient(ellipse at 10% 46%,#5a234963,transparent 70%),linear-gradient(145deg,#211822,#171824 66%,#31202c);
+  body[data-world="social"], .social-gallery .social-backdrops {
+    background:#151635;
+  }
+  .social-gallery .social-backdrops [data-social-palette="instagram"] {
+    background:
+      radial-gradient(ellipse at 96% 14%,#a43777 0%,transparent 46%),
+      radial-gradient(ellipse at 3% 26%,#465dad 0%,transparent 51%),
+      radial-gradient(ellipse at 74% 93%,#66419e,transparent 57%),
+      linear-gradient(145deg,#191b43,#282050 55%,#0e173a);
   }
   .social-gallery .social-backdrops::after {
-    background:radial-gradient(ellipse at 90% 8%,#78533c68,transparent 47%),
-      linear-gradient(150deg,#251724c9,#25172491 70%,#201520a7);
+    background:linear-gradient(170deg,#0b102951,transparent 52%,#10122e45);
   }
   #contenu .social-gallery { grid-template-columns:minmax(0,1fr); max-width:100%; overflow:clip; }
   #contenu .social-title { width:100%; }
@@ -477,7 +482,7 @@ img[data-preview-late] { opacity:0; }
 }
 @media (max-width:680px) {
   #contenu .museum-room .collection-heading .scene-title {
-    max-width:none; white-space:nowrap; font-size:clamp(.9rem,5.25vw,2rem);
+    max-width:none; white-space:nowrap; font-size:clamp(1rem,6.05vw,2.18rem);
   }
   .museum-rail-wrap { display:flex; gap:.375rem; }
   .museum-collections { flex:1; }
@@ -495,24 +500,12 @@ img[data-preview-late] { opacity:0; }
   }
   #contenu .film-sleeve .tape-face { background:#201820; }
 }
-:root[data-lightweight-motion] :is(.cinema-strip,.cinema-pointer-light) { display:none; }
-:root[data-lightweight-motion] .cinema-backdrop::after,
-:root[data-lightweight-motion] .home-scene::before,
-:root[data-lightweight-motion] .home-scene::after,
-:root[data-lightweight-motion] .site-intro-dial::before,
-:root[data-lightweight-motion] .site-intro-emblem span::before,
-:root[data-lightweight-motion] .social-backdrops i,
-:root[data-lightweight-motion] .museum-piece .room-art::after { animation:none; }
 #work-preview[data-poster-cassette]::backdrop { backdrop-filter:none; background:#08090de0; }
-:root[data-lightweight-motion] .work-preview::backdrop {
-  backdrop-filter:none; background:#08090de6; animation-duration:.24s;
-}
-:root[data-lightweight-motion] .film-room .room-stage { mask-image:none; }
-:root[data-lightweight-motion] .site-intro[data-entering],
-:root[data-lightweight-motion] .site-intro[data-entering]::backdrop { animation-duration:.28s; }
-:root[data-lightweight-motion] .site-intro :is(.site-intro-dial,.site-intro-token,.site-intro-spoke,.site-intro-emblem,
-  .site-intro-enter) { animation:none; }
-
+#work-preview[data-fade-black] :is(.film-player,.film-surface,video) { background:#000; }
+#work-preview[data-fade-black][data-phase="landing"] .preview-shell { opacity:1; pointer-events:none; }
+#work-preview[data-fade-black] .film-player video { object-fit:contain !important; }
+#work-preview[data-fade-black][data-phase="landing"] .film-player :is(video,.film-start,.film-transport,.film-poster-button) { visibility:hidden; }
+#work-preview .preview-flight { will-change:transform,opacity; }
 /* Mobile only: same effects, less off-screen painting and cached-size images. */
 @media (max-width:680px) {
   .film-room .film-sleeve .tape-slot {

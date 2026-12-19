@@ -18,9 +18,9 @@ function mountSiteIntro(categories, iconPath, motionPreference) {
       </span>`;
   }).join("");
 
-  const animateHome = !motionPreference.matches && !lightweightMotion;
+  const animateHome = !motionPreference.matches;
   if (animateHome) home?.setAttribute("data-intro-arrival", "waiting");
-  if (!lightweightMotion && !phoneNavigation) portfolioMusic.prepare();
+  if (!phoneNavigation && !conserveResources) portfolioMusic.prepare();
   intro.showModal();
   const homeImages = [...home.querySelectorAll(".node-thumb img,.portrait img,.portrait-crown,.home-social img")];
   const introImages = [...intro.querySelectorAll(".site-intro-token img,.site-intro-emblem img")];
@@ -36,7 +36,7 @@ function mountSiteIntro(categories, iconPath, motionPreference) {
   const fullyPresented = Promise.allSettled([homeReady, introReady, ...animations.map(animation => animation.finished)]);
   const presentation = phoneNavigation
     ? iconsPresented.then(() => waitForPreviews(fullyPresented, 1000, 2180))
-    : waitForPreviews(fullyPresented, lightweightMotion ? 250 : 1000, lightweightMotion ? 1300 : 2180);
+    : waitForPreviews(fullyPresented, 1000, 2180);
   presentation.then(() => { if (intro.open) button.hidden = false; });
 
   function finish() {

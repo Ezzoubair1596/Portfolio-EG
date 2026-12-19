@@ -4,7 +4,7 @@ const portfolioAudioWorks = [
     "title": "العابر الأخير",
     "subtitle": "خاطرة صوتية",
     "year": 2020,
-    "image": "assets/works/al-aaber.webp",
+    "image": "assets/works/al-aaber.webp?v=95",
     "tracks": [
       {
         "id": "aaber",
@@ -87,7 +87,7 @@ const portfolioAudioWorks = [
     "title": "قصص موف",
     "subtitle": "قصص رعب قصيرة",
     "year": 2018,
-    "image": "assets/works/mof-stories.webp",
+    "image": "assets/works/mof-stories.webp?v=95",
     "tracks": [
       {
         "id": "mof-story-1",
@@ -131,7 +131,7 @@ const portfolioAudioWorks = [
     "title": "كتب التاريخ بتضحية العظماء",
     "subtitle": "عمل صوتي",
     "year": 2017,
-    "image": "assets/works/history-sacrifice.webp",
+    "image": "assets/works/history-sacrifice.webp?v=95",
     "tracks": [
       {
         "id": "history-sacrifice-track",

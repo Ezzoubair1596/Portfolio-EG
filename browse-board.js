@@ -360,7 +360,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
     filmCaption.toggleAttribute('data-visible', Boolean(project));
   }
   function sweepCover(card, delay = 0) {
-    if (lightweightMotion || stage.hasAttribute('data-rail-moving') || reducedMotion.matches || card.hasAttribute('inert')) return;
+    if (stage.hasAttribute('data-rail-moving') || reducedMotion.matches || card.hasAttribute('inert')) return;
     const sheen = card.querySelector('.tape-sheen');
     coverSheens.get(card)?.cancel();
     const motion = sheen.animate([
@@ -524,27 +524,28 @@ function mountBrowseBoard(category, items, initialDesignId) {
       track.style.transform = grid ? '' : `translate3d(${-100 * cursor}%,0,0)`;
       for (const card of track.querySelectorAll('[data-work-key]')) {
         const i = Number(card.dataset.slot);
-        const distance = Math.abs(Math.floor(i / pageSize()) - cursor);
-        const onPage = grid || distance === 0;
         const page = Math.floor(i / pageSize());
+        const distance = Math.abs(page - cursor);
+        const onPage = grid || distance === 0;
         card.toggleAttribute('data-rail-visible', sliding && page >= Math.min(previousPage, cursor) && page <= Math.max(previousPage, cursor));
         if (grid ? i < 4 : distance <= 1) {
           const poster = card.querySelector('.tape-face .room-art img');
           poster.setAttribute('fetchpriority', onPage ? 'high' : 'auto');
           poster.setAttribute('loading', 'eager');
-          if (!decodedCovers.has(poster)) {
+          if ((onPage || !conserveResources) && !decodedCovers.has(poster)) {
             decodedCovers.add(poster);
             poster.decode?.().catch(() => {});
           }
         }
         card.toggleAttribute('inert', !onPage);
-        card.dataset.onPage = String(onPage);
-        const angle = -34;
-        card.dataset.tapeAngle = angle;
-        card.style.setProperty('--tape-angle', `${angle}deg`);
+        if (card.dataset.onPage !== String(onPage)) card.dataset.onPage = String(onPage);
+        if (bindCards) {
+          card.dataset.tapeAngle = '-34';
+          card.style.setProperty('--tape-angle', '-34deg');
+        }
         const key = card.dataset.workKey;
         if (!onPage) coverSheens.get(card)?.cancel();
-        else if (!grid && !sliding && !lightweightMotion && !introducedCovers.has(key) && !reducedMotion.matches) {
+        else if (!grid && !sliding && !introducedCovers.has(key) && !reducedMotion.matches) {
           introducedCovers.add(key);
           sweepCover(card, (direction ? 660 : 180) + (i % pageSize()) * 90);
         }
