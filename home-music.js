@@ -15,6 +15,7 @@ const portfolioMusic = (() => {
   let animateWave;
   let waveFrame;
   let audioContext;
+  let pageSuspended = false;
   let lastNote = 0;
   const pitches = [349.23, 392, 440, 466.16, 523.25, 587.33, 659.25];
   const calmMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -22,6 +23,7 @@ const portfolioMusic = (() => {
   function refresh() {
     if (!control?.isConnected) return;
     control.setAttribute("aria-pressed", String(!enabled));
+    control.setAttribute("aria-label", enabled ? "Couper la musique" : "Activer la musique");
     control.toggleAttribute("data-playing", enabled && !music.paused && targetVolume > 0);
     animateWave?.();
   }
@@ -49,6 +51,10 @@ const portfolioMusic = (() => {
 
   function sync(delay = false) {
     clearTimeout(resumeTimer);
+    if (document.hidden || pageSuspended) {
+      fade(0, 0);
+      return;
+    }
     if (!entered || !enabled || foreground.size) {
       if (targetVolume || !music.paused) fade(0);
       else refresh();
@@ -59,7 +65,7 @@ const portfolioMusic = (() => {
 
   function mediaChanged(event) {
     const media = event.target;
-    if (!(media instanceof HTMLMediaElement) || media.classList.contains("social-preview-video")) return;
+    if (!(media instanceof HTMLMediaElement)) return;
     const before = foreground.size;
     if (media.isConnected && !media.paused && !media.ended && !media.error) foreground.add(media);
     else foreground.delete(media);
@@ -105,6 +111,7 @@ const portfolioMusic = (() => {
 
   function bindWave(button) {
     const path = button.querySelector("path");
+    if (!path) return;
     let amplitude = 4.8;
     let last;
     let phase = 0;
@@ -112,8 +119,7 @@ const portfolioMusic = (() => {
       waveFrame = undefined;
       if (!button.isConnected) return;
       const muted = button.getAttribute("aria-pressed") === "true";
-      const advancing = button.hasAttribute("data-playing") && !calmMotion.matches &&
-        !button.matches(":hover,:focus-visible");
+      const advancing = button.hasAttribute("data-playing") && !calmMotion.matches;
       const elapsed = last === undefined ? 16 : Math.min(40, now - last);
       last = now;
       const target = muted ? 0 : 4.8;
@@ -139,10 +145,29 @@ const portfolioMusic = (() => {
     animateWave = () => {
       if (waveFrame === undefined) waveFrame = requestAnimationFrame(drawWave);
     };
-    for (const event of ["pointerenter", "pointerleave", "focus", "blur"]) button.addEventListener(event, animateWave);
+    button.addEventListener("mouseenter", () => {
+      button.setAttribute("data-hovering", "");
+      animateWave();
+    });
+    button.addEventListener("mouseleave", () => {
+      button.removeAttribute("data-hovering");
+      animateWave();
+    });
+    for (const event of ["focus", "blur"]) button.addEventListener(event, animateWave);
   }
 
-  document.addEventListener("visibilitychange", () => fade(targetVolume));
+  document.addEventListener("visibilitychange", () => sync());
+  window.addEventListener("pagehide", () => {
+    pageSuspended = true;
+    sync();
+  });
+  window.addEventListener("pageshow", () => {
+    pageSuspended = false;
+    sync();
+  });
+  music.addEventListener("play", () => {
+    if (document.hidden || pageSuspended) music.pause();
+  });
   for (const event of ["playing", "pause", "error"]) music.addEventListener(event, refresh);
   return {
     hover,
@@ -154,7 +179,7 @@ const portfolioMusic = (() => {
     },
     start() {
       entered = true;
-      if (enabled && !foreground.size) fade(.34, 0);
+      if (enabled && !foreground.size && !document.hidden && !pageSuspended) fade(.34, 0);
       unlockCue();
     },
     bind(button) {

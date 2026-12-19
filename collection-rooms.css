@@ -79,12 +79,6 @@
 .room-caption strong { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font:550 1rem/1.4 var(--sans); }
 .room-caption > span { display:block; color:var(--soft); font:.875rem/1.6 var(--sans); }
 
-/* The selected artwork tints the paper and the stage. */
-@property --gallery-ink {
-  syntax:"<color>";
-  inherits:true;
-  initial-value:#8e78ad;
-}
 /* Set before the gallery is mounted so the opening transition keeps its width. */
 :root[data-design-gallery] { scrollbar-width:none; scrollbar-gutter:auto; }
 :root[data-design-gallery]::-webkit-scrollbar { display:none; }
@@ -93,14 +87,13 @@ body[data-world="graphisme"]:has(.museum-room) { background:#8b637d; }
   position:relative; overflow:clip;
   color:#23182c;
   background:#ac839a;
+  --gallery-ink:#8e78ad;
 }
 .museum-backdrop,.museum-room::after {
   content:""; position:absolute; pointer-events:none;
 }
 .museum-backdrop {
-  inset:-16%; z-index:-3;
-  animation:museum-lavender-drift 16s ease-in-out infinite alternate;
-  transition:--gallery-ink .65s ease;
+  inset:0; z-index:-3;
   background:
     linear-gradient(100deg,#f4f2f7f5 3%,#efebf2e8 28%,#e9e2ecbd 46%,#dfd4e269 56%,transparent 70%),
     radial-gradient(ellipse at 26% 39%,#854d74aa,transparent 57%),
@@ -109,22 +102,12 @@ body[data-world="graphisme"]:has(.museum-room) { background:#8b637d; }
     linear-gradient(128deg,#b08aa3,#9a728d 60%,#8b617c);
 }
 .museum-room::after {
-  inset:-5% -7% -5% 0; z-index:-1;
+  inset:0; z-index:-1;
   background:url("assets/worlds/studio-51/gallery-ornament-wide.webp") right center / cover no-repeat;
   opacity:.37;
-  transform-origin:100% 46%;
-  animation:museum-ornament-drift 24s ease-in-out infinite alternate;
 }
 @media (max-aspect-ratio:4/5) {
   .museum-room::after { background-image:url("assets/worlds/studio-51/gallery-ornament-portrait.webp"); }
-}
-@keyframes museum-ornament-drift {
-  from { transform:translate3d(-.25%,1%,0) scale(1.025); }
-  to { transform:translate3d(1.55%,-1.1%,0) scale(1.07); }
-}
-@keyframes museum-lavender-drift {
-  from { transform:translate3d(-6%,3%,0); }
-  to { transform:translate3d(8%,-5%,0); }
 }
 .museum-grid {
   position:absolute; inset:0 49% 0 0; z-index:-2; overflow:hidden; pointer-events:none;
@@ -132,14 +115,10 @@ body[data-world="graphisme"]:has(.museum-room) { background:#8b637d; }
   background:linear-gradient(120deg,#79365230,#563a8517 65%,transparent);
 }
 .museum-grid::before {
-  content:""; position:absolute; inset:-48px;
+  content:""; position:absolute; inset:0;
   background-image:linear-gradient(90deg,#7842695c 1px,transparent 1px),
     linear-gradient(#6342844f 1px,transparent 1px);
   background-size:44px 44px;
-  animation:museum-grid-drift 20s linear infinite;
-}
-@keyframes museum-grid-drift {
-  to { transform:translate3d(44px,-44px,0); }
 }
 .museum-masthead {
   display:flex; align-items:center; justify-content:space-between; gap:.7rem 1rem;
@@ -272,7 +251,6 @@ body[data-world="graphisme"]:has(.museum-room) { background:#8b637d; }
   height:var(--gallery-glass-height);
   border-radius:50%;
   border:1px solid #fffaf57d;
-  transition:--gallery-ink .65s ease;
   background:
     radial-gradient(ellipse at 53% 22%,#fff9f53c,transparent 68%),
     linear-gradient(176deg,#fff2,color-mix(in srgb,var(--gallery-ink) 10%,transparent) 86%,#52476018);

@@ -21,23 +21,21 @@ function mountSiteIntro(categories, iconPath, motionPreference) {
   if (!motionPreference.matches) home?.setAttribute("data-intro-arrival", "waiting");
   portfolioMusic.prepare();
   intro.showModal();
-  let revealTimer;
-  const reveal = () => { if (intro.open) button.hidden = false; };
-  if (motionPreference.matches) {
-    reveal();
-  } else {
-    const pieces = intro.querySelectorAll(".site-intro-emblem,.site-intro-dial,.site-intro-token");
-    const animations = [...pieces].flatMap(piece => piece.getAnimations?.() ?? [])
-      .filter(animation => Number.isFinite(animation.effect?.getComputedTiming().endTime));
-    if (animations.length) {
-      Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
-        if (intro.open) revealTimer = setTimeout(reveal, 220);
-      });
-    } else revealTimer = setTimeout(reveal, 2100);
-  }
+  const homeImages = [...home.querySelectorAll(".node-thumb img,.portrait img,.portrait-crown,.home-social img")];
+  const introImages = [...intro.querySelectorAll(".site-intro-token img,.site-intro-emblem img")];
+  const homeReady = Promise.allSettled([...homeImages.map(imageDecoded), document.fonts?.ready]);
+  const introReady = Promise.allSettled(introImages.map(imageDecoded));
+  waitForPreviews(introReady, 0, 1500).then(() => {
+    groupLatePreviews(introImages);
+    intro.setAttribute("data-icons-ready", "");
+  });
+  const pieces = intro.querySelectorAll(".site-intro-emblem,.site-intro-dial,.site-intro-token");
+  const animations = [...pieces].flatMap(piece => piece.getAnimations?.() ?? [])
+    .filter(animation => Number.isFinite(animation.effect?.getComputedTiming().endTime));
+  const fullyPresented = Promise.allSettled([homeReady, introReady, ...animations.map(animation => animation.finished)]);
+  waitForPreviews(fullyPresented, 1000, 2180).then(() => { if (intro.open) button.hidden = false; });
 
   function finish() {
-    clearTimeout(revealTimer);
     window.removeEventListener("hashchange", leaveForDeepLink);
     intro.close();
     intro.remove();
@@ -51,9 +49,13 @@ function mountSiteIntro(categories, iconPath, motionPreference) {
 
   window.addEventListener("hashchange", leaveForDeepLink);
   intro.addEventListener("cancel", event => event.preventDefault());
-  button.addEventListener("click", () => {
+  button.addEventListener("click", async () => {
     if (button.hidden || intro.hasAttribute("data-entering")) return;
+    button.disabled = true;
     portfolioMusic.start();
+    await waitForPreviews(homeReady, 0, 1200);
+    if (!intro.open) return;
+    groupLatePreviews(homeImages);
     intro.setAttribute("data-entering", "");
     function enter() {
       if (!intro.open) return;
@@ -67,7 +69,7 @@ function mountSiteIntro(categories, iconPath, motionPreference) {
       document.querySelector("#contenu #title")?.focus({ preventScroll: true });
     }
     const exit = intro.getAnimations?.().find(animation => animation.animationName === "site-intro-off");
-    if (exit) exit.finished.then(enter, enter);
+    if (exit) finishPreviewMotion(exit, 720).then(enter);
     else enter();
   });
 }

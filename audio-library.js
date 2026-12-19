@@ -1,6 +1,13 @@
 function audioJumpIcon(forward) {
   return '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g'+(forward ? ' transform="translate(24 0) scale(-1 1)"' : '')+' stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></g><path d="M14.1 8.6h-4v3.2h2.1a2.25 2.25 0 1 1-2.25 2.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
+
+const audioDeckWave = Array.from({length:99}, (_, index) => {
+  const pulse = Math.abs(Math.sin(index * .29) * Math.cos(index * .12));
+  const height = 4 + Math.round(23 * pulse + 5 * Math.abs(Math.sin(index * 1.6)));
+  return `M${2 + index * 5} ${18 - height / 2}v${height}`;
+}).join("");
+const audioWaveMark = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4m4-7v10m4-14v18m4-14v10m4-7v4"/></svg>';
 // Lives for this document visit; a full refresh resets the introduction gate.
 const seenAudioOpenings = new Set();
 
@@ -111,8 +118,8 @@ function mountAudioLibrary(category, items, saved) {
       <aside class="audio-collections" aria-labelledby="playlist-library-title">
         <h2 id="playlist-library-title">الأعمال الصوتية</h2>
         <div class="audio-picker" role="group" aria-label="اختيار عمل صوتي">
-          ${playlists.map(list => `<button class="audio-album ${list.id}" type="button" data-list-select="${list.id}" aria-pressed="false" aria-controls="playlist-${list.id}">
-            <span class="audio-album-cover">${list.noArtwork?'':`<img src="${list.image}" alt="" decoding="async">`}</span>
+          ${[...playlists].reverse().map(list => `<button class="audio-album ${list.id}" type="button" data-list-select="${list.id}" aria-pressed="false" aria-controls="playlist-${list.id}">
+            <span class="audio-album-cover">${list.noArtwork?'':`<img src="${list.image}" alt="" loading="lazy" decoding="async">`}<span class="audio-cover-cue" aria-hidden="true">${mediaIcon("play")}</span></span>
             <span class="audio-album-name" dir="rtl"><strong>${list.title}</strong><small>${list.year} · ${count(list)}</small></span>
             <span class="album-signal" aria-hidden="true"><i></i><i></i><i></i></span>
           </button>`).join("")}
@@ -128,12 +135,27 @@ function mountAudioLibrary(category, items, saved) {
               <h2 id="heading-${list.id}">${list.title}</h2>
               <p class="audio-work-subtitle">${list.subtitle}</p>
               ${list.note ? `<p class="audio-work-note">${list.note}</p>` : ""}
-              <div class="audio-work-actions">
-                <button type="button" class="playlist-launch" data-list-start="${list.id}" aria-label="استمع إلى ${list.title}"><span class="play-mark" aria-hidden="true"></span><span data-list-action>استمع الآن</span></button>
+              <p class="audio-deck-length"><span dir="ltr" data-deck-length></span>${audioWaveMark}</p>
+            </div>
+            <div class="audio-deck" dir="ltr">
+              <div class="audio-waveform">
+                <svg viewBox="0 0 494 36" preserveAspectRatio="none" aria-hidden="true"><path d="${audioDeckWave}"/></svg>
+                <svg class="audio-wave-played" viewBox="0 0 494 36" preserveAspectRatio="none" aria-hidden="true"><path d="${audioDeckWave}"/></svg>
+                <span class="audio-wave-cursor" aria-hidden="true"></span>
+                <input class="audio-deck-seek" type="range" min="0" max="1" value="0" step=".1" aria-label="موضع التشغيل" disabled>
+              </div>
+              <div class="audio-deck-time"><span data-deck-elapsed>0:00</span><span data-deck-total></span></div>
+              <div class="audio-deck-controls">
+                <button type="button" data-deck-step="-1" aria-label="المقطع السابق"><span class="skip-track-mark" aria-hidden="true"></span></button>
+                <button type="button" class="playlist-launch" data-list-start="${list.id}" aria-label="استمع إلى ${list.title}"><span class="play-mark" aria-hidden="true"></span></button>
+                <button type="button" data-deck-step="1" aria-label="المقطع التالي"><span class="skip-track-mark" aria-hidden="true"></span></button>
+              </div>
+              <p class="audio-deck-status" role="status" dir="rtl" hidden></p>
+            </div>
+            ${list.spotify || list.intro ? `<div class="audio-work-actions">
                 ${list.spotify ? spotifyBadge(list.spotify) : ""}
                 ${list.intro ? `<button type="button" class="replay-opening" data-opening="${list.id}">${mediaIcon("play")}شارة العمل</button>` : ""}
-              </div>
-            </div>
+              </div>` : ""}
             <div class="album-texture" aria-hidden="true"></div>
           </header>
           <ol class="audio-library" aria-label="مقاطع ${list.title}">
@@ -153,6 +175,15 @@ function mountAudioLibrary(category, items, saved) {
 
   const albums = [...content.querySelectorAll("[data-list-select]")];
   const sections = [...content.querySelectorAll("[data-audio-list]")];
+  const decks = new Map(sections.map(section => [section.dataset.audioList, {
+    waveform:section.querySelector(".audio-waveform"),
+    seek:section.querySelector(".audio-deck-seek"),
+    elapsed:section.querySelector("[data-deck-elapsed]"),
+    total:section.querySelector("[data-deck-total]"),
+    length:section.querySelector("[data-deck-length]"),
+    status:section.querySelector(".audio-deck-status"),
+    steps:[...section.querySelectorAll("[data-deck-step]")]
+  }]));
   const listButtons = [...content.querySelectorAll("[data-list-start]")];
   const rowButtons = [...content.querySelectorAll("[data-track-play]")];
 
@@ -179,10 +210,10 @@ function mountAudioLibrary(category, items, saved) {
     displayedList = list;
     albums.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.listSelect === list?.id)));
     sections.forEach(section => { section.hidden = section.dataset.audioList !== list?.id; });
+    syncDeck();
   }
   let current = tracks.find(track => track.id === saved?.audioTrack) ?? tracks[0];
   let activeList = playlists.find(list => list.items.includes(current));
-  browse(playlists.find(list => list.id === saved?.audioPlaylist) ?? activeList ?? playlists[0]);
   search.addEventListener("input", () => {
     const terms = normalizeSearch(search.value).trim().split(/\s+/u).filter(Boolean);
     if (terms.length && !searching) beforeSearch = displayedList;
@@ -238,6 +269,31 @@ function mountAudioLibrary(category, items, saved) {
   const steps = [...player.querySelectorAll("[data-step]")];
   let playRequest = 0;
 
+  function syncDeck() {
+    const list = displayedList;
+    const isCurrent = list && activeList === list;
+    player.toggleAttribute("data-inline-current", Boolean(isCurrent));
+    if (!list) return;
+    const deck = decks.get(list.id);
+    const metadata = isCurrent && Number.isFinite(audio.duration);
+    const items = matches.get(list.id) ?? list.items;
+    const track = isCurrent && items.includes(current) ? current : items[0];
+    const seconds = metadata ? audio.duration : track?.seconds || 0;
+    const progress = isCurrent ? audio.currentTime : 0;
+    deck.seek.disabled = !metadata;
+    deck.seek.max = seconds || 1;
+    deck.seek.value = progress;
+    deck.waveform.style.setProperty("--played", `${seconds ? Math.min(100, progress / seconds * 100) : 0}%`);
+    deck.elapsed.textContent = trackTime(progress);
+    deck.length.textContent = deck.total.textContent = trackTime(seconds);
+    const message = isCurrent ? status.textContent : "";
+    if (deck.status.textContent !== message) deck.status.textContent = message;
+    deck.status.hidden = !message;
+    for (const button of deck.steps) {
+      button.disabled = !items[items.indexOf(track) + Number(button.dataset.deckStep)];
+    }
+  }
+
   function neighbor(step) {
     const queue = activeList.items;
     return queue[queue.indexOf(current) + step];
@@ -251,6 +307,7 @@ function mountAudioLibrary(category, items, saved) {
     seek.style.setProperty("--progress", `${duration ? Math.min(100, time / duration * 100) : 0}%`);
     elapsed.textContent = trackTime(time);
     total.textContent = trackTime(duration);
+    syncDeck();
   }
   function syncButtons() {
     const playing = !audio.paused && !audio.ended;
@@ -267,7 +324,8 @@ function mountAudioLibrary(category, items, saved) {
     listButtons.forEach(button => {
       const playingList = button.dataset.listStart === activeList.id && playing;
       button.toggleAttribute("data-playing", playingList);
-      button.querySelector("[data-list-action]").textContent = playingList ? "إيقاف مؤقت" : "استمع الآن";
+      const list = playlists.find(work => work.id === button.dataset.listStart);
+      button.setAttribute("aria-label", `${playingList ? "إيقاف مؤقت" : "استمع إلى"} ${list.title}`);
     });
     steps.forEach(button => { button.disabled = !neighbor(Number(button.dataset.step)); });
     syncTime();
@@ -362,6 +420,22 @@ function mountAudioLibrary(category, items, saved) {
     const results = matches.get(list.id) ?? list.items;
     requestTrack(list === activeList && !player.hidden && results.includes(current) ? current : results[0]);
   }));
+  for (const list of playlists) {
+    const deck = decks.get(list.id);
+    deck.seek.addEventListener("input", () => {
+      if (list === activeList && Number.isFinite(audio.duration)) audio.currentTime = Number(deck.seek.value);
+    });
+    for (const button of deck.steps) {
+      button.addEventListener("click", () => {
+        const queue = matches.get(list.id) ?? list.items;
+        const currentIndex = list === activeList ? Math.max(0, queue.indexOf(current)) : 0;
+        const track = queue[currentIndex + Number(button.dataset.deckStep)];
+        if (!track) return;
+        if (!audio.paused || (list.intro && !introduced.has(list.id))) requestTrack(track);
+        else select(track);
+      });
+    }
+  }
   player.querySelectorAll("[data-audio-jump]").forEach(button=>button.addEventListener("click",()=>{seekMediaBy(audio,Number(button.dataset.audioJump));syncTime();}));
   toggleButton.addEventListener("click", toggle);
   steps.forEach(button => button.addEventListener("click", () => select(neighbor(Number(button.dataset.step)), !audio.paused)));
@@ -375,6 +449,7 @@ function mountAudioLibrary(category, items, saved) {
   });
   audio.addEventListener("loadedmetadata", syncTime);
   audio.addEventListener("timeupdate", syncTime);
+  audio.addEventListener("play", syncButtons);
   audio.addEventListener("playing", () => { status.textContent = ""; syncButtons(); });
   audio.addEventListener("pause", syncButtons);
   audio.addEventListener("error", () => {
@@ -396,6 +471,7 @@ function mountAudioLibrary(category, items, saved) {
     audio.load();
     player.remove();
   };
+  browse(playlists.find(list => list.id === saved?.audioPlaylist) ?? activeList);
   select(current);
 }
 

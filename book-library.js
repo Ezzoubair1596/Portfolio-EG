@@ -131,8 +131,8 @@ function pdfCanvasRestTransform(project,group) {
 function pdfTurnFaceMarkup(project,index,side) {
   return '<div class="pdf-turn-face '+side+'">'+pdfPageMarkup(project,index)+'<span class="pdf-leaf-shade" aria-hidden="true"></span></div>';
 }
-function pdfSpreadMarkup(project,group,fullPage = false) {
-  return '<div class="pdf-spread" data-count="' + (fullPage ? "full" : pdfLayoutCount(project,group)) + '" data-closed-side="'+pdfClosedSide(project,group)+'" dir="ltr">'  + group.map(index=>pdfPageMarkup(project,index)).join("") + '</div>';
+function pdfSpreadMarkup(project,group) {
+  return '<div class="pdf-spread" data-count="' + pdfLayoutCount(project,group) + '" data-closed-side="'+pdfClosedSide(project,group)+'" dir="ltr">'  + group.map(index=>pdfPageMarkup(project,index)).join("") + '</div>';
 }
 function leaveBookPreview() {
   const page=content.querySelector(".published-book-page");
@@ -150,8 +150,7 @@ function mountPublishedBook(project, category) {
   const arabic = project.language === "ar";
   const indices = bookPreviewIndices(project);
   const phoneReader = matchMedia("(max-width: 680px) and (orientation: portrait)").matches;
-  const compactPages = phoneReader && !project.preimposedSpreads;
-  const groups = compactPages ? indices.map(index => [index]) : pdfPageGroups(project);
+  const groups = pdfPageGroups(project);
   const labels = arabic
     ? { previous:"السابقة",next:"التالية",page:"صفحة",fullscreen:"ملء الشاشة",fit:"الخروج من ملء الشاشة",zoom:"تكبير المعاينة" }
     : { previous:"Précédente",next:"Suivante",page:"Page",fullscreen:"Plein écran",fit:"Quitter le plein écran",zoom:"Zoom de la page" };
@@ -163,7 +162,7 @@ function mountPublishedBook(project, category) {
       (project.description ? '<details class="mobile-book-description"><summary>' + (arabic ? 'عن الكتاب' : 'À propos du livre') + '</summary><div>' + browseSafe(project.description) + '</div></details>' : '') + '</div></header>' +
     '<section class="pdf-reader"' + (project.preimposedSpreads ? ' data-preimposed-spreads' : '') +
       (phoneReader ? ' data-phone-reader' : '') + ' aria-label="' + (arabic ? "معاينة الكتاب" : "Aperçu du livre") + '">' +
-      '<div class="pdf-viewport"><div class="pdf-space"><div class="pdf-canvas" tabindex="0"><div class="pdf-sheet">' + pdfSpreadMarkup(project,groups[0],compactPages) + '</div></div></div></div>' +
+      '<div class="pdf-viewport"><div class="pdf-space"><div class="pdf-canvas" tabindex="0"><div class="pdf-sheet">' + pdfSpreadMarkup(project,groups[0]) + '</div></div></div></div>' +
       '<nav class="pdf-toolbar" aria-label="' + (arabic ? "تصفح الصفحات" : "Feuilleter les pages") + '">' +
         '<div class="pdf-turn-controls"><button type="button" data-pdf-step="-1">' + labels.previous + '</button><span class="pdf-position" aria-live="polite"></span><button type="button" data-pdf-step="1">' + labels.next + '</button></div>' +
         '<div class="pdf-reading-tools"><label>' + labels.page + ' <input type="number" min="1" max="' + indices.length + '" value="1" step="1" inputmode="numeric"></label>' +
@@ -183,13 +182,15 @@ function mountPublishedBook(project, category) {
   if (arabic) reader.setAttribute("lang","ar");
   function measure() {
     const page = project.pages[groups[position][0]];
-    const ratio = page.width / page.height * (project.preimposedSpreads || compactPages ? 1 : 2);
-    const width = Math.min(Math.max(1,viewport.clientWidth - 32),Math.max(1,viewport.clientHeight - 32) * ratio);
+    const ratio = page.width / page.height * (project.preimposedSpreads ? 1 : 2);
+    const margin = phoneReader ? 14 : 32;
+    const width = Math.min(Math.max(1,viewport.clientWidth - margin),Math.max(1,viewport.clientHeight - margin) * ratio);
     const pixelRatio=window.devicePixelRatio||1;
     canvas.style.width = Math.max(2,Math.round(width*zoom*pixelRatio/2)*2)/pixelRatio + "px";
     canvas.style.aspectRatio = String(ratio);
-    canvas.style.transform = compactPages ? "none" : pdfCanvasRestTransform(project,groups[position]);
-    canvas.dataset.shadowCount=compactPages ? "full" : pdfLayoutCount(project,groups[position]);canvas.dataset.shadowSide=pdfClosedSide(project,groups[position]);
+    canvas.style.transform = pdfCanvasRestTransform(project,groups[position]);
+    canvas.dataset.shadowCount = pdfLayoutCount(project,groups[position]);
+    canvas.dataset.shadowSide = pdfClosedSide(project,groups[position]);
     fit.textContent = Math.round(zoom * 100) + "%";
     viewport.toggleAttribute("data-zoomed",zoom>1);
   }
@@ -217,27 +218,26 @@ function mountPublishedBook(project, category) {
       if (disposed) return;
       incoming=document.createElement("div");
       incoming.className="pdf-sheet pdf-incoming";
-      incoming.innerHTML=pdfSpreadMarkup(project,groups[index],compactPages);
+      incoming.innerHTML=pdfSpreadMarkup(project,groups[index]);
       await Promise.all([...incoming.querySelectorAll("img")].map(image=>image.decode ? image.decode() : Promise.resolve()));
       if (disposed) return;
       incoming.style.visibility="hidden";
       canvas.append(incoming);
       const animateTurn = !reducedMotion.matches && outgoing.animate;
-      if (animateTurn && (phoneReader || project.landscapePageTurns)) {
+      if (animateTurn && project.landscapePageTurns) {
         const fromRight = (index > position) !== arabic;
-        const angle = (fromRight ? -1 : 1) * (phoneReader ? 125 : 100);
+        const angle = (fromRight ? -1 : 1) * 100;
         leaf = document.createElement('div');
-        leaf.className = 'pdf-turn-leaf full-page-leaf ' + (phoneReader ? 'phone-page-leaf ' : '') + (fromRight ? 'from-right' : 'from-left');
+        leaf.className = 'pdf-turn-leaf full-page-leaf ' + (fromRight ? 'from-right' : 'from-left');
         leaf.setAttribute('aria-hidden', 'true');
-        leaf.innerHTML = pdfTurnFaceMarkup(project, groups[position][0], 'front') +
-          (phoneReader ? '<div class="pdf-turn-face back phone-page-reverse"></div>' : '');
+        leaf.innerHTML = pdfTurnFaceMarkup(project, groups[position][0], 'front');
         const leafImage = leaf.querySelector('img');
         if (leafImage.decode) await leafImage.decode();
         if (disposed) return;
         canvas.append(leaf);
         incoming.style.visibility = '';
         outgoing.style.visibility = 'hidden';
-        const options = { duration: phoneReader ? 680 : 820, easing: 'cubic-bezier(.42,.04,.24,1)', fill: 'both' };
+        const options = { duration:820, easing:'cubic-bezier(.42,.04,.24,1)', fill:'both' };
         motions = [
           leaf.animate([{ transform: 'rotateY(0deg)', opacity: 1 },
             { transform: `rotateY(${angle * .72}deg)`, opacity: 1, offset: .7 },
@@ -311,7 +311,7 @@ function mountPublishedBook(project, category) {
       if(leaf)leaf.style.visibility="hidden";
       sheet=incoming; position=index; committed=true;
       measure();
-      if (animateTurn && project.preimposedSpreads && !project.landscapePageTurns && !phoneReader) {
+      if (animateTurn && project.preimposedSpreads && !project.landscapePageTurns) {
         motions.push(incoming.animate([{opacity:0},{opacity:1}],{duration:180,easing:"ease-out"}));
         await motions.at(-1).finished;
       }
@@ -352,6 +352,20 @@ function mountPublishedBook(project, category) {
     go(position + ((event.key==="ArrowRight")!==arabic ? 1 : -1));
   }
   document.addEventListener("keydown",onBookKey);
+  let swipe;
+  viewport.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "touch" || !event.isPrimary || zoom > 1) return;
+    swipe = {id:event.pointerId, x:event.clientX, y:event.clientY};
+  });
+  viewport.addEventListener("pointerup", event => {
+    if (swipe?.id !== event.pointerId) return;
+    const x = event.clientX - swipe.x, y = event.clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(x) >= 45 && Math.abs(x) > Math.abs(y) * 1.45) {
+      go(position + ((x < 0) !== arabic ? 1 : -1));
+    }
+  });
+  viewport.addEventListener("pointercancel", () => { swipe = null; });
   reader.querySelectorAll("[data-book-zoom]").forEach(button => button.addEventListener("click",() => {
     zoom = Math.min(2.5,Math.max(1,zoom + Number(button.dataset.bookZoom)*.25)); measure();
   }));
@@ -379,7 +393,10 @@ function mountPublishedBook(project, category) {
   }
   root.querySelectorAll("[data-book-video]").forEach(button=>button.addEventListener("click",()=>presentVideo(Number(button.dataset.bookVideo))));
   if(project.bookVideos?.length && project.bookVideoAutoPlay !== false && !seenBookOpenings.has(project.id)) {
-    seenBookOpenings.add(project.id);presentVideo(0,true);
+    root.addEventListener("portfolio-ready", () => {
+      seenBookOpenings.add(project.id);
+      presentVideo(0,true);
+    }, {once:true});
   }
   disposeView = () => { disposed=true; releasePan(); closeBookVideo?.(); motions.forEach(movement=>movement.cancel()); observer.disconnect(); document.removeEventListener("keydown",onBookKey); };
 }

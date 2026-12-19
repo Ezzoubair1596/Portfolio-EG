@@ -18,6 +18,12 @@
   }
   document.addEventListener("contextmenu",preventMediaMenu,{capture:true});
   document.addEventListener("dragstart",preventMediaMenu,{capture:true});
+  for (const gesture of ["gesturestart", "gesturechange"]) {
+    document.addEventListener(gesture, event => event.preventDefault(), {passive:false});
+  }
+  document.addEventListener("wheel", event => {
+    if (event.ctrlKey) event.preventDefault();
+  }, {passive:false});
   protect(document.body);
   const observer=new MutationObserver(records => {
     for (const record of records) for (const node of record.addedNodes) protect(node);

@@ -117,34 +117,6 @@ function roomCategoryControls(kind, groups) {
   </div><nav class="phone-collection-rail print-collection-rail" aria-label="Collections">${phoneButtons}</nav>`;
 }
 
-function warmFilmOpening(items) {
-  const count = matchMedia('(max-width: 680px)').matches ? 3
-    : matchMedia('(max-width: 1080px)').matches ? 6 : 8;
-  return Promise.allSettled(roomCollections('film', items)[0].items.slice(0, count).map(project => {
-    const cover = new Image();
-    cover.fetchPriority = 'high';
-    cover.src = project.thumb || projectImage(project);
-    return cover.decode?.();
-  }));
-}
-
-function warmDesignOpening(items) {
-  if (navigator.connection?.saveData) return;
-  const designs = roomCollections('museum', items)[0].items;
-  const radius = matchMedia('(max-width: 680px)').matches ? 1 : 2;
-  const ornament = matchMedia('(max-aspect-ratio: 4/5)').matches ? 'portrait' : 'wide';
-  const sources = new Set([
-    `assets/worlds/studio-51/gallery-ornament-${ornament}.webp`,
-    ...designs.slice(0, radius + 1).concat(designs.slice(-radius)).map(project => project.thumb || project.image)
-  ]);
-  for (const src of sources) {
-    const image = new Image();
-    image.decoding = 'async';
-    image.src = src;
-    image.decode?.().catch(() => {});
-  }
-}
-
 function roomArtwork(project, source = project.thumb || projectImage(project), loading = 'eager', priority = 'auto') {
   return `<div class="room-art art"><img src="${browseSafe(source)}" alt="" loading="${loading}" fetchpriority="${priority}" decoding="async" draggable="false"></div>`;
 }
@@ -195,7 +167,8 @@ function roomCard(kind, project, slot, isActive, priorityCover) {
   if (kind === 'museum') {
     const aspect = designAspect(project);
     wideDesign = aspect >= wideDesignAspect;
-    presentation = roomArtwork(project, project.thumb || projectImage(project), 'eager', isActive ? 'high' : 'auto');
+    const cover = project.gallery?.find(view => view.image === project.image);
+    presentation = roomArtwork(project, project.thumb || cover?.thumb || projectImage(project));
     if (project.folder) {
       const count = project.gallery.length;
       presentation += `<span class="museum-folder-tag" aria-hidden="true">${collectionStackIcon()}<span>${count}</span></span>`;
@@ -258,11 +231,9 @@ function mountBrowseBoard(category, items, initialDesignId) {
   const galleryCards = new Map();
   const galleryExits = new Map();
   let galleryWarmTimer;
-  let galleryTintTimer;
   let galleryStepFrame = 0;
   let galleryStepTimer;
   let galleryStepDirection = 0;
-  let galleryColor;
   const decodedCovers = new WeakSet();
   let railSignature;
   let hoveredFilm;
@@ -306,8 +277,6 @@ function mountBrowseBoard(category, items, initialDesignId) {
   const root = content.querySelector('.work-room');
   const track = root.querySelector('.room-track');
   const stage = root.querySelector('.room-stage');
-  const tint = root.querySelector('.museum-backdrop');
-  const podium = root.querySelector('.museum-podium');
   const pressWindow = root.querySelector('.press-window');
   const caption = root.querySelector('.room-caption');
   const filmCaption = root.querySelector('.film-hover-caption');
@@ -357,16 +326,8 @@ function mountBrowseBoard(category, items, initialDesignId) {
     coverSheens.set(card, motion);
   }
 
-  function updateGalleryTint(color) {
-    if (color === galleryColor) return;
-    galleryColor = color;
-    tint.style.setProperty('--gallery-ink', color);
-    podium.style.setProperty('--gallery-ink', color);
-  }
-
   function stopGalleryArtwork() {
     clearTimeout(galleryWarmTimer);
-    clearTimeout(galleryTintTimer);
   }
 
   function galleryCard(project) {
@@ -406,12 +367,15 @@ function mountBrowseBoard(category, items, initialDesignId) {
     if (navigator.connection?.saveData || !records.length) return;
     galleryWarmTimer = setTimeout(() => {
       const radius = smallScreen.matches ? 2 : 3;
-      for (const offset of [-radius, radius]) {
-        const index = (cursor + offset + records.length * 3) % records.length;
-        galleryCard(records[index]);
+      for (const distance of [radius, radius + 1]) {
+        for (const offset of [-distance, distance]) {
+          const index = (cursor + offset % records.length + records.length) % records.length;
+          const photo = galleryCard(records[index]).querySelector('img');
+          if (!photo.complete) photo.decode?.().catch(() => {});
+        }
       }
       trimGalleryCache();
-    }, 110);
+    }, 85);
   }
 
   function clearGalleryExit(card) {
@@ -452,7 +416,6 @@ function mountBrowseBoard(category, items, initialDesignId) {
     const slideGallery = animateGallery && smallScreen.matches && !switchingCollection;
     const trackBounds = slideGallery ? track.getBoundingClientRect() : null;
     if (isGallery) {
-      for (const card of galleryExits.keys()) clearGalleryExit(card);
       for (const node of track.querySelectorAll('[data-work-key]')) {
         const style = animateGallery ? getComputedStyle(node) : null;
         old.set(node.dataset.workKey, {
@@ -461,6 +424,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
         });
       }
       for (const {node} of old.values()) galleryMotions.get(node)?.cancel();
+      for (const card of galleryExits.keys()) clearGalleryExit(card);
     }
     const group = groups[groupIndex].items;
     records = query ? group.filter(project => {
@@ -485,9 +449,6 @@ function mountBrowseBoard(category, items, initialDesignId) {
     const active = isGallery ? records[cursor] : visible[0]?.project;
     track.dataset.visibleCount = visible.length;
     if (isGallery) {
-      const color = galleryImageColors[active?.image] || '#8e78ad';
-      if (galleryColor && animateGallery) galleryTintTimer = setTimeout(() => updateGalleryTint(color), 660);
-      else updateGalleryTint(color);
       stage.toggleAttribute('data-wide-focus', Boolean(active && designAspect(active) >= wideDesignAspect));
     }
     if (kind === 'print') {
@@ -554,7 +515,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
       });
       const wanted = new Set(cards);
       for (const { node, rectangle, opacity } of old.values()) {
-        if (wanted.has(node)) continue;
+        if (wanted.has(node) || !node.isConnected) continue;
         if (!rectangle) {
           node.remove();
           continue;

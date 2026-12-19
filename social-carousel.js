@@ -47,6 +47,7 @@ function mountSocialCarousel(gallery, collections) {
   const announce = gallery.querySelector(".social-announcement");
   const autoButton = gallery.querySelector("[data-social-auto]");
   const arrows = [...gallery.querySelectorAll("[data-social-step]")];
+  const dots = [...gallery.querySelectorAll("[data-social-position]")];
   const groupButtons = [...gallery.querySelectorAll("[data-social-group]")];
   const groupLabel = gallery.querySelector(".category-name");
   const desktop = matchMedia("(min-width: 1000px)");
@@ -55,11 +56,6 @@ function mountSocialCarousel(gallery, collections) {
   const motionTime = 620;
   const automaticSpeed = .026; // pixels per millisecond, without pauses between cards
   let first = (openingItem ? allItems.indexOf(openingItem) : 0) - (phone.matches && items.length > 1 ? 1 : 0);
-  const activeReels = new Set();
-  const attempts = new WeakMap();
-  const retryTimers = new Map();
-  const startingReels = new WeakSet();
-  let requestedReels = new Set();
   let preparing = true;
   let mountedReady;
   let readyTimer;
@@ -91,6 +87,7 @@ function mountSocialCarousel(gallery, collections) {
     const showTitle = project.clip && !project.hideSocialTitle;
     const caption = album ? `${album.items.length} ${project.clip ? "vidéos" : "visuels"}` : group;
     const fitFrame = ["Communication scolaire", "Langues & apprentissages", "Créations religieuses"].includes(group);
+    const poster = project.clip ? `assets/social-last-frames/${project.id}.webp` : project.thumb || projectImage(project);
     const el = document.createElement("a");
     el.className = "work-link social-piece";
     el.href = projectHref(project);
@@ -100,58 +97,20 @@ function mountSocialCarousel(gallery, collections) {
     el.innerHTML = `<div class="social-screen ${project.clip ? "is-reel" : "is-story"}">
       <div class="social-format"><span class="${project.clip ? "reel-sigil" : "story-sigil"}" aria-hidden="true">${project.clip ? mediaIcon("play") : ""}</span>${project.clip ? socialText(group) : `<h2>${socialText(album?.title ?? group)}</h2>`}</div>
       <div class="social-media${fitFrame ? " social-media-fitted" : ""}">
-        ${roomArtwork(project)}
+        ${roomArtwork(project, poster)}
         ${album ? `<span class="social-album-mark" aria-hidden="true">${collectionStackIcon()}</span>` : ""}
-        ${project.clip ? `<video class="social-preview-video" muted loop playsinline preload="none" data-src="${browseSafe(project.teaser || project.clip)}" data-full-src="${browseSafe(project.clip)}" aria-hidden="true"></video><span class="social-play" aria-hidden="true">${mediaIcon("play")}</span>` : ""}
       </div>
     </div>
     ${showTitle || album ? `<div class="social-caption">${showTitle ? `<h2>${socialText(title)}</h2>` : ""}<p class="meta">${socialText(caption)}</p></div>` : ""}`;
-    const video = el.querySelector("video");
-    if (video) {
-      video.muted = true;
-      video.defaultMuted = true;
-      video.loop = true;
-      const media = el.querySelector('.social-media');
-      let frameRequest;
-      function hideVideo() {
-        if (frameRequest !== undefined) video.cancelVideoFrameCallback?.(frameRequest);
-        frameRequest = undefined;
-        media.removeAttribute('data-reel-playing');
-      }
-      video.addEventListener('playing', () => {
-        const showFrame = () => {
-          frameRequest = undefined;
-          if (requestedReels.has(video) && !video.paused && video.readyState >= 2) {
-            media.setAttribute('data-reel-playing', '');
-          }
-        };
-        if (video.requestVideoFrameCallback) {
-          if (frameRequest === undefined) frameRequest = video.requestVideoFrameCallback(showFrame);
-        } else showFrame();
-      });
-      for (const event of ['pause', 'emptied']) video.addEventListener(event, hideVideo);
-      video.addEventListener('error', () => {
-        hideVideo();
-        if (!video.getAttribute('src')) return;
-        const count = attempts.get(video) || 0;
-        if (count < 2 && !retryTimers.has(video) && activeReels.has(video)) {
-          retryTimers.set(video, setTimeout(() => {
-            retryTimers.delete(video);
-            if (!activeReels.has(video) || disposed) return;
-            attempts.set(video, count + 1);
-            video.src = video.dataset.fullSrc || video.dataset.src;
-            syncVideos();
-          }, 650));
-        }
-      });
-    }
     const image = el.querySelector(".room-art img");
     const card = { el, image, decoded: false };
-    const loading = image.decode ? image.decode() : image.complete ? Promise.resolve() : new Promise(resolve => {
-      image.addEventListener("load", resolve, { once: true });
-      image.addEventListener("error", resolve, { once: true });
+    card.ready = imageDecoded(image).then(async () => {
+      if (!image.naturalWidth && project.clip) {
+        image.src = project.thumb || projectImage(project);
+        await imageDecoded(image);
+      }
+      card.decoded = true;
     });
-    card.ready = loading.catch(() => {}).then(() => { card.decoded = true; });
     return card;
   }
 
@@ -177,7 +136,8 @@ function mountSocialCarousel(gallery, collections) {
 
   function canAutoplay() {
     return !preparing && !jumping && !paused && !disposed && !document.hidden && !preview.open &&
-      !pageMotion && !pendingPage && canAdvance() && !gallery.querySelector('.phone-search-dialog[open]');
+      !pageMotion && !pendingPage && canAdvance() &&
+      !gallery.closest("[data-preview-wait]") && !gallery.querySelector(".phone-search-dialog[open]");
   }
 
   function stopFrame() {
@@ -186,44 +146,7 @@ function mountSocialCarousel(gallery, collections) {
     if (move) move.lastTime = null;
   }
 
-  function syncVideos() {
-    const playingAllowed = !preparing && !disposed && !preview.open && !document.hidden && !pageMotion && !jumping &&
-      !reducedMotion.matches && !navigator.connection?.saveData;
-    const visible = disposed ? [] : [...track.children].slice(0, count)
-      .map(card => card.querySelector("video"))
-      .filter(Boolean);
-    requestedReels = new Set(playingAllowed ? visible : []);
-    if (outgoing && !disposed && !document.hidden && !preview.open) {
-      for (const video of outgoing.querySelectorAll('.social-media[data-reel-playing] video')) requestedReels.add(video);
-    }
-
-    const upcoming = playingAllowed && count < items.length ? getCard(first + count).el.querySelector("video") : null;
-    const retained = new Set([...requestedReels]);
-    if (upcoming) retained.add(upcoming);
-    for (const video of activeReels) {
-      if (!requestedReels.has(video) && !video.paused) video.pause();
-      if (retained.has(video)) continue;
-      clearTimeout(retryTimers.get(video));
-      retryTimers.delete(video);
-      video.removeAttribute("src");
-      video.load();
-      activeReels.delete(video);
-    }
-    for (const video of retained) {
-      if (!activeReels.has(video)) {
-        activeReels.add(video);
-        attempts.delete(video);
-        video.src = video.dataset.src;
-      }
-      video.preload = requestedReels.has(video) ? "auto" : "metadata";
-      if (requestedReels.has(video) && video.paused && !video.error && !startingReels.has(video)) {
-        startingReels.add(video);
-        video.play().catch(() => {}).finally(() => startingReels.delete(video));
-      }
-    }
-  }
   function autoplay() {
-    syncVideos();
     if (disposed || preview.open || document.hidden || pageMotion) { stopFrame(); return; }
     if (!move) {
       if (canAutoplay()) startMove();
@@ -318,7 +241,10 @@ function mountSocialCarousel(gallery, collections) {
         element.removeAttribute("tabindex");
       }
       track.style.removeProperty("transform");
-      if (arrive) first = action.next;
+      if (arrive) {
+        first = action.next;
+        updateDots();
+      }
       if (focusLeaving) track.firstElementChild?.focus({ preventScroll: true });
     }
     warmNeighbors();
@@ -401,6 +327,7 @@ function mountSocialCarousel(gallery, collections) {
       if (pageMotion !== animation) return;
       leaving.remove();
       first = wrap(first + direction);
+      updateDots();
       clearPageMotion();
       warmNeighbors();
       autoplay();
@@ -472,6 +399,15 @@ function mountSocialCarousel(gallery, collections) {
     announce.textContent = [...track.children].map(el => el.getAttribute("aria-label")).join(", ");
   }
 
+  function updateDots() {
+    const dotCount = canAdvance() ? Math.min(dots.length, items.length) : 0;
+    const selected = dotCount ? Math.floor(wrap(first + (phone.matches && count > 1 ? 1 : 0)) * dotCount / items.length) : -1;
+    for (const [index, dot] of dots.entries()) {
+      dot.hidden = index >= dotCount || dotCount < 2;
+      dot.setAttribute("aria-current", String(index === selected));
+    }
+  }
+
   function renderCards() {
     if (move) finishMove(move, false, Boolean(move.started && move.progress >= .5));
     count = visibleCount();
@@ -483,6 +419,7 @@ function mountSocialCarousel(gallery, collections) {
     cardStep = count ? measureStep() : 0;
     arrows.forEach(button => { button.disabled = !canAdvance(); });
     autoButton.hidden = !canAdvance();
+    updateDots();
     warmNeighbors();
     autoplay();
   }
@@ -500,7 +437,6 @@ function mountSocialCarousel(gallery, collections) {
     const revision=++jumpRevision;
     clearPageMotion();
     jumping=true;
-    syncVideos();
     if (move) finishMove(move,false,Boolean(move.started&&move.progress>=.5));
     stopFrame();
     setActiveGroup(group);
@@ -542,6 +478,15 @@ function mountSocialCarousel(gallery, collections) {
   }
 
   arrows.forEach(button => button.addEventListener("click", () => shift(Number(button.dataset.socialStep))));
+  dots.forEach((dot, index) => dot.addEventListener("click", () => {
+    if (preview.open || pageMotion || pendingPage || jumping || !items.length) return;
+    if (move) finishMove(move, false, false);
+    first = wrap(Math.ceil(index * items.length / Math.min(dots.length, items.length)) - (phone.matches && items.length > 1 ? 1 : 0));
+    renderCards();
+    if (!reducedMotion.matches) track.animate?.([{opacity:.35}, {opacity:1}], {duration:320,easing:"ease-out"});
+    announce.textContent = track.children[phone.matches && count > 1 ? 1 : 0]?.getAttribute("aria-label") || "";
+  }));
+
   autoButton.addEventListener("click", () => {
     paused = !paused;
     if (paused && phone.matches && move && !pageMotion) settlePhone();
@@ -617,13 +562,14 @@ function mountSocialCarousel(gallery, collections) {
   const searchDialog = gallery.querySelector('.phone-search-dialog');
   if (searchDialog) previewObserver.observe(searchDialog, { attributes: true, attributeFilter: ['open'] });
   preview.addEventListener("close", autoplay);
+  gallery.querySelector(".social-gallery").addEventListener("portfolio-ready", autoplay, {once:true});
   setActiveGroup("");
   renderCards();
   updateAuto();
   const shotsReady = Promise.all(Array.from({length:count}, (_, i) => getCard(first + i).ready));
   const ready = Promise.race([
     shotsReady,
-    new Promise(resolve => { mountedReady = resolve; readyTimer = setTimeout(resolve, 750); })
+    new Promise(resolve => { mountedReady = resolve; readyTimer = setTimeout(resolve, 2000); })
   ]).finally(() => {
     clearTimeout(readyTimer);
     preparing = false;
@@ -636,7 +582,6 @@ function mountSocialCarousel(gallery, collections) {
     clearPageMotion();
     stopFrame();
     if (move) finishMove(move, false, false);
-    syncVideos();
     cards.clear();
     reducedMotion.removeEventListener("change", onMotion);
     window.removeEventListener("resize", resize);
