@@ -156,8 +156,8 @@ function aboutProfileMarkup() {
       <section class="about-contact" aria-labelledby="about-contact-title">
         <h3 id="about-contact-title">Contact</h3>
         <div class="about-contact-links">
-          <a href="tel:+212713293627">${telephone}<span><small>Téléphone</small><strong>07&#8239;13&#8239;29&#8239;36&#8239;27</strong></span></a>
-          <a href="mailto:ezzoubair@live.fr">${envelope}<span><small>E-mail</small><strong>ezzoubair@live.fr</strong></span></a>
+          <a href="tel:+212713293627">${telephone}<span>07&#8239;13&#8239;29&#8239;36&#8239;27</span></a>
+          <a href="mailto:ezzoubair@live.fr">${envelope}<span>ezzoubair@live.fr</span></a>
         </div>
       </section>
     </div>
@@ -218,13 +218,14 @@ function mountNetwork() {
   let keyboardFocus = null;
   let active = -1;
   let pulseStart = 0;
-  let lineStart;
+  let lineStart, ringStart;
   let frame = 0;
   let arrivalCleanup;
   const lineDuration = 920;
 
   function beginArrival() {
     lineStart = performance.now() + 650;
+    if (mobileOrbit) ringStart = lineStart + lineDuration + 750;
     if (!canvas.clientWidth) home.setAttribute("data-network-ready", "");
     else redraw();
     arrivalCleanup = setTimeout(() => home.removeAttribute("data-intro-arrival"), 2650);
@@ -253,11 +254,12 @@ function mountNetwork() {
       frame = requestAnimationFrame(paint);
       return;
     }
-    if (mobileOrbit && ctx.ellipse) {
+    const ringAlpha = ringStart === undefined ? 1 : Math.min(1, Math.max(0, (now-ringStart)/360));
+    if (mobileOrbit && ringAlpha && ctx.ellipse) {
       const x = canvasWidth * .5, y = canvasHeight * .49;
       const rx = canvasWidth * .39, ry = canvasHeight * .4;
       const top = -Math.PI / 2;
-      ctx.globalAlpha = .56;
+      ctx.globalAlpha = .29 * ringAlpha;
       ctx.strokeStyle = "#d6ac82";
       ctx.lineWidth = 1.15;
       ctx.beginPath();
@@ -307,7 +309,7 @@ function mountNetwork() {
       ctx.restore();
     });
     ctx.globalAlpha = 1;
-    if (!reducedMotion.matches && (progress < 1 || (active >= 0 && now - pulseStart < 670))) {
+    if (!reducedMotion.matches && (progress < 1 || (mobileOrbit && ringAlpha < 1) || (active >= 0 && now - pulseStart < 670))) {
       frame = requestAnimationFrame(paint);
     }
   }
@@ -315,6 +317,38 @@ function mountNetwork() {
   function redraw() {
     cancelAnimationFrame(frame);
     paint(performance.now());
+  }
+
+  // Fit three mirrored pairs and the top icon with equal centre-to-centre gaps.
+  function positionOrbit() {
+    const rx = canvasWidth * .39, ry = canvasHeight * .4;
+    const point = angle => [rx * Math.sin(angle), -ry * Math.cos(angle)];
+    function anglesFor(gap) {
+      const angles = [0];
+      while (angles.length < 4) {
+        let low = angles.at(-1), high = Math.PI;
+        const [x,y] = point(low);
+        for (let n = 0; n < 16; n++) {
+          const mid = (low + high)/2, [u,v] = point(mid);
+          if (Math.hypot(u-x,v-y) < gap) low = mid; else high = mid;
+        }
+        angles.push((low+high)/2);
+      }
+      return angles;
+    }
+    let low = 0, high = Math.hypot(rx, ry);
+    for (let n = 0; n < 16; n++) {
+      const gap = (low+high)/2, angles = anglesFor(gap);
+      if (2 * point(angles[3])[0] > gap) low = gap; else high = gap;
+    }
+    const angles = anglesFor((low+high)/2);
+    const order = ["videos","graphisme","audio","edition","imprimes","objets","social"];
+    for (const link of links) {
+      const i = order.indexOf(link.dataset.worldLink);
+      const [x,y] = point(i <= 3 ? angles[i] : -angles[7-i]);
+      link.style.setProperty("--orbit-x", (50 + 100*x/canvasWidth) + "%");
+      link.style.setProperty("--orbit-y", (49 + 100*y/canvasHeight) + "%");
+    }
   }
 
   function measure() {
@@ -336,6 +370,7 @@ function mountNetwork() {
     canvas.height = Math.round(height * scale);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     mobileOrbit = getComputedStyle(network).getPropertyValue("--mobile-orbit").trim() === "1";
+    if (mobileOrbit) positionOrbit();
     // The lines keep the home coordinates while the portrait moves into the profile.
     const radius = anchor.offsetWidth * (mobileOrbit ? .56 : .553);
     const centerX = anchor.offsetLeft;
@@ -447,7 +482,7 @@ function sceneTitle(category) {
   return `<div class="collection-signature">
     <span class="collection-emblem-slot"><img class="collection-emblem" src="${worldIconPath(category.id)}" alt=""></span>
     <h1 class="scene-title" id="title" tabindex="-1">${category.name}</h1>
-    <p class="scene-copy">${category.detail}</p>
+    <p class="scene-copy">${category.id === "social" ? 'Designs et vidéos en 9:16<span class="social-detail-tail">, pensés pour le téléphone</span>.' : category.detail}</p>
   </div>`;
 }
 
@@ -973,6 +1008,32 @@ function flyCassette(state, playerRect, returning) {
   const angle = state.phoneCassette ? 0 : Number(state.link.dataset.tapeAngle || 0);
   const seated = `translateX(-50%) translateZ(0px) rotateZ(0deg) rotateX(-2deg) rotateY(${angle}deg)`;
   const rolls = !upright && carrier.dataset.posterWide === 'true';
+  if (state.phoneCassette) {
+    const face = shell.querySelector(".tape-face");
+    const fw = face.offsetWidth, fh = face.offsetHeight;
+    const scale = Math.max(playerRect.width / (rolls ? fh : fw), playerRect.height / (rolls ? fw : fh));
+    const width = (rolls ? playerRect.height : playerRect.width) / scale;
+    const height = (rolls ? playerRect.width : playerRect.height) / scale;
+    const cx = face.offsetLeft + fw/2, cy = face.offsetTop + fh/2;
+    const dx = (cx-seat.width/2)*scale, dy = (cy-seat.height/2)*scale;
+    const landing = {width:seat.width*scale, height:seat.height*scale};
+    landing.left = playerRect.left + (playerRect.width-landing.width)/2 - (rolls ? dy : dx);
+    landing.top = playerRect.top + (playerRect.height-landing.height)/2 - (rolls ? -dx : dy);
+    const insets = [cy-height/2, seat.width-cx-width/2, seat.height-cy-height/2, cx-width/2];
+    const clipEnd = "inset(" + insets.map(v => v + "px").join(" ") + " round 3px)";
+    const timing = {duration:760, direction:returning ? "reverse" : "normal", fill:"both"};
+    const path = carrier.animate([
+      {transform:flightTransform(seat, seat), offset:0, easing:"ease-out"},
+      {transform:flightTransform(seat, lift), offset:.19, easing:"cubic-bezier(.32,.05,.22,1)"},
+      {transform:flightTransform(seat, landing, rolls ? -90 : 0)}
+    ], timing);
+    const trim = carrier.animate([{clipPath:"inset(-12% round 3px)"},
+      {clipPath:"inset(-12% round 3px)",offset:.25},{clipPath:clipEnd}], timing);
+    const flatten = face.animate([{transform:"skewY(-2.3deg)"},{transform:"none"}], timing);
+    state.caseMotion = [path, trim, flatten];
+    state.animations.push(...state.caseMotion);
+    return path;
+  }
   let scale = Math.min(
     playerRect.width / (rolls ? seat.height : seat.width),
     playerRect.height / (rolls ? seat.width : seat.height)
@@ -1066,14 +1127,11 @@ async function openInlinePreview(link, project, queue = [], collectionTitle) {
       await finishPreviewMotion(slide, 1000);
       if (previewState !== state || state.closing) return;
       if (state.phoneCassette) {
-        const cover = state.flight.querySelector('.tape-face');
-        const hinge = cover.animate([
-          {transform:'skewY(-2.3deg) rotateY(0deg)', transformOrigin:'right center'},
-          {transform:'skewY(-2.3deg) rotateY(-70deg)', transformOrigin:'right center'}
-        ], {duration:360, easing:'cubic-bezier(.22,.7,.24,1)', fill:'both'});
-        state.hinge = hinge;
-        state.animations.push(hinge);
-        await finishPreviewMotion(hinge, 460);
+        preview.dataset.phase = "landing";
+        const blend = state.flight.animate([{opacity:1},{opacity:0}],
+          {duration:180, easing:"ease-in-out", fill:"both"});
+        state.animations.push(blend);
+        await finishPreviewMotion(blend, 240);
       }
       if (previewState === state && !state.closing) {
         state.flight.remove();
@@ -1128,10 +1186,6 @@ function closeInlinePreview(animated=true){
      let completed;
      if (reversing) {
        completed = (async () => {
-         if (state.hinge) {
-           state.hinge.reverse();
-           await finishPreviewMotion(state.hinge, 460);
-         }
          if (previewState !== state) return;
          state.caseMotion.forEach(motion => motion.reverse());
          await finishPreviewMotion(state.caseMotion[0], 1000);
@@ -1225,12 +1279,27 @@ async function showPreparedRoute({ focus = true } = {}) {
     renderRoute({focus});
     return;
   }
-  previewWait.querySelector("img").src = worldIconPath(category.id);
+  const bookChange = category.id === "edition" &&
+    (location.hash.includes("/") || document.body.dataset.world === "edition");
+  const route = location.hash;
+  previewWait.getAnimations?.().forEach(a => a.cancel());
+  previewWait.toggleAttribute("data-book", bookChange);
+  previewWait.querySelector("img").src = bookChange ? "assets/eg-spine.webp" : worldIconPath(category.id);
   previewWait.querySelector("span").textContent = category.name;
   previewWait.hidden = false;
+  const fade = bookChange && !reducedMotion.matches && previewWait.animate;
+  if (fade) {
+    await finishPreviewMotion(previewWait.animate([{opacity:0},{opacity:1}], {duration:150}), 180);
+    if (location.hash !== route) return;
+  }
   const staged = renderRoute({focus, prepare:true});
-  await waitForPreviews(staged.ready, 1000, 2750);
-  if (staged.reveal()) previewWait.hidden = true;
+  await waitForPreviews(staged.ready, 1000, bookChange ? 2210 : 2750);
+  if (!staged.reveal()) return;
+  if (fade) {
+    await finishPreviewMotion(previewWait.animate([{opacity:1},{opacity:0}], {duration:215}), 250);
+    if (location.hash !== route || content.firstElementChild !== staged.scene) return;
+  }
+  previewWait.hidden = true;
 }
 
 function renderRoute({ focus = true, arriving = false, prepare = false } = {}) {
@@ -1296,7 +1365,7 @@ function renderRoute({ focus = true, arriving = false, prepare = false } = {}) {
     ornament.src = `assets/worlds/studio-51/gallery-ornament-${shape}.webp`;
     images.push(ornament);
   }
-  return {ready:Promise.allSettled([readiness, document.fonts?.ready, ...images.map(imageDecoded)]), reveal};
+  return {scene, ready:Promise.allSettled([readiness, document.fonts?.ready, ...images.map(imageDecoded)]), reveal};
 }
 
 const roomMotion = {

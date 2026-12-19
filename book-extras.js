@@ -115,9 +115,7 @@ function mountFoldedBrochure(project,category) {
   centerOpen.addEventListener("click",event=>toggleFold(event.detail===0));
   reader.querySelectorAll("[data-book-zoom]").forEach(button=>button.addEventListener("click",()=>{zoom=Math.max(1,Math.min(2.5,zoom+Number(button.dataset.bookZoom)*.25));measure();}));
   fit.addEventListener("click",()=>{zoom=1;measure();viewport.scrollTo({top:0,left:0,behavior:"instant"});});
-  const full=reader.querySelector(".pdf-fullscreen");full.hidden=!document.fullscreenEnabled||!reader.requestFullscreen;
-  full.addEventListener("click",async()=>{try{if(document.fullscreenElement===reader)await document.exitFullscreen();else await reader.requestFullscreen();}catch{}});
-  reader.addEventListener("fullscreenchange",measure);
+  const releaseFullscreen = mountBookFullscreen(reader, measure);
   function key(event) {
     if(disposed||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.target?.matches?.("input,textarea,select"))return;
     if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();choose(face===0?1:0);}
@@ -125,7 +123,7 @@ function mountFoldedBrochure(project,category) {
   document.addEventListener("keydown",key);
   const releasePan=installReaderPan(viewport);
   const observer=new ResizeObserver(measure);observer.observe(viewport);measure();warmBook(project);
-  disposeView=()=>{disposed=true;++request;foldMotion?.cancel();releasePan();observer.disconnect();document.removeEventListener("keydown",key);};
+  disposeView=()=>{disposed=true;releaseFullscreen();++request;foldMotion?.cancel();releasePan();observer.disconnect();document.removeEventListener("keydown",key);};
 }
 
 function mountPlayingCards(project,category){
@@ -147,7 +145,7 @@ function mountPlayingCards(project,category){
  steps.forEach(b=>b.addEventListener('click',()=>show(index+Number(b.dataset.cardStep),0)));flip.addEventListener('click',()=>show(index,face?0:1,true));rotor.addEventListener('click',()=>show(index,face?0:1,true));rotor.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show(index,face?0:1,true);}});
  input.addEventListener('change',()=>show(Math.max(0,Math.min(count-1,(Number(input.value)||1)-1)),0));
  const zoomButton=reader.querySelector('[data-card-zoom]');zoomButton.addEventListener('click',()=>{zoom=zoom===1?1.5:1;reader.querySelector('.playing-card-stack').style.scale=String(zoom);zoomButton.textContent=Math.round(zoom*100)+'%';});
- const full=reader.querySelector('.pdf-fullscreen');full.hidden=!document.fullscreenEnabled||!reader.requestFullscreen;full.addEventListener('click',async()=>{try{if(document.fullscreenElement===reader)await document.exitFullscreen();else await reader.requestFullscreen();}catch{}});
+ const releaseFullscreen = mountBookFullscreen(reader, () => {});
  function key(e){if(e.defaultPrevented||e.target?.matches?.('input,textarea,select'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(index+(e.key==='ArrowRight'?1:-1),0);}}
- document.addEventListener('keydown',key);paint();disposeView=()=>{disposed=true;motion?.cancel();document.removeEventListener('keydown',key);};
+ document.addEventListener('keydown',key);paint();disposeView=()=>{disposed=true;releaseFullscreen();motion?.cancel();document.removeEventListener('keydown',key);};
 }

@@ -114,7 +114,9 @@ function roomCategoryControls(kind, groups) {
       <span>Collections</span><strong>Tous</strong>${mediaIcon('right')}
     </button>
     <nav id="room-groups" class="room-groups room-filter-menu" aria-label="Collections" hidden>${buttons}</nav>
-  </div><nav class="phone-collection-rail print-collection-rail" aria-label="Collections">${phoneButtons}</nav>`;
+  </div><div class="print-rail-wrap"><button class="print-rail-step" type="button" data-rail-step="-1" aria-label="Collections précédentes">${mediaIcon('left')}</button>
+    <nav class="phone-collection-rail print-collection-rail" aria-label="Collections">${phoneButtons}</nav>
+    <button class="print-rail-step" type="button" data-rail-step="1" aria-label="Collections suivantes">${mediaIcon('right')}</button></div>`;
 }
 
 function roomArtwork(project, source = project.thumb || projectImage(project), loading = 'eager', priority = 'auto') {
@@ -288,6 +290,27 @@ function mountBrowseBoard(category, items, initialDesignId) {
   const filterToggle = filter?.querySelector('.room-filter-toggle');
   const filterMenu = filter?.querySelector('.room-filter-menu');
 
+  let railObserver;
+  if (kind === 'print') {
+    const rail = root.querySelector('.print-collection-rail');
+    const wrap = rail.parentElement;
+    const buttons = [...wrap.querySelectorAll('[data-rail-step]')];
+    function syncRail() {
+      const total = Array.from(rail.children).reduce((width, item) => width + item.getBoundingClientRect().width, 0);
+      wrap.toggleAttribute('data-overflow', total > wrap.clientWidth + 1);
+      buttons[0].disabled = rail.scrollLeft <= 1;
+      buttons[1].disabled = rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 1;
+    }
+    for (const button of buttons) button.addEventListener('click', () => {
+      rail.scrollBy({left:Number(button.dataset.railStep) * rail.clientWidth * .8,
+        behavior:reducedMotion.matches ? 'auto' : 'smooth'});
+    });
+    rail.addEventListener('scroll', syncRail, {passive:true});
+    railObserver = new ResizeObserver(syncRail);
+    railObserver.observe(wrap);
+    railObserver.observe(rail);
+    document.fonts?.ready.then(() => { if (root.isConnected) syncRail(); });
+  }
   const pageCount = () => Math.max(1, Math.ceil(records.length / pageSize()));
   function setFilter(open) {
     if (!filterMenu) return;
@@ -694,7 +717,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
     if (filterToggle) {
       filterToggle.querySelector('strong').textContent = groups[groupIndex].name;
       setFilter(false);
-      if (!smallScreen.matches) filterToggle.focus({ preventScroll: true });
+      if (filterToggle.getClientRects().length) filterToggle.focus({ preventScroll: true });
     }
     render(direction, isGallery);
   });
@@ -735,7 +758,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
   if (lights) {
     let point;
     root.addEventListener('pointermove', event => {
-      if (event.pointerType !== 'mouse' || reducedMotion.matches) return;
+      if (event.pointerType !== 'mouse' || smallScreen.matches || reducedMotion.matches) return;
       point = { x:event.clientX, y:event.clientY };
       if (lightFrame) return;
       lightFrame = requestAnimationFrame(() => {
@@ -776,6 +799,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
   if (kind === 'film') tabletFilm.addEventListener('change', resize);
   render();
   disposeView = () => {
+    railObserver?.disconnect();
     releaseSearch();
     clearTimeout(railFadeTimer);
     cancelAnimationFrame(galleryStepFrame);

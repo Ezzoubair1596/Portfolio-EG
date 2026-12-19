@@ -98,6 +98,7 @@ function mountSocialCarousel(gallery, collections) {
       <div class="social-format"><span class="${project.clip ? "reel-sigil" : "story-sigil"}" aria-hidden="true">${project.clip ? mediaIcon("play") : ""}</span>${project.clip ? socialText(group) : `<h2>${socialText(album?.title ?? group)}</h2>`}</div>
       <div class="social-media${fitFrame ? " social-media-fitted" : ""}">
         ${roomArtwork(project, poster)}
+        ${project.clip ? `<span class="social-video-mark" aria-hidden="true">${mediaIcon("play")}</span>` : ""}
         ${album ? `<span class="social-album-mark" aria-hidden="true">${collectionStackIcon()}</span>` : ""}
       </div>
     </div>
@@ -555,7 +556,14 @@ function mountSocialCarousel(gallery, collections) {
     updateAuto();
   };
   reducedMotion.addEventListener("change", onMotion);
-  window.addEventListener("resize", resize);
+  const heading = gallery.querySelector(".social-title");
+  function sizeCards() {
+    if (phone.matches) area.style.setProperty("--social-overhead", (heading.offsetTop + heading.offsetHeight + 81) + "px");
+    resize();
+  }
+  const headerSize = new ResizeObserver(sizeCards);
+  headerSize.observe(heading);
+  window.addEventListener("resize", sizeCards);
   document.addEventListener("visibilitychange", autoplay);
   const previewObserver = new MutationObserver(autoplay);
   previewObserver.observe(preview, { attributes: true, attributeFilter: ['open'] });
@@ -584,7 +592,8 @@ function mountSocialCarousel(gallery, collections) {
     if (move) finishMove(move, false, false);
     cards.clear();
     reducedMotion.removeEventListener("change", onMotion);
-    window.removeEventListener("resize", resize);
+    headerSize.disconnect();
+    window.removeEventListener("resize", sizeCards);
     document.removeEventListener("visibilitychange", autoplay);
     preview.removeEventListener("close", autoplay);
   }

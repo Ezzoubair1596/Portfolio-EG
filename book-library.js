@@ -144,6 +144,77 @@ function leaveBookPreview() {
   page.bookExitPromise=movement.finished.catch(()=>{});
   return page.bookExitPromise;
 }
+// A rotated reading surface also works on phones without orientation locking.
+function mountBookFullscreen(reader, measure, enter = "Plein écran", leave = "Quitter le plein écran") {
+  const button = reader.querySelector(".pdf-fullscreen");
+  const phone = matchMedia("(max-width:680px), (pointer:coarse) and (max-height:680px)");
+  const native = Boolean(document.fullscreenEnabled && reader.requestFullscreen);
+  let fallback = false, locked = false, disposed = false, marker;
+  const stage = document.createElement("div");
+  stage.className = "pdf-full-stage";
+  stage.append(...reader.childNodes);
+  reader.append(stage);
+
+  function sync() {
+    const active = fallback || document.fullscreenElement === reader;
+    if (!active) {
+      reader.removeAttribute("data-reading-full");
+      if (locked) { screen.orientation?.unlock?.(); locked = false; }
+    }
+    button.hidden = !native && !phone.matches && !active;
+    button.textContent = active ? leave : enter;
+    button.setAttribute("aria-pressed", String(active));
+    measure();
+  }
+  function exitFallback() {
+    fallback = false;
+    if (marker) { marker.replaceWith(reader); marker = null; }
+    sync();
+  }
+  async function toggle() {
+    if (fallback) { exitFallback(); return; }
+    if (document.fullscreenElement === reader) { await document.exitFullscreen().catch(() => {}); return; }
+    const landscape = phone.matches;
+    reader.toggleAttribute("data-reading-full", landscape);
+    if (native) {
+      try { await reader.requestFullscreen(); } catch {}
+    }
+    if (disposed) return;
+    if (document.fullscreenElement === reader) {
+      if (landscape && screen.orientation?.lock) {
+        try {
+          await screen.orientation.lock("landscape");
+          if (!disposed && document.fullscreenElement === reader) locked = true;
+          else screen.orientation.unlock?.();
+        } catch {}
+      }
+    } else if (landscape) {
+      marker = document.createComment("Reader");
+      reader.before(marker);
+      document.body.append(reader);
+      fallback = true;
+    }
+    if (!disposed) sync();
+  }
+  function escape(event) {
+    if (fallback && event.key === "Escape") { event.preventDefault(); exitFallback(); }
+  }
+  button.addEventListener("click", toggle);
+  document.addEventListener("fullscreenchange", sync);
+  document.addEventListener("keydown", escape);
+  phone.addEventListener("change", sync);
+  sync();
+  return () => {
+    disposed = true;
+    document.removeEventListener("fullscreenchange", sync);
+    document.removeEventListener("keydown", escape);
+    phone.removeEventListener("change", sync);
+    if (fallback) exitFallback();
+    if (locked) screen.orientation?.unlock?.();
+    if (document.fullscreenElement === reader) document.exitFullscreen().catch(() => {});
+  };
+}
+
 function mountPublishedBook(project, category) {
   if(project.id==="cards"){mountPlayingCards(project,category);return;}
   if(project.foldedBrochure){mountFoldedBrochure(project,category);return;}
@@ -176,7 +247,6 @@ function mountPublishedBook(project, category) {
   const indicator = reader.querySelector(".pdf-position");
   const jump = reader.querySelector("input");
   const steps = [...reader.querySelectorAll("[data-pdf-step]")];
-  const full = reader.querySelector(".pdf-fullscreen");
   const fit = reader.querySelector(".pdf-fit");
   const error = reader.querySelector(".pdf-error");
   if (arabic) reader.setAttribute("lang","ar");
@@ -359,7 +429,9 @@ function mountPublishedBook(project, category) {
   });
   viewport.addEventListener("pointerup", event => {
     if (swipe?.id !== event.pointerId) return;
-    const x = event.clientX - swipe.x, y = event.clientY - swipe.y;
+    const rotated = reader.hasAttribute("data-reading-full") && matchMedia("(orientation:portrait)").matches;
+    const dx = event.clientX - swipe.x, dy = event.clientY - swipe.y;
+    const x = rotated ? dy : dx, y = rotated ? -dx : dy;
     swipe = null;
     if (Math.abs(x) >= 45 && Math.abs(x) > Math.abs(y) * 1.45) {
       go(position + ((x < 0) !== arabic ? 1 : -1));
@@ -370,11 +442,7 @@ function mountPublishedBook(project, category) {
     zoom = Math.min(2.5,Math.max(1,zoom + Number(button.dataset.bookZoom)*.25)); measure();
   }));
   fit.addEventListener("click",() => { zoom = 1; measure(); viewport.scrollTo({top:0,left:0,behavior:"instant"}); });
-  full.hidden = !document.fullscreenEnabled || !reader.requestFullscreen;
-  full.addEventListener("click",async () => {
-    try { if (document.fullscreenElement === reader) await document.exitFullscreen(); else await reader.requestFullscreen(); } catch {}
-  });
-  reader.addEventListener("fullscreenchange",() => { full.textContent = document.fullscreenElement === reader ? labels.fit : labels.fullscreen; measure(); });
+  const releaseFullscreen = mountBookFullscreen(reader, measure, labels.fullscreen, labels.fit);
   const observer = new ResizeObserver(measure); observer.observe(viewport);
   const releasePan=installReaderPan(viewport);
   warmBook(project); sync();
@@ -398,5 +466,5 @@ function mountPublishedBook(project, category) {
       presentVideo(0,true);
     }, {once:true});
   }
-  disposeView = () => { disposed=true; releasePan(); closeBookVideo?.(); motions.forEach(movement=>movement.cancel()); observer.disconnect(); document.removeEventListener("keydown",onBookKey); };
+  disposeView = () => { disposed=true; releaseFullscreen(); releasePan(); closeBookVideo?.(); motions.forEach(movement=>movement.cancel()); observer.disconnect(); document.removeEventListener("keydown",onBookKey); };
 }

@@ -7,7 +7,6 @@ const audioDeckWave = Array.from({length:99}, (_, index) => {
   const height = 4 + Math.round(23 * pulse + 5 * Math.abs(Math.sin(index * 1.6)));
   return `M${2 + index * 5} ${18 - height / 2}v${height}`;
 }).join("");
-const audioWaveMark = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4m4-7v10m4-14v18m4-14v10m4-7v4"/></svg>';
 // Lives for this document visit; a full refresh resets the introduction gate.
 const seenAudioOpenings = new Set();
 
@@ -98,6 +97,7 @@ function showAudioOpening(work, completed, canceled) {
 }
 
 function mountAudioLibrary(category, items, saved) {
+  const phoneLayout = matchMedia("(max-width:680px)");
   const works = portfolioAudioWorks;
   const playlists = works.map(work => ({
     ...work,
@@ -118,7 +118,7 @@ function mountAudioLibrary(category, items, saved) {
       <aside class="audio-collections" aria-labelledby="playlist-library-title">
         <h2 id="playlist-library-title">الأعمال الصوتية</h2>
         <div class="audio-picker" role="group" aria-label="اختيار عمل صوتي">
-          ${[...playlists].reverse().map(list => `<button class="audio-album ${list.id}" type="button" data-list-select="${list.id}" aria-pressed="false" aria-controls="playlist-${list.id}">
+          ${playlists.map(list => `<button class="audio-album ${list.id}" type="button" data-list-select="${list.id}" aria-pressed="false" aria-controls="playlist-${list.id}">
             <span class="audio-album-cover">${list.noArtwork?'':`<img src="${list.image}" alt="" loading="lazy" decoding="async">`}<span class="audio-cover-cue" aria-hidden="true">${mediaIcon("play")}</span></span>
             <span class="audio-album-name" dir="rtl"><strong>${list.title}</strong><small>${list.year} · ${count(list)}</small></span>
             <span class="album-signal" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -135,7 +135,11 @@ function mountAudioLibrary(category, items, saved) {
               <h2 id="heading-${list.id}">${list.title}</h2>
               <p class="audio-work-subtitle">${list.subtitle}</p>
               ${list.note ? `<p class="audio-work-note">${list.note}</p>` : ""}
-              <p class="audio-deck-length"><span dir="ltr" data-deck-length></span>${audioWaveMark}</p>
+              <div class="audio-work-actions">
+                <button type="button" class="playlist-launch desktop-list-launch" data-list-start="${list.id}" aria-label="استمع إلى ${list.title}"><span class="play-mark" aria-hidden="true"></span><span data-list-action>استمع الآن</span></button>
+                ${list.spotify ? spotifyBadge(list.spotify) : ""}
+                ${list.intro ? `<button type="button" class="replay-opening" data-opening="${list.id}">${mediaIcon("play")}شارة العمل</button>` : ""}
+              </div>
             </div>
             <div class="audio-deck" dir="ltr">
               <div class="audio-waveform">
@@ -152,10 +156,6 @@ function mountAudioLibrary(category, items, saved) {
               </div>
               <p class="audio-deck-status" role="status" dir="rtl" hidden></p>
             </div>
-            ${list.spotify || list.intro ? `<div class="audio-work-actions">
-                ${list.spotify ? spotifyBadge(list.spotify) : ""}
-                ${list.intro ? `<button type="button" class="replay-opening" data-opening="${list.id}">${mediaIcon("play")}شارة العمل</button>` : ""}
-              </div>` : ""}
             <div class="album-texture" aria-hidden="true"></div>
           </header>
           <ol class="audio-library" aria-label="مقاطع ${list.title}">
@@ -180,7 +180,6 @@ function mountAudioLibrary(category, items, saved) {
     seek:section.querySelector(".audio-deck-seek"),
     elapsed:section.querySelector("[data-deck-elapsed]"),
     total:section.querySelector("[data-deck-total]"),
-    length:section.querySelector("[data-deck-length]"),
     status:section.querySelector(".audio-deck-status"),
     steps:[...section.querySelectorAll("[data-deck-step]")]
   }]));
@@ -273,7 +272,7 @@ function mountAudioLibrary(category, items, saved) {
     const list = displayedList;
     const isCurrent = list && activeList === list;
     player.toggleAttribute("data-inline-current", Boolean(isCurrent));
-    if (!list) return;
+    if (!list || !phoneLayout.matches) return;
     const deck = decks.get(list.id);
     const metadata = isCurrent && Number.isFinite(audio.duration);
     const items = matches.get(list.id) ?? list.items;
@@ -285,7 +284,7 @@ function mountAudioLibrary(category, items, saved) {
     deck.seek.value = progress;
     deck.waveform.style.setProperty("--played", `${seconds ? Math.min(100, progress / seconds * 100) : 0}%`);
     deck.elapsed.textContent = trackTime(progress);
-    deck.length.textContent = deck.total.textContent = trackTime(seconds);
+    deck.total.textContent = trackTime(seconds);
     const message = isCurrent ? status.textContent : "";
     if (deck.status.textContent !== message) deck.status.textContent = message;
     deck.status.hidden = !message;
@@ -325,6 +324,8 @@ function mountAudioLibrary(category, items, saved) {
       const playingList = button.dataset.listStart === activeList.id && playing;
       button.toggleAttribute("data-playing", playingList);
       const list = playlists.find(work => work.id === button.dataset.listStart);
+      const label = button.querySelector("[data-list-action]");
+      if (label) label.textContent = playingList ? "إيقاف مؤقت" : "استمع الآن";
       button.setAttribute("aria-label", `${playingList ? "إيقاف مؤقت" : "استمع إلى"} ${list.title}`);
     });
     steps.forEach(button => { button.disabled = !neighbor(Number(button.dataset.step)); });
@@ -464,6 +465,7 @@ function mountAudioLibrary(category, items, saved) {
   disposeView = () => {
     releaseSearch();
     disposed = true;
+    phoneLayout.removeEventListener("change", adaptPicker);
     ++playRequest;
     closeOpening?.();
     audio.pause();
@@ -471,6 +473,12 @@ function mountAudioLibrary(category, items, saved) {
     audio.load();
     player.remove();
   };
+  function adaptPicker() {
+    content.querySelector(".audio-picker").append(...(phoneLayout.matches ? [...albums].reverse() : albums));
+    syncDeck();
+  }
+  phoneLayout.addEventListener("change", adaptPicker);
+  adaptPicker();
   browse(playlists.find(list => list.id === saved?.audioPlaylist) ?? activeList);
   select(current);
 }
