@@ -178,7 +178,7 @@ function roomCard(kind, project, slot, isActive, priorityCover) {
   if (kind === 'museum') {
     const aspect = designAspect(project);
     wideDesign = aspect >= wideDesignAspect;
-    presentation = roomArtwork(project);
+    presentation = roomArtwork(project, project.thumb || projectImage(project), 'eager', isActive ? 'high' : 'auto');
     if (project.folder) {
       const count = project.gallery.length;
       presentation += `<span class="museum-folder-tag" aria-hidden="true">${collectionStackIcon()}<span>${count}</span></span>`;
@@ -200,7 +200,7 @@ function roomCard(kind, project, slot, isActive, priorityCover) {
     const cover = galleryImageDimensions[project.image];
     const coverAspect = cover ? cover[0] / cover[1] : aspect;
     appearance = `--tab-level:${slot};--print-aspect:${aspect};--proof-cover-aspect:${coverAspect}`;
-    presentation = `<div class="file-cover">${roomArtwork(project, project.image, priorityCover ? 'eager' : 'lazy')}</div>
+    presentation = `<div class="file-cover">${roomArtwork(project, project.thumb || project.image, priorityCover ? 'eager' : 'lazy')}</div>
       <span class="file-tab">${browseSafe(project.group || 'Création')}</span>
       <span class="file-name" dir="auto">${title}</span>`;
   }
@@ -238,6 +238,11 @@ function mountBrowseBoard(category, items, initialDesignId) {
   const introducedCovers = new Set();
   const coverSheens = new WeakMap();
   const galleryMotions = new WeakMap();
+  const warmedGalleryCovers = new Map();
+  let galleryReadyTimer;
+  let galleryWarmTimer;
+  let galleryTintTimer;
+  let galleryColor;
   const decodedCovers = new WeakSet();
   let railSignature;
   let hoveredFilm;
@@ -253,7 +258,8 @@ function mountBrowseBoard(category, items, initialDesignId) {
       <div class="cinema-strip cinema-strip-upper">${stripFrames(1)}</div>
       <div class="cinema-strip cinema-strip-lower">${stripFrames(8)}</div>
     </div>` : ''}
-    ${isGallery ? `<div class="museum-grid" aria-hidden="true"></div>
+    ${isGallery ? `<div class="museum-backdrop" aria-hidden="true"></div>
+    <div class="museum-grid" aria-hidden="true"></div>
     <div class="museum-masthead">${heading}${searchField}</div>
     <aside class="museum-sidebar" aria-labelledby="museum-collection-title">
       <h2 id="museum-collection-title">Collections</h2>
@@ -280,6 +286,8 @@ function mountBrowseBoard(category, items, initialDesignId) {
   const root = content.querySelector('.work-room');
   const track = root.querySelector('.room-track');
   const stage = root.querySelector('.room-stage');
+  const tint = root.querySelector('.museum-backdrop');
+  const podium = root.querySelector('.museum-podium');
   const pressWindow = root.querySelector('.press-window');
   const caption = root.querySelector('.room-caption');
   const filmCaption = root.querySelector('.film-hover-caption');
@@ -328,6 +336,62 @@ function mountBrowseBoard(category, items, initialDesignId) {
     ], { duration:820, delay, easing:'ease-in-out' });
     coverSheens.set(card, motion);
   }
+
+  function updateGalleryTint(color) {
+    if (color === galleryColor) return;
+    galleryColor = color;
+    tint.style.setProperty('--gallery-ink', color);
+    podium.style.setProperty('--gallery-ink', color);
+  }
+
+  function prepareGalleryArtwork(active, activeCard, moving) {
+    clearTimeout(galleryReadyTimer);
+    clearTimeout(galleryWarmTimer);
+    if (!activeCard) return;
+    if (!navigator.connection?.saveData && records.length) {
+      galleryWarmTimer = setTimeout(() => {
+        const radius = smallScreen.matches ? 2 : 3;
+        for (const offset of [radius, -radius]) {
+          const project = records[(cursor + offset + records.length * 2) % records.length];
+          if (!project?.thumb || warmedGalleryCovers.has(project.thumb)) continue;
+          const image = new Image();
+          image.fetchPriority = 'low';
+          image.decoding = 'async';
+          image.src = project.thumb;
+          warmedGalleryCovers.set(project.thumb, image);
+          if (warmedGalleryCovers.size > 8) warmedGalleryCovers.delete(warmedGalleryCovers.keys().next().value);
+        }
+      }, moving ? 280 : 0);
+    }
+    if (!active.thumb || active.image === active.thumb || activeCard.hasAttribute('data-original-requested')) return;
+    galleryReadyTimer = setTimeout(async () => {
+      activeCard.setAttribute('data-original-requested', '');
+      const original = new Image();
+      original.alt = '';
+      original.draggable = false;
+      original.fetchPriority = 'low';
+      original.decoding = 'async';
+      original.src = active.image;
+      try {
+        if (original.decode) await original.decode();
+        else await new Promise((resolve, reject) => {
+          original.addEventListener('load', resolve, { once:true });
+          original.addEventListener('error', reject, { once:true });
+        });
+        const motion = galleryMotions.get(activeCard);
+        if (motion?.pending || motion?.playState === 'running') await motion.finished.catch(() => {});
+        const latestMotion = galleryMotions.get(activeCard);
+        if (activeCard.isConnected && activeCard.dataset.active === 'true' &&
+            !latestMotion?.pending && latestMotion?.playState !== 'running') {
+          activeCard.querySelector('img').replaceWith(original);
+          activeCard.setAttribute('data-art-ready', '');
+          return;
+        }
+      } catch {}
+      activeCard.removeAttribute('data-original-requested');
+    }, moving ? 680 : 180);
+  }
+
   function render(direction = 0, switchingCollection = false) {
     pageMotion?.cancel();
     outgoingPage?.remove();
@@ -345,23 +409,26 @@ function mountBrowseBoard(category, items, initialDesignId) {
         {duration:560,easing:'cubic-bezier(.22,.7,.22,1)',fill:'forwards'});
     }
     const old = new Map();
-    const slideGallery = isGallery && smallScreen.matches && direction && !switchingCollection && !reducedMotion.matches;
+    const animateGallery = isGallery && direction && !reducedMotion.matches;
+    const slideGallery = animateGallery && smallScreen.matches && !switchingCollection;
+    const trackBounds = slideGallery ? track.getBoundingClientRect() : null;
     if (isGallery) {
       track.querySelectorAll('.museum-piece-exit').forEach(node => node.remove());
       for (const node of track.querySelectorAll('[data-work-key]')) {
-        const style = getComputedStyle(node);
+        const style = animateGallery ? getComputedStyle(node) : null;
         old.set(node.dataset.workKey, {
-          node, transform: style.transform, opacity: style.opacity, slot: Number(node.dataset.slot),
+          node, transform: style?.transform, opacity: style?.opacity, slot: Number(node.dataset.slot),
           rectangle: slideGallery ? node.getBoundingClientRect() : null
         });
-        galleryMotions.get(node)?.cancel();
       }
+      for (const {node} of old.values()) galleryMotions.get(node)?.cancel();
     }
-    records = groups[groupIndex].items.filter(project => {
+    const group = groups[groupIndex].items;
+    records = query ? group.filter(project => {
       const matches = value => String(value || '').toLocaleLowerCase().includes(query);
       return [project.title, project.filename, project.source, project.group].some(matches)
         || (isGallery && project.folder && project.gallery.some(view => [view.filename, view.source].some(matches)));
-    });
+    }) : group;
     cursor = Math.max(0, Math.min(cursor, isGallery ? records.length - 1 : pageCount() - 1));
     root.dataset.roomTotal = records.length;
     root.dataset.roomCursor = cursor;
@@ -379,7 +446,10 @@ function mountBrowseBoard(category, items, initialDesignId) {
     const active = isGallery ? records[cursor] : visible[0]?.project;
     track.dataset.visibleCount = visible.length;
     if (isGallery) {
-      root.style.setProperty('--gallery-ink', galleryImageColors[active?.image] || '#8e78ad');
+      clearTimeout(galleryTintTimer);
+      const color = galleryImageColors[active?.image] || '#8e78ad';
+      if (galleryColor && animateGallery) galleryTintTimer = setTimeout(() => updateGalleryTint(color), 620);
+      else updateGalleryTint(color);
       stage.toggleAttribute('data-wide-focus', Boolean(active && designAspect(active) >= wideDesignAspect));
     }
     if (kind === 'print') {
@@ -455,18 +525,17 @@ function mountBrowseBoard(category, items, initialDesignId) {
           node.remove();
           continue;
         }
-        const bounds = track.getBoundingClientRect();
         delete node.dataset.workKey;
         node.inert = true;
         node.classList.add('museum-piece-exit');
         Object.assign(node.style, {
-          left: `${rectangle.left - bounds.left}px`, top: `${rectangle.top - bounds.top}px`,
+          left: `${rectangle.left - trackBounds.left}px`, top: `${rectangle.top - trackBounds.top}px`,
           bottom: 'auto', width: `${rectangle.width}px`, height: `${rectangle.height}px`,
           transform: 'none', zIndex: '1'
         });
         const exit = node.animate([
           { translate: '0px', opacity },
-          { translate: `${-direction * stage.clientWidth * .4}px`, opacity: 0 }
+          { translate: `${-direction * trackBounds.width * .4}px`, opacity: 0 }
         ], { duration: 610, easing: 'cubic-bezier(.22,.7,.2,1)', fill: 'forwards' });
         exit.finished.then(() => node.remove(), () => node.remove());
       }
@@ -480,7 +549,12 @@ function mountBrowseBoard(category, items, initialDesignId) {
       const next = cursor + Number(step.dataset.collectionStep);
       step.disabled = isGallery ? records.length < 2 : next < 0 || next >= pageCount();
     }
-    for (const card of bindCards ? track.querySelectorAll('[data-work-key]') : []) {
+    const mountedCards = bindCards ? [...track.querySelectorAll('[data-work-key]')] : [];
+    const galleryPoses = animateGallery ? new Map(mountedCards.map(card => {
+      const style = getComputedStyle(card);
+      return [card, { transform:style.transform, opacity:style.opacity, rectangle:slideGallery ? card.getBoundingClientRect() : null }];
+    })) : null;
+    for (const card of mountedCards) {
       const project = registry.get(card.dataset.workKey);
       if (!isGallery || newGalleryCards.has(card)) card.addEventListener('click', event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -523,36 +597,20 @@ function mountBrowseBoard(category, items, initialDesignId) {
         if (photo.complete && photo.naturalWidth) show();
         else photo.addEventListener('load', show, { once:true });
       }
-      if (isGallery && card.dataset.active === 'true' && project.thumb && project.image !== project.thumb
-        && !card.hasAttribute('data-original-requested')) {
-        card.setAttribute('data-original-requested', '');
-        const picture = card.querySelector('img');
-        const original = new Image();
-        original.alt = '';
-        original.draggable = false;
-        original.decoding = 'async';
-        original.src = project.image;
-        original.decode?.().then(() => {
-          if (card.isConnected) {
-            picture.replaceWith(original);
-            card.setAttribute('data-art-ready', '');
-          }
-        }).catch(() => card.removeAttribute('data-original-requested'));
-      }
-      if (isGallery && direction && !reducedMotion.matches) {
+      if (galleryPoses) {
+        const after = galleryPoses.get(card);
         if (switchingCollection) {
           galleryMotions.set(card, card.animate([
             {translate:`${direction * 2.6}rem .3rem`, opacity:0},
-            {translate:'none',opacity:getComputedStyle(card).opacity}
+            {translate:'none',opacity:after.opacity}
           ], {duration:590,easing:'cubic-bezier(.2,.68,.24,1)',fill:'backwards'}));
           continue;
         }
         const previous = old.get(card.dataset.workKey);
-        const after = getComputedStyle(card);
         if (slideGallery) {
-          const target = card.getBoundingClientRect();
+          const target = after.rectangle;
           const source = previous?.rectangle;
-          const dx = source ? source.left + source.width / 2 - target.left - target.width / 2 : direction * stage.clientWidth * .4;
+          const dx = source ? source.left + source.width / 2 - target.left - target.width / 2 : direction * trackBounds.width * .4;
           const dy = source ? source.top + source.height / 2 - target.top - target.height / 2 : 0;
           const scale = source && target.width && target.height
             ? `${source.width / target.width} ${source.height / target.height}` : '1';
@@ -568,6 +626,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
           : [{ opacity: 0 }, { opacity: after.opacity }], { duration: 560, easing: 'cubic-bezier(.22,.7,.2,1)' }));
       }
     }
+    if (isGallery) prepareGalleryArtwork(active, mountedCards.find(card => card.dataset.active === 'true'), animateGallery);
     if (outgoingPage) {
       pageMotion = stage.animate([{transform:`translateY(${direction * pressWindow.clientHeight}px)`},{transform:'none'}],
         {duration:560,easing:'cubic-bezier(.22,.7,.22,1)'});
@@ -596,11 +655,12 @@ function mountBrowseBoard(category, items, initialDesignId) {
         const delay = (delta > 0 ? slot % pageSize() : pageSize() - 1 - slot % pageSize()) * 7;
         // Lag into the slide, rebound softly as the rail brakes, and settle in the same slot pose.
         card.setAttribute('data-rolling', '');
-        const turn = card.animate([
-          { '--tape-angle':`${seatedAngle}deg`, offset:0, easing:'ease-out' },
-          { '--tape-angle':`${seatedAngle + delta * 13}deg`, offset:.34, easing:'ease-in-out' },
-          { '--tape-angle':`${seatedAngle - delta * 5}deg`, offset:.73, easing:'ease-out' },
-          { '--tape-angle':`${seatedAngle}deg`, offset:1 }
+        const pose = angle => `translateX(-50%) rotateX(-2deg) rotateY(${angle}deg)`;
+        const turn = card.querySelector('.tape-shell').animate([
+          { transform:pose(seatedAngle), offset:0, easing:'ease-out' },
+          { transform:pose(seatedAngle + delta * 13), offset:.34, easing:'ease-in-out' },
+          { transform:pose(seatedAngle - delta * 5), offset:.73, easing:'ease-out' },
+          { transform:pose(seatedAngle), offset:1 }
         ], { duration:filmSlideTime - delay, delay });
         turns.set(card, turn);
         turn.finished.catch(() => {}).then(() => {
@@ -666,14 +726,23 @@ function mountBrowseBoard(category, items, initialDesignId) {
   const keyboardScope = kind === 'print' ? stage : document;
   keyboardScope.addEventListener('keydown', onRoomKey);
   const lights = root.querySelector('.cinema-pointer-light');
+  let lightFrame = 0;
   if (lights) {
+    let point;
     root.addEventListener('pointermove', event => {
       if (event.pointerType !== 'mouse' || reducedMotion.matches) return;
-      const rect = root.getBoundingClientRect();
-      lights.style.setProperty('--glow-x', `${((event.clientX - rect.left) / rect.width - .5) * 24}%`);
-      lights.style.setProperty('--glow-y', `${((event.clientY - rect.top) / rect.height - .5) * 18}%`);
+      point = { x:event.clientX, y:event.clientY };
+      if (lightFrame) return;
+      lightFrame = requestAnimationFrame(() => {
+        lightFrame = 0;
+        const rect = root.getBoundingClientRect();
+        lights.style.setProperty('--glow-x', `${((point.x - rect.left) / rect.width - .5) * 24}%`);
+        lights.style.setProperty('--glow-y', `${((point.y - rect.top) / rect.height - .5) * 18}%`);
+      });
     });
     root.addEventListener('pointerleave', () => {
+      cancelAnimationFrame(lightFrame);
+      lightFrame = 0;
       lights.style.removeProperty('--glow-x');
       lights.style.removeProperty('--glow-y');
     });
@@ -704,6 +773,11 @@ function mountBrowseBoard(category, items, initialDesignId) {
   disposeView = () => {
     releaseSearch();
     clearTimeout(railFadeTimer);
+    clearTimeout(galleryReadyTimer);
+    clearTimeout(galleryWarmTimer);
+    clearTimeout(galleryTintTimer);
+    cancelAnimationFrame(lightFrame);
+    warmedGalleryCovers.clear();
     pageMotion?.cancel();
     root.getAnimations?.({ subtree: true }).forEach(animation => animation.cancel());
     document.removeEventListener('pointerdown', closeOnOutside);

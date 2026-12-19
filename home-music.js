@@ -148,7 +148,7 @@ const portfolioMusic = (() => {
     hover,
     prepare() {
       if (enabled && music.preload === "none") {
-        music.preload = "auto";
+        music.preload = "metadata";
         music.load();
       }
     },

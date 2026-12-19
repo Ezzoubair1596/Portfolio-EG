@@ -187,7 +187,7 @@ function mountSocialCarousel(gallery, collections) {
   }
 
   function syncVideos() {
-    const playingAllowed = !disposed && !preview.open && !document.hidden && !pageMotion && !jumping &&
+    const playingAllowed = !preparing && !disposed && !preview.open && !document.hidden && !pageMotion && !jumping &&
       !reducedMotion.matches && !navigator.connection?.saveData;
     const visible = disposed ? [] : [...track.children].slice(0, count)
       .map(card => card.querySelector("video"))
@@ -213,9 +213,9 @@ function mountSocialCarousel(gallery, collections) {
       if (!activeReels.has(video)) {
         activeReels.add(video);
         attempts.delete(video);
-        video.preload = "auto";
         video.src = video.dataset.src;
       }
+      video.preload = requestedReels.has(video) ? "auto" : "metadata";
       if (requestedReels.has(video) && video.paused && !video.error && !startingReels.has(video)) {
         startingReels.add(video);
         video.play().catch(() => {}).finally(() => startingReels.delete(video));
@@ -621,12 +621,9 @@ function mountSocialCarousel(gallery, collections) {
   renderCards();
   updateAuto();
   const shotsReady = Promise.all(Array.from({length:count}, (_, i) => getCard(first + i).ready));
-  const reelsReady = Promise.all([...requestedReels].map(video => video.readyState >= 2
-    ? Promise.resolve()
-    : new Promise(resolve => video.addEventListener("loadeddata", resolve, {once:true}))));
   const ready = Promise.race([
-    Promise.all([shotsReady, reelsReady]),
-    new Promise(resolve => { mountedReady = resolve; readyTimer = setTimeout(resolve, 2800); })
+    shotsReady,
+    new Promise(resolve => { mountedReady = resolve; readyTimer = setTimeout(resolve, 750); })
   ]).finally(() => {
     clearTimeout(readyTimer);
     preparing = false;

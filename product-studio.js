@@ -222,13 +222,14 @@ function mountProductStudio(category,items,saved,loadViewerModule=loadProductVie
    frame.title = current.title;
    frame.setAttribute('sandbox', 'allow-scripts');
    frame.allowFullscreen = true;
+   frame.loading = 'lazy';
    frame.src = current.embed;
    embedHost.replaceChildren(frame);
    return;
   }
   if(isPhoto){setPhoto();return;}
   if(isLabel){gesture.textContent='Survolez les étiquettes pour les faire bouger.';showLabels();return;}
-  bookButton.textContent='Ouvrir le carnet';room.querySelector('[data-object-action="rotate"]').setAttribute('aria-pressed','false');gesture.textContent='Glisser pour tourner · molette pour zoomer';modelHost.setAttribute('data-loading','');status.textContent='Préparation du volume…';status.hidden=false;const kind=current.kind,data=selectedVariant(),engine=await getViewer();if(disposed||request!==revision||!engine)return;await engine.show(kind,data);if(!disposed&&request===revision)engine.resize();
+  bookButton.textContent='Ouvrir le carnet';room.querySelector('[data-object-action="rotate"]').setAttribute('aria-pressed','false');gesture.textContent='Glisser pour tourner · molette pour zoomer';modelHost.setAttribute('data-loading','');status.textContent='Préparation du volume…';status.hidden=false;const kind=current.kind,data=selectedVariant(),engine=await getViewer();if(disposed||request!==revision||!engine)return;await engine.show(kind,data);
  }
  function renderOptions(){options.innerHTML=current.options.length>1?current.options.map((format,index)=>'<button type="button" data-material-option="'+index+'" aria-pressed="'+(index===option)+'">'+format.title+'</button>').join(''):'';options.hidden=current.options.length===1;options.querySelectorAll('[data-material-option]').forEach(button=>button.addEventListener('click',()=>{option=Number(button.dataset.materialOption);variant=0;remembered.set(current.id,{option,variant});renderOptions();renderVariants();renderStage();}));}
  function renderVariants(){

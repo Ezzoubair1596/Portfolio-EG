@@ -158,8 +158,8 @@ main:focus { outline: none; }
 /* The studio backdrop sits behind the section previews. */
 .home-scene { z-index:-1; overflow:hidden; background: #171318; }
 .home-scene::before, .home-scene::after {
-  content:""; inset:0; background-repeat:no-repeat;
-  background-size:145% 150%;
+  content:""; inset:0 auto auto 0; width:145%; height:150%;
+  background-repeat:no-repeat;
 }
 .home-scene::before {
   background-image:radial-gradient(ellipse 34% 46% at 24% 42%,#9c543c91,transparent 88%),
@@ -173,12 +173,12 @@ main:focus { outline: none; }
   animation:studio-sweep 9s -3s ease-in-out infinite alternate;
 }
 @keyframes studio-drift {
-  from { background-position:22% 33%; }
-  to { background-position:69% 61%; }
+  from { transform:translate3d(-6.83%,-11%,0); }
+  to { transform:translate3d(-21.41%,-20.33%,0); }
 }
 @keyframes studio-sweep {
-  from { background-position:75% 24%; opacity:.56; }
-  to { background-position:23% 73%; opacity:.92; }
+  from { transform:translate3d(-23.28%,-8%,0); opacity:.56; }
+  to { transform:translate3d(-7.14%,-24.33%,0); opacity:.92; }
 }
 .home-preview {
   z-index:1; opacity:0;

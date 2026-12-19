@@ -108,9 +108,9 @@ function mountHome() {
 function aboutProfileMarkup() {
   const experience = [
     ["2023–2026", "Excel Academy", "Groupe des instituts Excel"],
-    ["Février 2023", "Imprimerie JINO PUB"],
-    ["Sept.–oct. 2022", "Imprimerie Elwatanya"],
-    ["Mars 2022", "Imprimerie Elwatanya"]
+    ["2023", "Imprimerie JINO PUB"],
+    ["2022", "Imprimerie Elwatanya"],
+    ["Depuis 2017", "Freelance"]
   ];
   const software = [
     ["Ps", "Photoshop", "#79d9ff"], ["Ai", "Illustrator", "#ffbd73"],
@@ -186,10 +186,14 @@ function mountNetwork() {
     const photo = scene.querySelector("img");
     photo.fetchPriority = priority;
     if (photo.getAttribute("src")) return;
+    const world = scene.dataset.studioArt;
+    const studio = world === "videos" ? "studio-51" : "studio-50";
     photo.addEventListener("load", () => scene.setAttribute("data-ready", ""), { once: true });
-    const studio = scene.dataset.studioArt === "videos" ? "studio-51" : "studio-50";
-    photo.src = `assets/worlds/${studio}/${scene.dataset.studioArt}.webp${scene.dataset.studioArt === "social" ? "?v=69" : ""}`;
-    if (scene.dataset.studioArt === "videos") paintHomeFilmstrip(scene);
+    photo.addEventListener("error", () => { photo.src = `assets/worlds/${studio}/${world}.webp`; }, { once: true });
+    photo.src = `assets/worlds/home-previews/${world}.webp`;
+  }
+  if (matchMedia("(any-hover: hover)").matches && !navigator.connection?.saveData) {
+    studioScenes.forEach(scene => loadStudioScene(scene));
   }
   const network = home.querySelector(".network");
   const canvas = network.querySelector("canvas");
@@ -199,6 +203,8 @@ function mountNetwork() {
   const colors = links.map(link => getComputedStyle(link).getPropertyValue("--node-accent").trim());
   const ctx = canvas.getContext("2d");
   let curves = [];
+  let canvasWidth = 0;
+  let canvasHeight = 0;
   let mobileOrbit = false;
   let hovered = null;
   let keyboardFocus = null;
@@ -227,7 +233,7 @@ function mountNetwork() {
   function paint(now) {
     frame = 0;
     if (!ctx || !curves.length) return;
-    ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+    ctx.clearRect(0, 0, canvasWidth, canvasHeight);
     const drawing = lineStart !== undefined && !reducedMotion.matches;
     const progress = drawing ? Math.max(0, Math.min(1, (now - lineStart) / lineDuration)) : 1;
     const reach = progress * progress * (3 - 2 * progress);
@@ -287,6 +293,8 @@ function mountNetwork() {
     home.style.setProperty("--network-top", `${network.offsetTop}px`);
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
+    canvasWidth = width;
+    canvasHeight = height;
     if (!ctx || !width || !height) {
       curves = [];
       if (lineStart !== undefined) {
@@ -625,7 +633,7 @@ function seriesLayout(project) {
   </div>`;
 }
 
-function mountSeries(project, root = content) {
+function mountSeries(project, root = content, { preload = "metadata" } = {}) {
   let season = 0;
   const list = root.querySelector("#episodes");
   const art = root.querySelector("#episode-art");
@@ -644,7 +652,7 @@ function mountSeries(project, root = content) {
     } else {
       art.querySelector("video")?.pause();
       art.innerHTML = episode.clip
-        ? filmPlayerMarkup(episode.clip, projectImage(project), episode.title)
+        ? filmPlayerMarkup(episode.clip, projectImage(project), episode.title, false, false, preload)
         : artwork(project, "", season > 0 ? "season-two" : project.variant);
       if (episode.clip) mountFilmPlayer(art, { coverFade:project.category === "videos" });
       if (play) art.querySelector("video")?.play().catch(() => {});
@@ -722,6 +730,12 @@ function rectangleFrame(rect) {
   return { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` };
 }
 
+function flightTransform(from, to, roll = 0) {
+  const x = to.left - from.left + (to.width - from.width) / 2;
+  const y = to.top - from.top + (to.height - from.height) / 2;
+  return `translate3d(${x}px,${y}px,0) rotate(${roll}deg) scale(${to.width / Math.max(1, from.width)},${to.height / Math.max(1, from.height)})`;
+}
+
 function makePreviewFlight(visual, rect) {
   // The thumbnail already displayed in the collection provides the first
   // frame, even when the selected video is still loading.
@@ -732,9 +746,10 @@ function makePreviewFlight(visual, rect) {
   if (visual.tagName === "VIDEO" && visual.readyState >= 2 && visual.videoWidth) {
     try {
       picture = document.createElement("canvas");
-      picture.width = visual.videoWidth;
-      picture.height = visual.videoHeight;
-      picture.getContext("2d").drawImage(visual, 0, 0);
+      const scale = Math.min(1, 1200 / Math.max(visual.videoWidth, visual.videoHeight));
+      picture.width = Math.round(visual.videoWidth * scale);
+      picture.height = Math.round(visual.videoHeight * scale);
+      picture.getContext("2d").drawImage(visual, 0, 0, picture.width, picture.height);
     } catch {
       picture = undefined;
     }
@@ -776,6 +791,7 @@ function renderPreviewProject(project) {
   state.drag = null;
   state.suppressClick = false;
   const type = project.seasons ? "series" : project.category === "social" ? "vertical" : project.clip ? "video" : "image";
+  const preload = state.cassette && preview.dataset.phase === "opening" ? "none" : "metadata";
   preview.dataset.mediaType = type;
   preview.dataset.projectId = project.id;
   const sourceImage = state.source.querySelector("img");
@@ -807,11 +823,11 @@ function renderPreviewProject(project) {
     previewBody.querySelector("#episode-art").classList.add("preview-media");
     previewBody.querySelector(".episode-description").classList.add("preview-chrome");
     previewBody.querySelector(".project-side").classList.add("preview-chrome");
-    mountSeries(project, previewBody);
+    mountSeries(project, previewBody, { preload });
   } else {
     previewBody.innerHTML = `<figure class="preview-media art-${project.variant ?? ""}${project.clip ? "" : " preview-image"}"${project.clip ? "" : ' tabindex="0" aria-label="Visuel. Entrée pour agrandir, flèches pour déplacer."'}>
       ${project.clip
-        ? filmPlayerMarkup(project.clip, projectImage(project), project.title, type === "vertical" || project.portraitFilm, project.portraitFilm)
+        ? filmPlayerMarkup(project.clip, projectImage(project), project.title, type === "vertical" || project.portraitFilm, project.portraitFilm, preload)
         : `<img src="${projectImage(project)}" alt="${project.title}" draggable="false">`}
     </figure>`;
     if (project.clip) { mountFilmPlayer(previewBody, { coverFade:project.category === 'videos', fallbackSource:project.fallbackClip }); if(project.category==='social')previewBody.querySelector('video').loop=true; }
@@ -910,8 +926,9 @@ function flyCassette(state, playerRect, returning) {
   carrier.dataset.series = String(Boolean(state.project.seasons));
   carrier.dataset.posterWide = state.link.dataset.posterWide || 'false';
   carrier.setAttribute('aria-hidden','true');
-  carrier.innerHTML = cassetteShell(state.project);
+  carrier.append(state.source.querySelector('.tape-shell').cloneNode(true));
   for (const image of carrier.querySelectorAll('img')) image.loading = 'eager';
+  Object.assign(carrier.style, rectangleFrame(seat), {transformOrigin:'center'});
   preview.append(carrier);
   state.flight = carrier;
   const shell = carrier.querySelector('.tape-shell');
@@ -930,14 +947,14 @@ function flyCassette(state, playerRect, returning) {
   const options = { duration:740, direction:returning ? 'reverse' : 'normal', fill:'both' };
   const ease = 'cubic-bezier(.32,.04,.22,1)';
   const path = carrier.animate([
-    { ...rectangleFrame(seat), offset:0, easing:'ease-out' },
-    { ...rectangleFrame(lift), offset:.27, easing:ease },
-    { ...rectangleFrame(landing), offset:1 }
+    { transform:flightTransform(seat, seat), offset:0, easing:'ease-out' },
+    { transform:flightTransform(seat, lift), offset:.27, easing:ease },
+    { transform:flightTransform(seat, landing, rolls ? -90 : 0), offset:1 }
   ], options);
   const turn = shell.animate([
-    { width:state.phoneCassette ? '100%' : '104%', transform:state.phoneCassette ? 'translateX(-50%)' : returning ? seated : state.seatedPose, offset:0, easing:'ease-out' },
-    { width:'104%', transform:`translateX(-50%) translateZ(${upright ? 70 : 42}px) rotateZ(${state.phoneCassette ? -5 : 0}deg) rotateX(-5deg) rotateY(${angle * .8}deg)`, offset:.27, easing:ease },
-    { width:'100%', transform:`translateX(-50%) translateZ(-12cqw) rotateZ(${rolls ? -90 : 0}deg) rotateX(0deg) rotateY(0deg)`, offset:1 }
+    { transform:state.phoneCassette ? 'translateX(-50%)' : returning ? seated : state.seatedPose, offset:0, easing:'ease-out' },
+    { transform:`translateX(-50%) translateZ(${upright ? 70 : 42}px) rotateZ(${state.phoneCassette ? -5 : 0}deg) rotateX(-5deg) rotateY(${angle * .8}deg)`, offset:.27, easing:ease },
+    { transform:'translateX(-50%) translateZ(-12cqw) rotateZ(0deg) rotateX(0deg) rotateY(0deg) scaleX(.962)', offset:1 }
   ], options);
   state.caseMotion = [path, turn];
   state.animations.push(...state.caseMotion);
@@ -989,6 +1006,8 @@ async function openInlinePreview(link, project, queue = [], collectionTitle) {
       if (previewState !== state || state.closing) return;
       const player = previewBody.querySelector('.film-player');
       if (player) player.inert = true;
+      const video = player?.querySelector('video');
+      if (video) video.preload = 'metadata';
       revealPreview(state);
       if (state.phoneCassette) {
         const cover = state.flight.querySelector('.tape-face');
@@ -1005,13 +1024,12 @@ async function openInlinePreview(link, project, queue = [], collectionTitle) {
         state.flight.remove();
         state.flight = null;
         if (player) player.inert = false;
-        const video = previewBody.querySelector('video');
         if (video?.paused && !video.ended) playPreviewFilm();
       }
       return;
     }
     const flight=makePreviewFlight(media,origin);state.flight=flight;source.classList.add('preview-origin');
-    const entrance=flight.animate([{...rectangleFrame(origin),borderRadius:'.15rem'},{...rectangleFrame(destination),borderRadius:'.45rem'}],{duration:500,easing:'cubic-bezier(.19,.76,.19,1)',fill:'both'});state.animations.push(entrance);
+    const entrance=flight.animate([{transform:'none',borderRadius:'.15rem'},{transform:flightTransform(origin,destination),borderRadius:'.45rem'}],{duration:500,easing:'cubic-bezier(.19,.76,.19,1)',fill:'both'});state.animations.push(entrance);
     await finishPreviewMotion(entrance);if(previewState!==state||state.closing)return;
     revealPreview(state);const fade=flight.animate([{opacity:1},{opacity:0}],{duration:150,fill:'both'});state.animations.push(fade);await finishPreviewMotion(fade,350);
     if(previewState===state&&!state.closing){flight.remove();state.flight=null;}

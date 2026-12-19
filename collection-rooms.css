@@ -93,20 +93,20 @@ body[data-world="graphisme"]:has(.museum-room) { background:#8b637d; }
   position:relative; overflow:clip;
   color:#23182c;
   background:#ac839a;
-  transition:--gallery-ink .65s ease;
 }
-.museum-room::before,.museum-room::after {
+.museum-backdrop,.museum-room::after {
   content:""; position:absolute; pointer-events:none;
 }
-.museum-room::before {
+.museum-backdrop {
   inset:-16%; z-index:-3;
+  animation:museum-lavender-drift 16s ease-in-out infinite alternate;
+  transition:--gallery-ink .65s ease;
   background:
     linear-gradient(100deg,#f4f2f7f5 3%,#efebf2e8 28%,#e9e2ecbd 46%,#dfd4e269 56%,transparent 70%),
     radial-gradient(ellipse at 26% 39%,#854d74aa,transparent 57%),
     radial-gradient(ellipse at 58% 11%,#f0ccdf8c,transparent 49%),
     radial-gradient(ellipse at 64% 75%,color-mix(in srgb,var(--gallery-ink) 20%,#af829d),transparent 67%),
     linear-gradient(128deg,#b08aa3,#9a728d 60%,#8b617c);
-  animation:museum-lavender-drift 16s ease-in-out infinite alternate;
 }
 .museum-room::after {
   inset:-5% -7% -5% 0; z-index:-1;
@@ -262,6 +262,7 @@ body[data-world="graphisme"]:has(.museum-room) { background:#8b637d; }
   height:var(--gallery-glass-height);
   border-radius:50%;
   border:1px solid #fffaf57d;
+  transition:--gallery-ink .65s ease;
   background:
     radial-gradient(ellipse at 53% 22%,#fff9f53c,transparent 68%),
     linear-gradient(176deg,#fff2,color-mix(in srgb,var(--gallery-ink) 10%,transparent) 86%,#52476018);
@@ -532,7 +533,7 @@ body[data-world="videos"]:has(.film-room) { background:#191517; }
 .tape-flight .tape-label { opacity:0; }
 @media (prefers-reduced-motion:reduce) {
   .museum-room { transition:none; }
-  .museum-room::before,.museum-room::after { animation:none; }
+  .museum-backdrop,.museum-room::after { animation:none; }
   .museum-grid::before { animation:none; }
   .museum-piece[data-active=true][data-art-ready] .room-art::after { animation:none; opacity:0; }
 }

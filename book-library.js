@@ -52,13 +52,13 @@ function mountBookLibrary(category, items, saved) {
     libraryWall() +
     sceneHeading(category,"book-library-heading") +
     '<div class="library-layout"><div class="library-shelves" aria-label="Bibliothèque">' +
-    books.map(book =>
+    books.map((book, index) =>
       '<a class="work-link library-book" data-book-choice="' + book.id + '" href="' + projectHref(book) + '" aria-label="Feuilleter ' + book.title + '">' +
       '<span class="library-book-object">' + (book.id === "excel-academy-livre"
         ? '<span class="library-jacket"><span class="jacket-name">EXCEL<br>ACADEMY</span><span class="jacket-picture"><img src="' + book.image + '" alt="" decoding="async"></span><span class="jacket-edition">LE PROJET ÉDUCATIF<br><strong>2024 / 2025</strong></span></span>'
         : book.id === 'voyage-systeme-solaire'
           ? '<span class="library-solar-cover" aria-hidden="true"><span>Voyage dans <strong>le système<br>solaire</strong></span><i></i></span>'
-          : '<img src="' + (portraitBookCovers[book.id] || book.image) + '" alt="" decoding="async">') + '</span>' +
+          : '<img src="' + (portraitBookCovers[book.id] || book.image) + '" alt="" loading="' + (index < 4 ? 'eager' : 'lazy') + '" decoding="async">') + '</span>' +
       '<span class="library-book-name" ' + (book.language === "ar" ? 'dir="rtl" lang="ar"' : '') + '>' + book.title + '</span></a>'
     ).join("") +
     '</div><aside class="library-details" aria-label="Présentation du livre"><p class="library-detail-kicker"></p><h2 dir="auto"></h2>' +
@@ -67,6 +67,7 @@ function mountBookLibrary(category, items, saved) {
   const choices = [...content.querySelectorAll("[data-book-choice]")];
   let selected = "";
   let motion;
+  let warmTimer;
   function select(book, animate = true) {
     if (!book || selected === book.id) return;
     selected = book.id;
@@ -83,7 +84,8 @@ function mountBookLibrary(category, items, saved) {
     link.textContent = arabic ? "تصفّح الكتاب" : "Feuilleter ce livre";
     motion?.cancel();
     if (animate && !reducedMotion.matches && details.animate) motion = details.animate([{opacity:.35,transform:"translateY(.35rem)"},{opacity:1,transform:"none"}],{duration:330,easing:"ease-out"});
-    warmBook(book);
+    clearTimeout(warmTimer);
+    if (!navigator.connection?.saveData) warmTimer = setTimeout(() => warmBook(book), 180);
   }
   choices.forEach(link => {
     const choose = () => select(books.find(book => book.id === link.dataset.bookChoice));
@@ -92,7 +94,10 @@ function mountBookLibrary(category, items, saved) {
     link.addEventListener("pointerdown",choose);
   });
   select(books.find(book => projectHref(book) === saved?.link) ?? books[0],false);
-  disposeView = () => motion?.cancel();
+  disposeView = () => {
+    clearTimeout(warmTimer);
+    motion?.cancel();
+  };
 }
 
 // The closed cover has one face; opening it reveals facing pages in reading order.
@@ -193,7 +198,11 @@ function mountPublishedBook(project, category) {
     indicator.textContent = numbers.join("–") + " / " + indices.length;
     jump.value = numbers[0]; jump.disabled = turning;
     steps.forEach(button => { button.disabled = turning || position + Number(button.dataset.pdfStep) < 0 || position + Number(button.dataset.pdfStep) >= groups.length; });
-    [position+1,position+2].filter(index=>groups[index]).flatMap(index=>groups[index]).forEach(index=>warmBookImage(project.pages[index].src).catch(()=>{}));
+    if (!turning && !navigator.connection?.saveData) {
+      for (const index of [position + 1, position - 1]) {
+        for (const page of groups[index] ?? []) warmBookImage(project.pages[page].src).catch(() => {});
+      }
+    }
     measure();
   }
   const painted = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
