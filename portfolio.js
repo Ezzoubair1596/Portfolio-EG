@@ -28,9 +28,12 @@ const portal = document.querySelector(".portal");
 const previewWait = document.querySelector(".preview-wait");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const phoneNavigation = matchMedia("(max-width:680px), (pointer:coarse) and (max-height:680px)").matches;
-const lightweightMotion = /Instagram|FBAN|FBAV|FB_IAB|FB4[AI]/i.test(navigator.userAgent) ||
+// Mobile engines get the full visual sequence; only the rendering workload is optimized.
+const lightweightMotion = !phoneNavigation && (
+  /Instagram|FBAN|FBAV|FB_IAB|FB4[AI]/i.test(navigator.userAgent) ||
   (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4) ||
-  (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
+  (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4));
+document.documentElement.toggleAttribute("data-mobile-performance", phoneNavigation);
 document.documentElement.toggleAttribute("data-lightweight-motion", lightweightMotion);
 const preview = document.querySelector("#work-preview");
 const previewBody = preview.querySelector(".preview-body");
@@ -206,7 +209,7 @@ function mountNetwork() {
     photo.addEventListener("error", () => { photo.src = `assets/worlds/${studio}/${world}.webp`; }, { once: true });
     photo.src = `assets/worlds/home-previews/${world}.webp`;
   }
-  if (matchMedia("(any-hover: hover)").matches && !navigator.connection?.saveData) {
+  if (!phoneNavigation && matchMedia("(any-hover: hover)").matches && !navigator.connection?.saveData) {
     studioScenes.forEach(scene => loadStudioScene(scene));
   }
   const network = home.querySelector(".network");
@@ -248,6 +251,7 @@ function mountNetwork() {
   function paint(now) {
     frame = 0;
     if (!ctx || !curves.length) return;
+    if (phoneNavigation && document.hidden) return;
     ctx.clearRect(0, 0, canvasWidth, canvasHeight);
     const drawing = lineStart !== undefined && !reducedMotion.matches;
     const progress = drawing ? Math.max(0, Math.min(1, (now - lineStart) / lineDuration)) : 1;
@@ -371,7 +375,7 @@ function mountNetwork() {
       }
       return;
     }
-    const scale = Math.min(window.devicePixelRatio || 1, 2);
+    const scale = Math.min(window.devicePixelRatio || 1, phoneNavigation ? 1.5 : 2);
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -1039,6 +1043,7 @@ function flyCassette(state, playerRect, returning) {
   const lift = { left:seat.left, top:seat.top - travel, width:seat.width, height:seat.height };
   const carrier = document.createElement('div');
   carrier.className = 'tape-flight';
+  carrier.toggleAttribute('data-phone', Boolean(state.phoneCassette));
   carrier.dataset.series = String(Boolean(state.project.seasons));
   carrier.dataset.posterWide = state.link.dataset.posterWide || 'false';
   carrier.setAttribute('aria-hidden','true');
@@ -1052,6 +1057,32 @@ function flyCassette(state, playerRect, returning) {
   const angle = Number(state.link.dataset.tapeAngle || 0);
   const seated = `translateX(-50%) translateZ(0px) rotateZ(0deg) rotateX(-2deg) rotateY(${angle}deg)`;
   const rolls = !upright && carrier.dataset.posterWide === 'true';
+  if (state.phoneCassette) {
+    const face = shell.querySelector(".tape-face");
+    const fw = Math.max(1,face.offsetWidth), fh = Math.max(1,face.offsetHeight);
+    const scale = Math.max(playerRect.width / (rolls ? fh : fw), playerRect.height / (rolls ? fw : fh));
+    const width = (rolls ? playerRect.height : playerRect.width) / scale;
+    const height = (rolls ? playerRect.width : playerRect.height) / scale;
+    const cx = face.offsetLeft + fw/2, cy = face.offsetTop + fh/2;
+    const dx = (cx-seat.width/2)*scale, dy = (cy-seat.height/2)*scale;
+    const landing = {width:seat.width*scale, height:seat.height*scale};
+    landing.left = playerRect.left + (playerRect.width-landing.width)/2 - (rolls ? dy : dx);
+    landing.top = playerRect.top + (playerRect.height-landing.height)/2 - (rolls ? -dx : dy);
+    const insets = [cy-height/2, seat.width-cx-width/2, seat.height-cy-height/2, cx-width/2];
+    const clipEnd = "inset(" + insets.map(v => v + "px").join(" ") + " round 3px)";
+    const timing = {duration:760, direction:returning ? "reverse" : "normal", fill:"both"};
+    const path = carrier.animate([
+      {transform:flightTransform(seat, seat), offset:0, easing:"ease-out"},
+      {transform:flightTransform(seat, lift), offset:.19, easing:"cubic-bezier(.32,.05,.22,1)"},
+      {transform:flightTransform(seat, landing, rolls ? -90 : 0)}
+    ], timing);
+    const trim = carrier.animate([{clipPath:"inset(-12% round 3px)"},
+      {clipPath:"inset(-12% round 3px)",offset:.25},{clipPath:clipEnd}], timing);
+    const flatten = face.animate([{transform:"skewY(-2.3deg)"},{transform:"none"}], timing);
+    state.caseMotion = [path, trim, flatten];
+    state.animations.push(...state.caseMotion);
+    return path;
+  }
   let scale = Math.min(
     playerRect.width / (rolls ? seat.height : seat.width),
     playerRect.height / (rolls ? seat.width : seat.height)
@@ -1128,8 +1159,10 @@ async function openInlinePreview(link, project, queue = [], collectionTitle) {
   const origin = source.getBoundingClientRect();
   const state={source,link,queue,project,collectionTitle,scrollY:window.scrollY,flight:null,animations:[],closing:false};previewState=state;
   state.cassette = Boolean(seat);
-  state.posterCassette = state.cassette && (phoneNavigation || project.portraitFilm || lightweightMotion);
+  state.phoneCassette = state.cassette && matchMedia("(max-width:680px)").matches;
+  state.posterCassette = state.cassette && !state.phoneCassette && (project.portraitFilm || lightweightMotion);
   preview.toggleAttribute("data-poster-cassette", state.posterCassette);
+  preview.toggleAttribute("data-phone-cassette", state.phoneCassette);
   preview.toggleAttribute('data-cassette', state.cassette);
   preview.toggleAttribute('data-print-work', project.category === 'imprimes');
   if (seat) state.seatedPose = getComputedStyle(seat.querySelector('.tape-shell')).transform || `translateX(-50%) rotateX(-2deg) rotateY(${link.dataset.tapeAngle || 0}deg)`;
@@ -1144,20 +1177,23 @@ async function openInlinePreview(link, project, queue = [], collectionTitle) {
     const target=previewBody.querySelector('.preview-media'),media=seat ? seat.querySelector('.room-art img') : source.querySelector('img, video'),destination=target?.getBoundingClientRect();
     if(reducedMotion.matches||!target?.animate||!media||!destination?.width||!destination?.height){revealPreview(state);return;}
     if (state.cassette) {
-      if (state.posterCassette) {
+      if (state.posterCassette || state.phoneCassette) {
         const poster = previewBody.querySelector(".film-playback-cover");
         if (poster && !poster.complete) await waitForPreviews(imageDecoded(poster), 0, 115);
         if (previewState !== state || state.closing) return;
-      } else source.classList.add('preview-origin');
+      }
+      if (!state.posterCassette) source.classList.add('preview-origin');
       const slide = (state.posterCassette ? flyCassettePoster : flyCassette)(state, destination, false);
       await finishPreviewMotion(slide, 1000);
       if (previewState !== state || state.closing) return;
-      if (state.posterCassette) {
+      if (state.posterCassette || state.phoneCassette) {
+        // Keep the player and heading in place throughout the blend.
         preview.dataset.phase = "landing";
+        const duration = state.phoneCassette ? 470 : 180;
         const blend = state.flight.animate([{opacity:1},{opacity:0}],
-          {duration:180, easing:"ease-in-out", fill:"both"});
+          {duration, easing:"ease-in-out", fill:"both"});
         state.animations.push(blend);
-        await finishPreviewMotion(blend, 240);
+        await finishPreviewMotion(blend, duration + 100);
       }
       if (previewState === state && !state.closing) {
         state.flight.remove();
@@ -1186,11 +1222,12 @@ function finishPreviewClose(restoreFocus = true) {
   state?.source.classList.remove("preview-origin");
   state?.animations.forEach(animation => animation.cancel());
   state?.flight?.remove();
-  stopPreviewPlayback(state?.showingDesignVideo || state?.queue.length > 1);
+  stopPreviewPlayback((phoneNavigation && state?.cassette) || state?.showingDesignVideo || state?.queue.length > 1);
   if (preview.open) preview.close();
   preview.removeAttribute("data-phase");
   preview.removeAttribute("data-cassette");
   preview.removeAttribute("data-poster-cassette");
+  preview.removeAttribute("data-phone-cassette");
   preview.removeAttribute("data-print-work");
   preview.removeAttribute("data-reveal");
   previewBody.replaceChildren();
@@ -1216,18 +1253,20 @@ async function closeInlinePreview(animated=true, fromHistory=false){
    const playerRect = previewBody.querySelector('.preview-media')?.getBoundingClientRect();
    if (playerRect?.width && playerRect.height) {
      const reversing = preview.dataset.phase === 'opening' && state.flight && state.caseMotion;
-     if (state.posterCassette && preview.dataset.phase === "ready") {
+     if ((state.posterCassette || state.phoneCassette) && preview.dataset.phase === "ready") {
        const player = previewBody.querySelector(".film-player");
        const cover = player?.querySelector(".film-playback-cover");
        if (cover?.animate && !player.hasAttribute("data-cover-visible")) {
          player.setAttribute("data-cover-visible", "");
-         const fade = cover.animate([{opacity:0},{opacity:1}], {duration:250, easing:"ease-out"});
+         const duration = state.phoneCassette ? 470 : 250;
+         const fade = cover.animate([{opacity:0},{opacity:1}], {duration, easing:"ease-out"});
          state.animations.push(fade);
-         await finishPreviewMotion(fade, 290);
+         await finishPreviewMotion(fade, duration + 80);
          if (previewState !== state) return;
        }
      }
-     preview.dataset.phase = 'closing';
+     // Keep the real poster visible until the case is blended in on return.
+     preview.dataset.phase = state.phoneCassette && !reversing ? 'landing' : 'closing';
      let completed;
      if (reversing) {
        completed = (async () => {
@@ -1239,7 +1278,20 @@ async function closeInlinePreview(animated=true, fromHistory=false){
        state.animations.forEach(motion => motion.cancel());
        state.flight?.remove();
        if (!state.posterCassette) state.source.classList.add('preview-origin');
-       completed = finishPreviewMotion((state.posterCassette ? flyCassettePoster : flyCassette)(state, playerRect, true), 1000);
+       const motion = (state.posterCassette ? flyCassettePoster : flyCassette)(state, playerRect, true);
+       if (state.phoneCassette) {
+         // Hold the unfolded case at the exact player position while crossing
+         // over from the real poster. Then fold it back into the shelf.
+         state.caseMotion.forEach(part => { part.pause(); part.currentTime = 0; });
+         const blend = state.flight.animate([{opacity:0},{opacity:1}],
+           {duration:470, easing:"ease-in-out", fill:"both"});
+         state.animations.push(blend);
+         await finishPreviewMotion(blend, 570);
+         if (previewState !== state) return;
+         preview.dataset.phase = 'closing';
+         state.caseMotion.forEach(part => part.play());
+       }
+       completed = finishPreviewMotion(motion, 1000);
      }
      completed.then(() => {
        if (previewState === state) finishPreviewClose();

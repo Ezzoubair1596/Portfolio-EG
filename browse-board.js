@@ -142,6 +142,7 @@ function cassetteShell(project, priorityCover = true) {
   const spine = `<img class="tape-brand" src="assets/eg-spine.webp" alt="" draggable="false"><span class="tape-spine-paper"><bdi lang="${language}">${browseSafe(project.title)}</bdi></span><i></i>`;
   return `<div class="tape-shell${project.portraitFilm ? ' tape-shell-portrait' : ''}" data-label-stock="${label}">
     <div class="tape-face">
+      ${matchMedia("(max-width:680px)").matches ? `<img class="tape-cover-bleed" src="${browseSafe(poster)}" alt="" loading="lazy" fetchpriority="low" decoding="async" draggable="false">` : ""}
       ${roomArtwork(project, poster, priorityCover ? 'eager' : 'lazy', priorityCover ? 'high' : 'low')}
       <span class="tape-sheen" aria-hidden="true"></span>
       ${project.seasons ? `<span class="tape-playlist-badge" aria-hidden="true">${playlistMark()}</span>` : ''}

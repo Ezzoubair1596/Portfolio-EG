@@ -512,3 +512,32 @@ img[data-preview-late] { opacity:0; }
 :root[data-lightweight-motion] .site-intro[data-entering]::backdrop { animation-duration:.28s; }
 :root[data-lightweight-motion] .site-intro :is(.site-intro-dial,.site-intro-token,.site-intro-spoke,.site-intro-emblem,
   .site-intro-enter) { animation:none; }
+
+/* Mobile only: same effects, less off-screen painting and cached-size images. */
+@media (max-width:680px) {
+  .film-room .film-sleeve .tape-slot {
+    content-visibility:auto; contain-intrinsic-size:none;
+  }
+  /* The same blurred bleed at one quarter of the layout dimensions instead
+     of blurring a large, full-resolution copy on every cassette. */
+  :is(.film-room .film-sleeve,.tape-flight[data-phone]) .tape-cover-bleed {
+    inset:37.5% auto auto 37.5%; width:25%; height:25%;
+    transform:scale(4.48); filter:blur(3px) saturate(.9);
+  }
+  .tape-flight[data-phone] { perspective:none; pointer-events:none; will-change:transform,opacity; }
+  .tape-flight[data-phone] .tape-shell { width:100%; left:0; transform:none; }
+  #work-preview[data-phone-cassette][data-phase="landing"] .preview-shell { opacity:1; }
+  #work-preview[data-phone-cassette][data-phase="landing"] .preview-header { pointer-events:none; }
+  #work-preview[data-phone-cassette] .film-playback-cover { object-fit:contain; }
+  #work-preview[data-phone-cassette]::backdrop { backdrop-filter:blur(4px); }
+}
+/* Keep all visible animations, but don't paint the ornamental movement
+   underneath a modal while it is completely covered. */
+:root[data-mobile-performance]:has(.site-intro[open],.work-preview[open]) #contenu .home h1 span,
+:root[data-mobile-performance]:has(.work-preview[open]) #contenu .museum-piece .room-art::after { animation-play-state:paused; }
+:root[data-mobile-performance] .site-intro:not([data-icons-ready]) :is(.site-intro-token,.site-intro-spoke) {
+  animation-play-state:paused;
+}
+:root[data-mobile-performance] .portal:not([hidden]) :is(.portal-panel,.portal-display,.portal-title,.portal-field) {
+  will-change:transform,opacity;
+}

@@ -20,13 +20,13 @@ function mountSiteIntro(categories, iconPath, motionPreference) {
 
   const animateHome = !motionPreference.matches && !lightweightMotion;
   if (animateHome) home?.setAttribute("data-intro-arrival", "waiting");
-  if (!lightweightMotion) portfolioMusic.prepare();
+  if (!lightweightMotion && !phoneNavigation) portfolioMusic.prepare();
   intro.showModal();
   const homeImages = [...home.querySelectorAll(".node-thumb img,.portrait img,.portrait-crown,.home-social img")];
   const introImages = [...intro.querySelectorAll(".site-intro-token img,.site-intro-emblem img")];
   const homeReady = Promise.allSettled([...homeImages.map(imageDecoded), document.fonts?.ready]);
   const introReady = Promise.allSettled(introImages.map(imageDecoded));
-  waitForPreviews(introReady, 0, 1500).then(() => {
+  const iconsPresented = waitForPreviews(introReady, 0, 1500).then(() => {
     groupLatePreviews(introImages);
     intro.setAttribute("data-icons-ready", "");
   });
@@ -34,7 +34,10 @@ function mountSiteIntro(categories, iconPath, motionPreference) {
   const animations = [...pieces].flatMap(piece => piece.getAnimations?.() ?? [])
     .filter(animation => Number.isFinite(animation.effect?.getComputedTiming().endTime));
   const fullyPresented = Promise.allSettled([homeReady, introReady, ...animations.map(animation => animation.finished)]);
-  waitForPreviews(fullyPresented, lightweightMotion ? 250 : 1000, lightweightMotion ? 1300 : 2180).then(() => { if (intro.open) button.hidden = false; });
+  const presentation = phoneNavigation
+    ? iconsPresented.then(() => waitForPreviews(fullyPresented, 1000, 2180))
+    : waitForPreviews(fullyPresented, lightweightMotion ? 250 : 1000, lightweightMotion ? 1300 : 2180);
+  presentation.then(() => { if (intro.open) button.hidden = false; });
 
   function finish() {
     window.removeEventListener("hashchange", leaveForDeepLink);
