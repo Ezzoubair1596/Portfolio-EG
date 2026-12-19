@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Excel Orient’ — Stand 3D</title>
+<script>
+if (window !== window.top) document.documentElement.dataset.embedded = "";
+</script>
 <style>
 :root { color-scheme: light; background: transparent; }
 * { box-sizing: border-box; }
@@ -143,7 +146,7 @@ button svg[hidden] { display: none; }
 }
 
 /* The portfolio provides the backdrop. The model is manipulated directly. */
-.stand-embedded { background: transparent; }
+html[data-embedded] body { background: transparent; }
 .stand-embedded main { grid-template-rows: minmax(0, 1fr); }
 .stand-embedded footer { position: absolute; padding: 0; }
 .stand-embedded .controls, .stand-embedded #fullscreen-status { display: none; }
@@ -468,10 +471,23 @@ new ResizeObserver(fit).observe(stage);
 setRotating(rotating);
 fit();
 
+if (window !== window.top) {
+  const textures = Object.values(artwork).map(src => {
+    const image = new Image();
+    image.src = src;
+    return image.decode();
+  });
+  Promise.allSettled(textures).then(() => {
+    requestAnimationFrame(() => requestAnimationFrame(() => parent.postMessage('portfolio-stand-ready', '*')));
+  });
+}
+
 let previous = performance.now();
 function animate(now) {
-  if (rotating && pointers.size === 0) turn(Math.min(50, now - previous) * 0.010, 0);
-  previous = now;
+  if (rotating && pointers.size === 0 && !document.hidden && now - previous >= 30) {
+    turn(Math.min(70, now - previous) * 0.010, 0);
+    previous = now;
+  } else if (!rotating || pointers.size || document.hidden) previous = now;
   requestAnimationFrame(animate);
 }
 requestAnimationFrame(animate);
