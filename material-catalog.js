@@ -200,52 +200,6 @@ const materialCollections = [
     "shortTitle": "Étiquettes"
   },
   {
-    "id": "javel",
-    "title": "Manexis · eau de Javel",
-    "subtitle": "Packaging · 1 L & 5 L",
-    "description": "Le graphisme panoramique se déploie autour du contenant. Faites tourner le volume pour découvrir toute la composition.",
-    "kind": "javel",
-    "icon": "bottle",
-    "photos": [
-      {
-        "image": "assets/packaging/design-27x10/view-01.webp",
-        "title": "Étiquette 27 × 10",
-        "width": 1600,
-        "height": 593,
-        "projectId": "design-27x10",
-        "projectTitle": "Manexis — eau de Javel 1 L"
-      },
-      {
-        "image": "assets/packaging/design-49x14/view-01.webp",
-        "title": "Étiquette 49 × 14",
-        "width": 1600,
-        "height": 457,
-        "projectId": "design-49x14",
-        "projectTitle": "Manexis — eau de Javel 5 L"
-      }
-    ],
-    "options": [
-      {
-        "title": "Formats",
-        "variants": [
-          {
-            "title": "1 L",
-            "image": "assets/packaging/design-27x10/view-01.webp",
-            "width": 1600,
-            "height": 593
-          },
-          {
-            "title": "5 L",
-            "image": "assets/packaging/design-49x14/view-01.webp",
-            "width": 1600,
-            "height": 457
-          }
-        ]
-      }
-    ],
-    "shortTitle": "Eau de Javel"
-  },
-  {
     "id": "gilets",
     "title": "Excel Academy · gilets",
     "subtitle": "Textile · deux couleurs",
@@ -513,220 +467,6 @@ const materialCollections = [
       }
     ],
     "shortTitle": "Carnets"
-  },
-  {
-    "id": "contoire",
-    "title": "Le décor passe à table",
-    "subtitle": "Habillage · panneaux de comptoir",
-    "description": "Ensemble de quatorze panneaux associant photographies de plats et motifs décoratifs, dans une palette prune et dorée.",
-    "kind": "panel",
-    "icon": "panel",
-    "photos": [
-      {
-        "image": "assets/packaging/contoire/view-01.webp",
-        "title": "Panneau 01",
-        "width": 1600,
-        "height": 1272,
-        "projectId": "contoire",
-        "projectTitle": "Habillage de comptoir — restauration"
-      },
-      {
-        "image": "assets/packaging/contoire/view-02.webp",
-        "title": "Panneau 02",
-        "width": 665,
-        "height": 1600,
-        "projectId": "contoire",
-        "projectTitle": "Habillage de comptoir — restauration"
-      },
-      {
-        "image": "assets/packaging/contoire/view-03.webp",
-        "title": "Panneau 03",
-        "width": 667,
-        "height": 1600,
-        "projectId": "contoire",
-        "projectTitle": "Habillage de comptoir — restauration"
-      },
-      {
-        "image": "assets/packaging/contoire/view-04.webp",
-        "title": "Panneau 04",
-        "width": 1600,
-        "height": 1272,
-        "projectId": "contoire",
-        "projectTitle": "Habillage de comptoir — restauration"
-      },
-      {
-        "image": "assets/packaging/contoire/view-05.webp",
-        "title": "Panneau 05",
-        "width": 667,
-        "height": 1600,
-        "projectId": "contoire",
-        "projectTitle": "Habillage de comptoir — restauration"
-      },
-      {
-        "image": "assets/packaging/contoire/view-06.webp",
-        "title": "Panneau 06",
-        "width": 667,
-        "height": 1600,
-        "projectId": "contoire",
-        "projectTitle": "Habillage de comptoir — restauration"
-      },
-      {
-        "image": "assets/packaging/contoire/view-07.webp",
-        "title": "Panneau 07",
-        "width": 1600,
-        "height": 845,
-        "projectId": "contoire",
-        "projectTitle": "Habillage de comptoir — restauration"
-      },
-      {
-        "image": "assets/packaging/contoire/view-08.webp",
-        "title": "Panneau 08",
-        "width": 470,
-        "height": 1600,
-        "projectId": "contoire",
-        "projectTitle": "Habillage de comptoir — restauration"
-      },
-      {
-        "image": "assets/packaging/contoire/view-09.webp",
-        "title": "Panneau 09",
-        "width": 1600,
-        "height": 1599,
-        "projectId": "contoire",
-        "projectTitle": "Habillage de comptoir — restauration"
-      },
-      {
-        "image": "assets/packaging/contoire/view-10.webp",
-        "title": "Panneau 10",
-        "width": 1600,
-        "height": 1523,
-        "projectId": "contoire",
-        "projectTitle": "Habillage de comptoir — restauration"
-      },
-      {
-        "image": "assets/packaging/contoire/view-11.webp",
-        "title": "Panneau 11",
-        "width": 1597,
-        "height": 1600,
-        "projectId": "contoire",
-        "projectTitle": "Habillage de comptoir — restauration"
-      },
-      {
-        "image": "assets/packaging/contoire/view-12.webp",
-        "title": "Panneau 12",
-        "width": 1072,
-        "height": 1600,
-        "projectId": "contoire",
-        "projectTitle": "Habillage de comptoir — restauration"
-      },
-      {
-        "image": "assets/packaging/contoire/view-13.webp",
-        "title": "Panneau 13",
-        "width": 1126,
-        "height": 1600,
-        "projectId": "contoire",
-        "projectTitle": "Habillage de comptoir — restauration"
-      },
-      {
-        "image": "assets/packaging/contoire/view-14.webp",
-        "title": "Panneau 14",
-        "width": 831,
-        "height": 1600,
-        "projectId": "contoire",
-        "projectTitle": "Habillage de comptoir — restauration"
-      }
-    ],
-    "options": [
-      {
-        "title": "Planches",
-        "variants": [
-          {
-            "title": "Panneau 01",
-            "image": "assets/packaging/contoire/view-01.webp",
-            "width": 1600,
-            "height": 1272
-          },
-          {
-            "title": "Panneau 02",
-            "image": "assets/packaging/contoire/view-02.webp",
-            "width": 665,
-            "height": 1600
-          },
-          {
-            "title": "Panneau 03",
-            "image": "assets/packaging/contoire/view-03.webp",
-            "width": 667,
-            "height": 1600
-          },
-          {
-            "title": "Panneau 04",
-            "image": "assets/packaging/contoire/view-04.webp",
-            "width": 1600,
-            "height": 1272
-          },
-          {
-            "title": "Panneau 05",
-            "image": "assets/packaging/contoire/view-05.webp",
-            "width": 667,
-            "height": 1600
-          },
-          {
-            "title": "Panneau 06",
-            "image": "assets/packaging/contoire/view-06.webp",
-            "width": 667,
-            "height": 1600
-          },
-          {
-            "title": "Panneau 07",
-            "image": "assets/packaging/contoire/view-07.webp",
-            "width": 1600,
-            "height": 845
-          },
-          {
-            "title": "Panneau 08",
-            "image": "assets/packaging/contoire/view-08.webp",
-            "width": 470,
-            "height": 1600
-          },
-          {
-            "title": "Panneau 09",
-            "image": "assets/packaging/contoire/view-09.webp",
-            "width": 1600,
-            "height": 1599
-          },
-          {
-            "title": "Panneau 10",
-            "image": "assets/packaging/contoire/view-10.webp",
-            "width": 1600,
-            "height": 1523
-          },
-          {
-            "title": "Panneau 11",
-            "image": "assets/packaging/contoire/view-11.webp",
-            "width": 1597,
-            "height": 1600
-          },
-          {
-            "title": "Panneau 12",
-            "image": "assets/packaging/contoire/view-12.webp",
-            "width": 1072,
-            "height": 1600
-          },
-          {
-            "title": "Panneau 13",
-            "image": "assets/packaging/contoire/view-13.webp",
-            "width": 1126,
-            "height": 1600
-          },
-          {
-            "title": "Panneau 14",
-            "image": "assets/packaging/contoire/view-14.webp",
-            "width": 831,
-            "height": 1600
-          }
-        ]
-      }
-    ],
-    "shortTitle": "Comptoir"
   },
   {
     "id": "maquette",
@@ -1048,6 +788,284 @@ const materialCollections = [
     ]
   },
   {
+    "id": "javel",
+    "title": "Manexis · eau de Javel",
+    "subtitle": "Packaging · 1 L & 5 L",
+    "description": "Le graphisme panoramique se déploie autour du contenant. Faites tourner le volume pour découvrir toute la composition.",
+    "kind": "javel",
+    "icon": "bottle",
+    "photos": [
+      {
+        "image": "assets/packaging/design-27x10/view-01.webp",
+        "title": "Étiquette 27 × 10",
+        "width": 1600,
+        "height": 593,
+        "projectId": "design-27x10",
+        "projectTitle": "Manexis — eau de Javel 1 L"
+      },
+      {
+        "image": "assets/packaging/design-49x14/view-01.webp",
+        "title": "Étiquette 49 × 14",
+        "width": 1600,
+        "height": 457,
+        "projectId": "design-49x14",
+        "projectTitle": "Manexis — eau de Javel 5 L"
+      }
+    ],
+    "options": [
+      {
+        "title": "Formats",
+        "variants": [
+          {
+            "title": "1 L",
+            "image": "assets/packaging/design-27x10/view-01.webp",
+            "width": 1600,
+            "height": 593
+          },
+          {
+            "title": "5 L",
+            "image": "assets/packaging/design-49x14/view-01.webp",
+            "width": 1600,
+            "height": 457
+          }
+        ]
+      }
+    ],
+    "shortTitle": "Eau de Javel"
+  },
+  {
+    "id": "excel-orient-stand",
+    "title": "Stand Excel Orient’",
+    "shortTitle": "Stand Excel Orient’",
+    "subtitle": "Scénographie · Maquette 3D interactive",
+    "description": "Un stand d’orientation habillé aux couleurs d’Excel Orient’, avec des visuels sur quatre faces et une tablette inclinée.",
+    "embed": "assets/packaging/excel-orient-stand/stand.html?v=93",
+    "photos": [
+      {
+        "image": "assets/packaging/excel-orient-stand/cover.webp",
+        "title": "Vue du stand",
+        "width": 730,
+        "height": 1155,
+        "projectId": "excel-orient-stand",
+        "projectTitle": "Stand Excel Orient’"
+      }
+    ]
+  },
+  {
+    "id": "contoire",
+    "title": "Le décor passe à table",
+    "subtitle": "Habillage · panneaux de comptoir",
+    "description": "Ensemble de quatorze panneaux associant photographies de plats et motifs décoratifs, dans une palette prune et dorée.",
+    "kind": "panel",
+    "icon": "panel",
+    "photos": [
+      {
+        "image": "assets/packaging/contoire/view-01.webp",
+        "title": "Panneau 01",
+        "width": 1600,
+        "height": 1272,
+        "projectId": "contoire",
+        "projectTitle": "Habillage de comptoir — restauration"
+      },
+      {
+        "image": "assets/packaging/contoire/view-02.webp",
+        "title": "Panneau 02",
+        "width": 665,
+        "height": 1600,
+        "projectId": "contoire",
+        "projectTitle": "Habillage de comptoir — restauration"
+      },
+      {
+        "image": "assets/packaging/contoire/view-03.webp",
+        "title": "Panneau 03",
+        "width": 667,
+        "height": 1600,
+        "projectId": "contoire",
+        "projectTitle": "Habillage de comptoir — restauration"
+      },
+      {
+        "image": "assets/packaging/contoire/view-04.webp",
+        "title": "Panneau 04",
+        "width": 1600,
+        "height": 1272,
+        "projectId": "contoire",
+        "projectTitle": "Habillage de comptoir — restauration"
+      },
+      {
+        "image": "assets/packaging/contoire/view-05.webp",
+        "title": "Panneau 05",
+        "width": 667,
+        "height": 1600,
+        "projectId": "contoire",
+        "projectTitle": "Habillage de comptoir — restauration"
+      },
+      {
+        "image": "assets/packaging/contoire/view-06.webp",
+        "title": "Panneau 06",
+        "width": 667,
+        "height": 1600,
+        "projectId": "contoire",
+        "projectTitle": "Habillage de comptoir — restauration"
+      },
+      {
+        "image": "assets/packaging/contoire/view-07.webp",
+        "title": "Panneau 07",
+        "width": 1600,
+        "height": 845,
+        "projectId": "contoire",
+        "projectTitle": "Habillage de comptoir — restauration"
+      },
+      {
+        "image": "assets/packaging/contoire/view-08.webp",
+        "title": "Panneau 08",
+        "width": 470,
+        "height": 1600,
+        "projectId": "contoire",
+        "projectTitle": "Habillage de comptoir — restauration"
+      },
+      {
+        "image": "assets/packaging/contoire/view-09.webp",
+        "title": "Panneau 09",
+        "width": 1600,
+        "height": 1599,
+        "projectId": "contoire",
+        "projectTitle": "Habillage de comptoir — restauration"
+      },
+      {
+        "image": "assets/packaging/contoire/view-10.webp",
+        "title": "Panneau 10",
+        "width": 1600,
+        "height": 1523,
+        "projectId": "contoire",
+        "projectTitle": "Habillage de comptoir — restauration"
+      },
+      {
+        "image": "assets/packaging/contoire/view-11.webp",
+        "title": "Panneau 11",
+        "width": 1597,
+        "height": 1600,
+        "projectId": "contoire",
+        "projectTitle": "Habillage de comptoir — restauration"
+      },
+      {
+        "image": "assets/packaging/contoire/view-12.webp",
+        "title": "Panneau 12",
+        "width": 1072,
+        "height": 1600,
+        "projectId": "contoire",
+        "projectTitle": "Habillage de comptoir — restauration"
+      },
+      {
+        "image": "assets/packaging/contoire/view-13.webp",
+        "title": "Panneau 13",
+        "width": 1126,
+        "height": 1600,
+        "projectId": "contoire",
+        "projectTitle": "Habillage de comptoir — restauration"
+      },
+      {
+        "image": "assets/packaging/contoire/view-14.webp",
+        "title": "Panneau 14",
+        "width": 831,
+        "height": 1600,
+        "projectId": "contoire",
+        "projectTitle": "Habillage de comptoir — restauration"
+      }
+    ],
+    "options": [
+      {
+        "title": "Planches",
+        "variants": [
+          {
+            "title": "Panneau 01",
+            "image": "assets/packaging/contoire/view-01.webp",
+            "width": 1600,
+            "height": 1272
+          },
+          {
+            "title": "Panneau 02",
+            "image": "assets/packaging/contoire/view-02.webp",
+            "width": 665,
+            "height": 1600
+          },
+          {
+            "title": "Panneau 03",
+            "image": "assets/packaging/contoire/view-03.webp",
+            "width": 667,
+            "height": 1600
+          },
+          {
+            "title": "Panneau 04",
+            "image": "assets/packaging/contoire/view-04.webp",
+            "width": 1600,
+            "height": 1272
+          },
+          {
+            "title": "Panneau 05",
+            "image": "assets/packaging/contoire/view-05.webp",
+            "width": 667,
+            "height": 1600
+          },
+          {
+            "title": "Panneau 06",
+            "image": "assets/packaging/contoire/view-06.webp",
+            "width": 667,
+            "height": 1600
+          },
+          {
+            "title": "Panneau 07",
+            "image": "assets/packaging/contoire/view-07.webp",
+            "width": 1600,
+            "height": 845
+          },
+          {
+            "title": "Panneau 08",
+            "image": "assets/packaging/contoire/view-08.webp",
+            "width": 470,
+            "height": 1600
+          },
+          {
+            "title": "Panneau 09",
+            "image": "assets/packaging/contoire/view-09.webp",
+            "width": 1600,
+            "height": 1599
+          },
+          {
+            "title": "Panneau 10",
+            "image": "assets/packaging/contoire/view-10.webp",
+            "width": 1600,
+            "height": 1523
+          },
+          {
+            "title": "Panneau 11",
+            "image": "assets/packaging/contoire/view-11.webp",
+            "width": 1597,
+            "height": 1600
+          },
+          {
+            "title": "Panneau 12",
+            "image": "assets/packaging/contoire/view-12.webp",
+            "width": 1072,
+            "height": 1600
+          },
+          {
+            "title": "Panneau 13",
+            "image": "assets/packaging/contoire/view-13.webp",
+            "width": 1126,
+            "height": 1600
+          },
+          {
+            "title": "Panneau 14",
+            "image": "assets/packaging/contoire/view-14.webp",
+            "width": 831,
+            "height": 1600
+          }
+        ]
+      }
+    ],
+    "shortTitle": "Comptoir"
+  },
+  {
     "id": "tableaux-84-62",
     "title": "Tableaux — 84 × 62 cm",
     "shortTitle": "Tableaux",
@@ -1118,24 +1136,6 @@ const materialCollections = [
             "title": "Tableau 04"
           }
         ]
-      }
-    ]
-  },
-  {
-    "id": "excel-orient-stand",
-    "title": "Stand Excel Orient’",
-    "shortTitle": "Stand Excel Orient’",
-    "subtitle": "Scénographie · Maquette 3D interactive",
-    "description": "Un stand d’orientation habillé aux couleurs d’Excel Orient’, avec des visuels sur quatre faces et une tablette inclinée.",
-    "embed": "assets/packaging/excel-orient-stand/stand.html?v=75",
-    "photos": [
-      {
-        "image": "assets/packaging/excel-orient-stand/cover.webp",
-        "title": "Vue du stand",
-        "width": 730,
-        "height": 1155,
-        "projectId": "excel-orient-stand",
-        "projectTitle": "Stand Excel Orient’"
       }
     ]
   }

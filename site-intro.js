@@ -18,8 +18,9 @@ function mountSiteIntro(categories, iconPath, motionPreference) {
       </span>`;
   }).join("");
 
-  if (!motionPreference.matches) home?.setAttribute("data-intro-arrival", "waiting");
-  portfolioMusic.prepare();
+  const animateHome = !motionPreference.matches && !lightweightMotion;
+  if (animateHome) home?.setAttribute("data-intro-arrival", "waiting");
+  if (!lightweightMotion) portfolioMusic.prepare();
   intro.showModal();
   const homeImages = [...home.querySelectorAll(".node-thumb img,.portrait img,.portrait-crown,.home-social img")];
   const introImages = [...intro.querySelectorAll(".site-intro-token img,.site-intro-emblem img")];
@@ -33,7 +34,7 @@ function mountSiteIntro(categories, iconPath, motionPreference) {
   const animations = [...pieces].flatMap(piece => piece.getAnimations?.() ?? [])
     .filter(animation => Number.isFinite(animation.effect?.getComputedTiming().endTime));
   const fullyPresented = Promise.allSettled([homeReady, introReady, ...animations.map(animation => animation.finished)]);
-  waitForPreviews(fullyPresented, 1000, 2180).then(() => { if (intro.open) button.hidden = false; });
+  waitForPreviews(fullyPresented, lightweightMotion ? 250 : 1000, lightweightMotion ? 1300 : 2180).then(() => { if (intro.open) button.hidden = false; });
 
   function finish() {
     window.removeEventListener("hashchange", leaveForDeepLink);
@@ -48,7 +49,10 @@ function mountSiteIntro(categories, iconPath, motionPreference) {
   }
 
   window.addEventListener("hashchange", leaveForDeepLink);
-  intro.addEventListener("cancel", event => event.preventDefault());
+  intro.addEventListener("cancel", event => {
+    event.preventDefault();
+    if (phoneNavigation) history.back();
+  });
   button.addEventListener("click", async () => {
     if (button.hidden || intro.hasAttribute("data-entering")) return;
     button.disabled = true;
@@ -59,7 +63,7 @@ function mountSiteIntro(categories, iconPath, motionPreference) {
     intro.setAttribute("data-entering", "");
     function enter() {
       if (!intro.open) return;
-      if (home?.isConnected && !motionPreference.matches) {
+      if (home?.isConnected && animateHome) {
         home.setAttribute("data-intro-arrival", "portrait");
         home.dispatchEvent(new Event("portfolio-arrival"));
       } else {

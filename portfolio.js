@@ -27,6 +27,11 @@ const content = document.querySelector("#contenu");
 const portal = document.querySelector(".portal");
 const previewWait = document.querySelector(".preview-wait");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const phoneNavigation = matchMedia("(max-width:680px), (pointer:coarse) and (max-height:680px)").matches;
+const lightweightMotion = /Instagram|FBAN|FBAV|FB_IAB|FB4[AI]/i.test(navigator.userAgent) ||
+  (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4) ||
+  (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
+document.documentElement.toggleAttribute("data-lightweight-motion", lightweightMotion);
 const preview = document.querySelector("#work-preview");
 const previewBody = preview.querySelector(".preview-body");
 const previewQueue = preview.querySelector(".preview-queue");
@@ -625,9 +630,6 @@ function mountSocial(category, items) {
         <div class="social-viewport"><div class="social-track"></div></div>
         <button type="button" class="social-arrow social-next" data-social-step="1" aria-label="Créations suivantes" title="Créations suivantes">${mediaIcon("right")}</button>
       </div>
-      <div class="social-positions" role="group" aria-label="Position dans le carrousel">
-        ${Array.from({length:4}, (_, index) => `<button type="button" data-social-position="${index}" aria-label="Position ${index + 1}"></button>`).join("")}
-      </div>
       <span class="social-announcement" aria-live="polite" aria-atomic="true"></span>
     </section>
   </section>`;
@@ -993,6 +995,43 @@ function wireImageZoom(frame) {
   });
 }
 
+function fitPoster(rect, aspect) {
+  const width = Math.min(rect.width, rect.height * aspect);
+  const height = width / aspect;
+  return { left:rect.left + (rect.width - width) / 2, top:rect.top + (rect.height - height) / 2, width, height };
+}
+
+function flyCassettePoster(state, target, returning) {
+  const seat = state.source.getBoundingClientRect();
+  const poster = previewBody.querySelector(".film-playback-cover");
+  const aspect = poster?.naturalWidth && poster.naturalHeight
+    ? poster.naturalWidth / poster.naturalHeight : target.width / target.height;
+  const landscape = target.width > target.height;
+  const from = fitPoster(seat, aspect);
+  const to = fitPoster(target, aspect);
+  const upright = !landscape;
+  const angle = upright ? 0 : -22;
+  const lift = {...from, top:from.top - Math.min(seat.height * .16, 48)};
+  const carrier = document.createElement("div");
+  carrier.className = "preview-flight cassette-poster-flight";
+  carrier.setAttribute("aria-hidden", "true");
+  const image = new Image();
+  image.alt = "";
+  image.src = poster?.src || projectImage(state.project);
+  carrier.append(image);
+  Object.assign(carrier.style, rectangleFrame(to));
+  preview.append(carrier);
+  state.flight = carrier;
+  const path = carrier.animate([
+    {transform:flightTransform(to,from,angle), opacity:0, easing:"ease-out"},
+    {transform:flightTransform(to,lift,angle * .7), opacity:1, offset:.24, easing:"cubic-bezier(.21,.64,.25,1)"},
+    {transform:"none", opacity:1}
+  ], {duration:lightweightMotion ? 420 : 720, direction:returning ? "reverse" : "normal", fill:"both"});
+  state.caseMotion = [path];
+  state.animations.push(path);
+  return path;
+}
+
 // The moving case lives inside the top-layer dialog, in viewport coordinates.
 function flyCassette(state, playerRect, returning) {
   const seat = state.source.getBoundingClientRect();
@@ -1000,7 +1039,6 @@ function flyCassette(state, playerRect, returning) {
   const lift = { left:seat.left, top:seat.top - travel, width:seat.width, height:seat.height };
   const carrier = document.createElement('div');
   carrier.className = 'tape-flight';
-  carrier.toggleAttribute('data-phone', state.phoneCassette);
   carrier.dataset.series = String(Boolean(state.project.seasons));
   carrier.dataset.posterWide = state.link.dataset.posterWide || 'false';
   carrier.setAttribute('aria-hidden','true');
@@ -1011,35 +1049,9 @@ function flyCassette(state, playerRect, returning) {
   state.flight = carrier;
   const shell = carrier.querySelector('.tape-shell');
   const upright = state.project.portraitFilm;
-  const angle = state.phoneCassette ? 0 : Number(state.link.dataset.tapeAngle || 0);
+  const angle = Number(state.link.dataset.tapeAngle || 0);
   const seated = `translateX(-50%) translateZ(0px) rotateZ(0deg) rotateX(-2deg) rotateY(${angle}deg)`;
   const rolls = !upright && carrier.dataset.posterWide === 'true';
-  if (state.phoneCassette) {
-    const face = shell.querySelector(".tape-face");
-    const fw = face.offsetWidth, fh = face.offsetHeight;
-    const scale = Math.max(playerRect.width / (rolls ? fh : fw), playerRect.height / (rolls ? fw : fh));
-    const width = (rolls ? playerRect.height : playerRect.width) / scale;
-    const height = (rolls ? playerRect.width : playerRect.height) / scale;
-    const cx = face.offsetLeft + fw/2, cy = face.offsetTop + fh/2;
-    const dx = (cx-seat.width/2)*scale, dy = (cy-seat.height/2)*scale;
-    const landing = {width:seat.width*scale, height:seat.height*scale};
-    landing.left = playerRect.left + (playerRect.width-landing.width)/2 - (rolls ? dy : dx);
-    landing.top = playerRect.top + (playerRect.height-landing.height)/2 - (rolls ? -dx : dy);
-    const insets = [cy-height/2, seat.width-cx-width/2, seat.height-cy-height/2, cx-width/2];
-    const clipEnd = "inset(" + insets.map(v => v + "px").join(" ") + " round 3px)";
-    const timing = {duration:760, direction:returning ? "reverse" : "normal", fill:"both"};
-    const path = carrier.animate([
-      {transform:flightTransform(seat, seat), offset:0, easing:"ease-out"},
-      {transform:flightTransform(seat, lift), offset:.19, easing:"cubic-bezier(.32,.05,.22,1)"},
-      {transform:flightTransform(seat, landing, rolls ? -90 : 0)}
-    ], timing);
-    const trim = carrier.animate([{clipPath:"inset(-12% round 3px)"},
-      {clipPath:"inset(-12% round 3px)",offset:.25},{clipPath:clipEnd}], timing);
-    const flatten = face.animate([{transform:"skewY(-2.3deg)"},{transform:"none"}], timing);
-    state.caseMotion = [path, trim, flatten];
-    state.animations.push(...state.caseMotion);
-    return path;
-  }
   let scale = Math.min(
     playerRect.width / (rolls ? seat.height : seat.width),
     playerRect.height / (rolls ? seat.width : seat.height)
@@ -1048,7 +1060,7 @@ function flyCassette(state, playerRect, returning) {
   const sourceCover = state.source.querySelector('.tape-face .room-art img');
   const poster = previewBody.querySelector('.film-playback-cover');
   let landingCrop;
-  if (!state.phoneCassette && sourceCover.naturalWidth && cover.offsetWidth && cover.offsetHeight &&
+  if (sourceCover.naturalWidth && cover.offsetWidth && cover.offsetHeight &&
       sourceCover.src === poster?.src && getComputedStyle(cover).objectFit === 'contain') {
     // Match the printed cover itself to the poster in the player. Near the
     // end of the turn the player frame trims the extra width of the case.
@@ -1073,8 +1085,8 @@ function flyCassette(state, playerRect, returning) {
     { transform:flightTransform(seat, landing, rolls ? -90 : 0), offset:1 }
   ], options);
   const turn = shell.animate([
-    { transform:state.phoneCassette ? 'translateX(-50%)' : returning ? seated : state.seatedPose, offset:0, easing:'ease-out' },
-    { transform:`translateX(-50%) translateZ(${upright ? 70 : 42}px) rotateZ(${state.phoneCassette ? -5 : 0}deg) rotateX(-5deg) rotateY(${angle * .8}deg)`, offset:.27, easing:ease },
+    { transform:returning ? seated : state.seatedPose, offset:0, easing:'ease-out' },
+    { transform:`translateX(-50%) translateZ(${upright ? 70 : 42}px) rotateZ(0deg) rotateX(-5deg) rotateY(${angle * .8}deg)`, offset:.27, easing:ease },
     { transform:'translateX(-50%) translateZ(-12cqw) rotateZ(0deg) rotateX(0deg) rotateY(0deg)', offset:1 }
   ], options);
   state.caseMotion = [path, turn];
@@ -1116,10 +1128,14 @@ async function openInlinePreview(link, project, queue = [], collectionTitle) {
   const origin = source.getBoundingClientRect();
   const state={source,link,queue,project,collectionTitle,scrollY:window.scrollY,flight:null,animations:[],closing:false};previewState=state;
   state.cassette = Boolean(seat);
-  state.phoneCassette = state.cassette && matchMedia('(max-width: 680px)').matches;
+  state.posterCassette = state.cassette && (phoneNavigation || project.portraitFilm || lightweightMotion);
+  preview.toggleAttribute("data-poster-cassette", state.posterCassette);
   preview.toggleAttribute('data-cassette', state.cassette);
   preview.toggleAttribute('data-print-work', project.category === 'imprimes');
   if (seat) state.seatedPose = getComputedStyle(seat.querySelector('.tape-shell')).transform || `translateX(-50%) rotateX(-2deg) rotateY(${link.dataset.tapeAngle || 0}deg)`;
+  if (phoneNavigation && !history.state?.portfolioPreview) {
+    history.pushState({...history.state, portfolioPreview:projectHref(project)}, "");
+  }
   preview.dataset.phase='opening';
   try{
     renderPreviewProject(project);preview.dataset.reveal='true';preview.showModal();
@@ -1128,11 +1144,15 @@ async function openInlinePreview(link, project, queue = [], collectionTitle) {
     const target=previewBody.querySelector('.preview-media'),media=seat ? seat.querySelector('.room-art img') : source.querySelector('img, video'),destination=target?.getBoundingClientRect();
     if(reducedMotion.matches||!target?.animate||!media||!destination?.width||!destination?.height){revealPreview(state);return;}
     if (state.cassette) {
-      source.classList.add('preview-origin');
-      const slide = flyCassette(state, destination, false);
+      if (state.posterCassette) {
+        const poster = previewBody.querySelector(".film-playback-cover");
+        if (poster && !poster.complete) await waitForPreviews(imageDecoded(poster), 0, 115);
+        if (previewState !== state || state.closing) return;
+      } else source.classList.add('preview-origin');
+      const slide = (state.posterCassette ? flyCassettePoster : flyCassette)(state, destination, false);
       await finishPreviewMotion(slide, 1000);
       if (previewState !== state || state.closing) return;
-      if (state.phoneCassette) {
+      if (state.posterCassette) {
         preview.dataset.phase = "landing";
         const blend = state.flight.animate([{opacity:1},{opacity:0}],
           {duration:180, easing:"ease-in-out", fill:"both"});
@@ -1170,6 +1190,7 @@ function finishPreviewClose(restoreFocus = true) {
   if (preview.open) preview.close();
   preview.removeAttribute("data-phase");
   preview.removeAttribute("data-cassette");
+  preview.removeAttribute("data-poster-cassette");
   preview.removeAttribute("data-print-work");
   preview.removeAttribute("data-reveal");
   previewBody.replaceChildren();
@@ -1179,7 +1200,14 @@ function finishPreviewClose(restoreFocus = true) {
   }
 }
 
-function closeInlinePreview(animated=true){
+async function closeInlinePreview(animated=true, fromHistory=false){
+ if (phoneNavigation && previewState && animated && !fromHistory && history.state?.portfolioPreview) {
+   if (!previewState.navigatingBack) {
+     previewState.navigatingBack = true;
+     history.back();
+   }
+   return;
+ }
  if(!previewState){if(preview.open)preview.close();return;}
  if(!animated||reducedMotion.matches){finishPreviewClose(animated);return;}
  const state=previewState;if(state.closing)return;state.closing=true;
@@ -1188,6 +1216,17 @@ function closeInlinePreview(animated=true){
    const playerRect = previewBody.querySelector('.preview-media')?.getBoundingClientRect();
    if (playerRect?.width && playerRect.height) {
      const reversing = preview.dataset.phase === 'opening' && state.flight && state.caseMotion;
+     if (state.posterCassette && preview.dataset.phase === "ready") {
+       const player = previewBody.querySelector(".film-player");
+       const cover = player?.querySelector(".film-playback-cover");
+       if (cover?.animate && !player.hasAttribute("data-cover-visible")) {
+         player.setAttribute("data-cover-visible", "");
+         const fade = cover.animate([{opacity:0},{opacity:1}], {duration:250, easing:"ease-out"});
+         state.animations.push(fade);
+         await finishPreviewMotion(fade, 290);
+         if (previewState !== state) return;
+       }
+     }
      preview.dataset.phase = 'closing';
      let completed;
      if (reversing) {
@@ -1199,8 +1238,8 @@ function closeInlinePreview(animated=true){
      } else {
        state.animations.forEach(motion => motion.cancel());
        state.flight?.remove();
-       state.source.classList.add('preview-origin');
-       completed = finishPreviewMotion(flyCassette(state, playerRect, true), 1000);
+       if (!state.posterCassette) state.source.classList.add('preview-origin');
+       completed = finishPreviewMotion((state.posterCassette ? flyCassettePoster : flyCassette)(state, playerRect, true), 1000);
      }
      completed.then(() => {
        if (previewState === state) finishPreviewClose();
@@ -1225,8 +1264,8 @@ function saveCollectionAndOpen(link) {
     audioPlaylist: content.querySelector(".audio-album[aria-pressed=\"true\"]")?.dataset.listSelect ?? "",
     exhibit: content.querySelector(".exhibit")?.dataset.project ?? ""
   };
-  history.replaceState({ returnedView: savedView }, "");
-  history.pushState({ fromCollection: collection }, "", link.hash);
+  history.replaceState({ ...history.state, returnedView: savedView }, "");
+  history.pushState({ fromCollection: collection, ...(phoneNavigation ? {portfolioDepth:2} : {}) }, "", link.hash);
   showPreparedRoute();
 }
 
@@ -1295,7 +1334,7 @@ async function showPreparedRoute({ focus = true } = {}) {
   previewWait.querySelector("span").textContent = category.name;
   previewWait.hidden = false;
   const staged = renderRoute({focus, prepare:true});
-  await waitForPreviews(staged.ready, 1000, 2750);
+  await waitForPreviews(staged.ready, lightweightMotion ? 180 : 1000, lightweightMotion ? 1300 : 2750);
   if (staged.reveal()) previewWait.hidden = true;
 }
 
@@ -1485,7 +1524,7 @@ async function enterRoom(link, category) {
     await Promise.all([dim, float, caption, ...collect]);
     if (journey !== movement) return;
 
-    history.pushState(null, "", link.hash);
+    history.pushState(phoneNavigation ? {portfolioDepth:1} : null, "", link.hash);
     const staged = renderRoute({arriving:true, prepare:true});
     await waitForPreviews(staged.ready, 1000, Math.max(0, movement.deadline - 800 - performance.now()));
     if (journey !== movement) return;
@@ -1604,7 +1643,7 @@ async function returnHome(category, updateHistory = true) {
 }
 
 function canTravel() {
-  return !reducedMotion.matches && portal.animate && CSS.supports("clip-path", "inset(10%)");
+  return !lightweightMotion && !reducedMotion.matches && portal.animate && CSS.supports("clip-path", "inset(10%)");
 }
 
 function plainActivation(event) {
@@ -1620,6 +1659,10 @@ content.addEventListener("click", async event => {
   if (homeLink && currentCategory) {
     event.preventDefault();
     if(journey||homeFadeNavigation)return;
+    if (phoneNavigation && history.state?.portfolioDepth) {
+      history.go(-history.state.portfolioDepth - (history.state.portfolioPreview ? 1 : 0));
+      return;
+    }
     if(canTravel())returnHome(currentCategory);
     else {
       homeFadeNavigation=true;
@@ -1635,9 +1678,14 @@ content.addEventListener("click", async event => {
   }
   const node = event.target.closest("[data-world-link]");
   const category = node && getCategory(node.dataset.worldLink);
-  if (category && canTravel()) {
+  if (category && (canTravel() || phoneNavigation)) {
     event.preventDefault();
-    if (!journey) enterRoom(node, category);
+    if (journey) return;
+    if (canTravel()) enterRoom(node, category);
+    else {
+      history.pushState({portfolioDepth:1}, "", node.hash);
+      showPreparedRoute();
+    }
     return;
   }
 
@@ -1731,6 +1779,17 @@ previewBody.addEventListener("loadedmetadata", event => {
 previewZoom.addEventListener("click", () => {
   if (previewState && !previewState.closing) setPreviewZoom(previewState.zoom.scale === 1);
 });
+if (phoneNavigation) {
+  window.addEventListener("popstate", event => {
+    if (preview.open && !event.state?.portfolioPreview) closeInlinePreview(true, true);
+    else if (!preview.open && event.state?.portfolioPreview) {
+      const link = [...content.querySelectorAll("a.work-link")].find(item => {
+        return item.hash === event.state.portfolioPreview;
+      });
+      link?.click();
+    }
+  });
+}
 let bookHashGeneration=0;
 window.addEventListener("hashchange", async () => {
   const generation=++bookHashGeneration;
@@ -1752,7 +1811,16 @@ window.addEventListener("hashchange", async () => {
 history.scrollRestoration = "manual";
 if (location.hash && location.hash !== "#accueil" &&
     performance.getEntriesByType("navigation")[0]?.type === "reload") {
-  history.replaceState(null, "", "#accueil");
+  if (!phoneNavigation || history.state?.portfolioDepth == null) history.replaceState(null, "", "#accueil");
+}
+if (phoneNavigation && history.state?.portfolioDepth == null) {
+  const route = location.hash;
+  const [section,id] = route.slice(1).split("/");
+  history.replaceState({portfolioDepth:0}, "", getCategory(section) ? "#accueil" : location.href);
+  if (getCategory(section)) {
+    history.pushState({portfolioDepth:1}, "", "#" + section);
+    if (id) history.pushState({portfolioDepth:2, fromCollection:section}, "", route);
+  }
 }
 if (getCategory(location.hash.slice(1).split("/")[0])) {
   showPreparedRoute({focus:false});

@@ -162,6 +162,13 @@ function mountProductStudio(category,items,saved,loadViewerModule=loadProductVie
  const [dockPrevious, dockNext] = dock.querySelectorAll('[data-material-scroll]');
  const stageBar = room.querySelector('.material-stage-bar');
  const embedHost = room.querySelector('.material-embed');
+ function showReadyStand(event) {
+  const frame = embedHost.querySelector('iframe');
+  if (!frame || event.source !== frame.contentWindow || event.data !== 'portfolio-stand-ready') return;
+  embedHost.setAttribute('data-ready', '');
+  frame.removeAttribute('inert');
+ }
+ window.addEventListener('message', showReadyStand);
  const variantSection = room.querySelector('.material-variant-section');
  const selectedVariant=()=>current.options[option].variants[variant];
  function markVariants(){variants.querySelectorAll('[data-material-variant]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.materialVariant)===variant)));labelHost.querySelectorAll('[data-label]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.label)===variant)));}
@@ -222,9 +229,14 @@ function mountProductStudio(category,items,saved,loadViewerModule=loadProductVie
    frame.title = current.title;
    frame.setAttribute('sandbox', 'allow-scripts');
    frame.allowFullscreen = true;
-   frame.loading = 'lazy';
+   frame.inert = true;
    frame.src = current.embed;
-   embedHost.replaceChildren(frame);
+   const cover = new Image();
+   cover.className = 'material-embed-cover';
+   cover.alt = current.photos[0].title;
+   cover.src = current.photos[0].image;
+   embedHost.removeAttribute('data-ready');
+   embedHost.replaceChildren(frame, cover);
    return;
   }
   if(isPhoto){setPhoto();return;}
@@ -324,5 +336,5 @@ function mountProductStudio(category,items,saved,loadViewerModule=loadProductVie
  const activeDockProject = dockProjects.find(button => button.dataset.material === current.id);
  if (activeDockProject) dockStrip.scrollLeft = Math.max(0, activeDockProject.offsetLeft - dockStrip.clientWidth / 2);
  syncDockArrows();
- disposeView=()=>{disposed=true;++revision;dockObserver.disconnect();viewer?.dispose();};
+ disposeView=()=>{window.removeEventListener('message', showReadyStand);disposed=true;++revision;dockObserver.disconnect();viewer?.dispose();};
 }

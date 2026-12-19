@@ -104,7 +104,10 @@ function roomCategoryControls(kind, groups) {
       ${kind === 'museum' ? `<span class="museum-collection-icon">${museumCollectionIcon(group.name)}</span>` : ''}<span class="room-group-name">${browseSafe(group.name)}</span><small>${group.items.length}</small>
     </button>`).join('');
   if (kind === 'film') return `<nav class="room-groups" aria-label="Sélection vidéo">${buttons}</nav>`;
-  if (kind === 'museum') return `<nav class="room-groups museum-collections" aria-labelledby="museum-collection-title">${buttons}</nav>`;
+  if (kind === 'museum') return `<div class="museum-rail-wrap">
+    <nav id="museum-collections" class="room-groups museum-collections" aria-labelledby="museum-collection-title">${buttons}</nav>
+    <button class="museum-collection-next" type="button" aria-controls="museum-collections" aria-label="Voir les collections suivantes" hidden>${mediaIcon('right')}</button>
+  </div>`;
   const phoneButtons = groups.map((group, index) => `
     <button type="button" data-collection-tab="${index}" aria-pressed="${index === 0}">
       ${index === 0 ? museumCollectionIcon('Tous') : ''}<span>${browseSafe(group.name)}</span><small>${group.items.length}</small>
@@ -139,7 +142,6 @@ function cassetteShell(project, priorityCover = true) {
   const spine = `<img class="tape-brand" src="assets/eg-spine.webp" alt="" draggable="false"><span class="tape-spine-paper"><bdi lang="${language}">${browseSafe(project.title)}</bdi></span><i></i>`;
   return `<div class="tape-shell${project.portraitFilm ? ' tape-shell-portrait' : ''}" data-label-stock="${label}">
     <div class="tape-face">
-      <img class="tape-cover-bleed" src="${browseSafe(poster)}" alt="" loading="lazy" decoding="async" draggable="false">
       ${roomArtwork(project, poster, priorityCover ? 'eager' : 'lazy', priorityCover ? 'high' : 'low')}
       <span class="tape-sheen" aria-hidden="true"></span>
       ${project.seasons ? `<span class="tape-playlist-badge" aria-hidden="true">${playlistMark()}</span>` : ''}
@@ -224,9 +226,8 @@ function mountBrowseBoard(category, items, initialDesignId) {
   let pageMotion;
   let railFadeTimer;
   let filmRailCursor = 0;
-  const filmSlideTime = 790;
+  const filmSlideTime = 520;
   let outgoingPage;
-  const turns = new Map();
   const introducedCovers = new Set();
   const coverSheens = new WeakMap();
   const galleryMotions = new WeakMap();
@@ -291,6 +292,26 @@ function mountBrowseBoard(category, items, initialDesignId) {
   const filterMenu = filter?.querySelector('.room-filter-menu');
 
   let railObserver;
+  if (isGallery) {
+    const rail = root.querySelector('.museum-collections');
+    const button = root.querySelector('.museum-collection-next');
+    function syncMuseumRail() {
+      const overflow = rail.scrollWidth - rail.clientWidth;
+      const reserve = button.hidden ? 0 : button.offsetWidth + 6;
+      button.hidden = !smallScreen.matches || overflow <= reserve + 1;
+      const back = !button.hidden && rail.scrollLeft >= overflow - 2;
+      button.toggleAttribute('data-back', back);
+      button.setAttribute('aria-label', back ? 'Revenir aux premières collections' : 'Voir les collections suivantes');
+    }
+    button.addEventListener('click', () => {
+      const left = button.hasAttribute('data-back') ? 0 : rail.scrollLeft + rail.clientWidth * .82;
+      rail.scrollTo({left, behavior:reducedMotion.matches ? 'auto' : 'smooth'});
+    });
+    rail.addEventListener('scroll', syncMuseumRail, {passive:true});
+    railObserver = new ResizeObserver(syncMuseumRail);
+    railObserver.observe(rail.parentElement);
+    document.fonts?.ready.then(() => { if (root.isConnected) syncMuseumRail(); });
+  }
   if (kind === 'print') {
     const rail = root.querySelector('.print-collection-rail');
     const wrap = rail.parentElement;
@@ -338,7 +359,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
     filmCaption.toggleAttribute('data-visible', Boolean(project));
   }
   function sweepCover(card, delay = 0) {
-    if (reducedMotion.matches || card.hasAttribute('inert')) return;
+    if (lightweightMotion || stage.hasAttribute('data-rail-moving') || reducedMotion.matches || card.hasAttribute('inert')) return;
     const sheen = card.querySelector('.tape-sheen');
     coverSheens.get(card)?.cancel();
     const motion = sheen.animate([
@@ -488,10 +509,15 @@ function mountBrowseBoard(category, items, initialDesignId) {
         railSignature = signature;
       }
       track.style.setProperty('--slots', pageSize());
-      if (!grid && filmRailCursor !== cursor && !reducedMotion.matches) {
+      const previousPage = filmRailCursor;
+      const sliding = !grid && !bindCards && previousPage !== cursor && !reducedMotion.matches;
+      if (sliding) {
         stage.setAttribute('data-rail-moving', '');
         clearTimeout(railFadeTimer);
-        railFadeTimer = setTimeout(() => stage.removeAttribute('data-rail-moving'), filmSlideTime);
+        railFadeTimer = setTimeout(() => {
+          stage.removeAttribute('data-rail-moving');
+          for (const oldCard of track.querySelectorAll('[data-rail-visible]')) oldCard.removeAttribute('data-rail-visible');
+        }, filmSlideTime + 45);
       }
       filmRailCursor = cursor;
       track.style.transform = grid ? '' : `translate3d(${-100 * cursor}%,0,0)`;
@@ -499,6 +525,8 @@ function mountBrowseBoard(category, items, initialDesignId) {
         const i = Number(card.dataset.slot);
         const distance = Math.abs(Math.floor(i / pageSize()) - cursor);
         const onPage = grid || distance === 0;
+        const page = Math.floor(i / pageSize());
+        card.toggleAttribute('data-rail-visible', sliding && page >= Math.min(previousPage, cursor) && page <= Math.max(previousPage, cursor));
         if (grid ? i < 4 : distance <= 1) {
           const poster = card.querySelector('.tape-face .room-art img');
           poster.setAttribute('fetchpriority', onPage ? 'high' : 'auto');
@@ -515,7 +543,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
         card.style.setProperty('--tape-angle', `${angle}deg`);
         const key = card.dataset.workKey;
         if (!onPage) coverSheens.get(card)?.cancel();
-        else if (!grid && !introducedCovers.has(key) && !reducedMotion.matches) {
+        else if (!grid && !sliding && !lightweightMotion && !introducedCovers.has(key) && !reducedMotion.matches) {
           introducedCovers.add(key);
           sweepCover(card, (direction ? 660 : 180) + (i % pageSize()) * 90);
         }
@@ -656,7 +684,6 @@ function mountBrowseBoard(category, items, initialDesignId) {
     if (!records.length || mobileGrid()) return;
     const next = isGallery ? (cursor + delta + records.length) % records.length : cursor + delta;
     if (next < 0 || (!isGallery && next >= pageCount()) || next === cursor) return;
-    const previous = cursor;
     cursor = next;
     if (isGallery) {
       stopGalleryArtwork();
@@ -669,35 +696,6 @@ function mountBrowseBoard(category, items, initialDesignId) {
       return;
     }
     render(delta);
-    if (kind === 'film' && !reducedMotion.matches) {
-      for (const [card, turn] of turns) {
-        turn.cancel();
-        card.removeAttribute('data-rolling');
-      }
-      turns.clear();
-      for (const card of track.querySelectorAll('.film-sleeve')) {
-        const slot = Number(card.dataset.slot);
-        const page = Math.floor(slot / pageSize());
-        if (page !== previous && page !== next) continue;
-        const seatedAngle = Number(card.dataset.tapeAngle);
-        const delay = (delta > 0 ? slot % pageSize() : pageSize() - 1 - slot % pageSize()) * 7;
-        // Lag into the slide, rebound softly as the rail brakes, and settle in the same slot pose.
-        card.setAttribute('data-rolling', '');
-        const pose = angle => `translateX(-50%) rotateX(-2deg) rotateY(${angle}deg)`;
-        const turn = card.querySelector('.tape-shell').animate([
-          { transform:pose(seatedAngle), offset:0, easing:'ease-out' },
-          { transform:pose(seatedAngle + delta * 13), offset:.34, easing:'ease-in-out' },
-          { transform:pose(seatedAngle - delta * 5), offset:.73, easing:'ease-out' },
-          { transform:pose(seatedAngle), offset:1 }
-        ], { duration:filmSlideTime - delay, delay });
-        turns.set(card, turn);
-        turn.finished.catch(() => {}).then(() => {
-          if (turns.get(card) !== turn) return;
-          card.removeAttribute('data-rolling');
-          turns.delete(card);
-        });
-      }
-    }
   }
 
   filterToggle?.addEventListener('click', () => setFilter(filterMenu.hidden));
