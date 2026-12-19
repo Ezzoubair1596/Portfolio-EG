@@ -128,6 +128,23 @@ function warmFilmOpening(items) {
   }));
 }
 
+function warmDesignOpening(items) {
+  if (navigator.connection?.saveData) return;
+  const designs = roomCollections('museum', items)[0].items;
+  const radius = matchMedia('(max-width: 680px)').matches ? 1 : 2;
+  const ornament = matchMedia('(max-aspect-ratio: 4/5)').matches ? 'portrait' : 'wide';
+  const sources = new Set([
+    `assets/worlds/studio-51/gallery-ornament-${ornament}.webp`,
+    ...designs.slice(0, radius + 1).concat(designs.slice(-radius)).map(project => project.thumb || project.image)
+  ]);
+  for (const src of sources) {
+    const image = new Image();
+    image.decoding = 'async';
+    image.src = src;
+    image.decode?.().catch(() => {});
+  }
+}
+
 function roomArtwork(project, source = project.thumb || projectImage(project), loading = 'eager', priority = 'auto') {
   return `<div class="room-art art"><img src="${browseSafe(source)}" alt="" loading="${loading}" fetchpriority="${priority}" decoding="async" draggable="false"></div>`;
 }
@@ -242,6 +259,10 @@ function mountBrowseBoard(category, items, initialDesignId) {
   let galleryReadyTimer;
   let galleryWarmTimer;
   let galleryTintTimer;
+  let galleryOriginal;
+  let galleryStepFrame = 0;
+  let galleryStepTimer;
+  let galleryStepDirection = 0;
   let galleryColor;
   const decodedCovers = new WeakSet();
   let railSignature;
@@ -344,55 +365,77 @@ function mountBrowseBoard(category, items, initialDesignId) {
     podium.style.setProperty('--gallery-ink', color);
   }
 
-  function prepareGalleryArtwork(active, activeCard, moving) {
+  function stopGalleryArtwork() {
     clearTimeout(galleryReadyTimer);
     clearTimeout(galleryWarmTimer);
+    clearTimeout(galleryTintTimer);
+    if (!galleryOriginal) return;
+    const { image, card } = galleryOriginal;
+    galleryOriginal = undefined;
+    card.removeAttribute('data-original-requested');
+    image.removeAttribute('src');
+  }
+
+  function prepareGalleryArtwork(active, activeCard, direction) {
     if (!activeCard) return;
     if (!navigator.connection?.saveData && records.length) {
       galleryWarmTimer = setTimeout(() => {
         const radius = smallScreen.matches ? 2 : 3;
-        for (const offset of [radius, -radius]) {
-          const project = records[(cursor + offset + records.length * 2) % records.length];
-          if (!project?.thumb || warmedGalleryCovers.has(project.thumb)) continue;
+        const sign = Math.sign(direction) || 1;
+        for (const offset of [radius * sign, -radius * sign]) {
+          const project = records[(cursor + offset + records.length * 3) % records.length];
+          const source = project?.thumb || project?.image;
+          if (!source || warmedGalleryCovers.has(source)) continue;
           const image = new Image();
           image.fetchPriority = 'low';
           image.decoding = 'async';
-          image.src = project.thumb;
-          warmedGalleryCovers.set(project.thumb, image);
+          image.src = source;
+          warmedGalleryCovers.set(source, image);
           if (warmedGalleryCovers.size > 8) warmedGalleryCovers.delete(warmedGalleryCovers.keys().next().value);
         }
-      }, moving ? 280 : 0);
+      }, 180);
     }
-    if (!active.thumb || active.image === active.thumb || activeCard.hasAttribute('data-original-requested')) return;
+    if (!active.thumb || active.image === active.thumb || activeCard.hasAttribute('data-original-requested') ||
+        navigator.connection?.saveData) return;
     galleryReadyTimer = setTimeout(async () => {
+      const thumb = activeCard.querySelector('img');
+      const density = Math.min(window.devicePixelRatio || 1, 1.5);
+      const canUseThumb = thumb.naturalWidth >= thumb.clientWidth * density &&
+        thumb.naturalHeight >= thumb.clientHeight * density;
+      if (!thumb.naturalWidth || canUseThumb) return;
       activeCard.setAttribute('data-original-requested', '');
       const original = new Image();
       original.alt = '';
       original.draggable = false;
       original.fetchPriority = 'low';
       original.decoding = 'async';
-      original.src = active.image;
+      const request = { card:activeCard, image:original };
+      galleryOriginal = request;
       try {
-        if (original.decode) await original.decode();
-        else await new Promise((resolve, reject) => {
+        const loaded = original.decode ? null : new Promise((resolve, reject) => {
           original.addEventListener('load', resolve, { once:true });
           original.addEventListener('error', reject, { once:true });
         });
-        const motion = galleryMotions.get(activeCard);
-        if (motion?.pending || motion?.playState === 'running') await motion.finished.catch(() => {});
-        const latestMotion = galleryMotions.get(activeCard);
-        if (activeCard.isConnected && activeCard.dataset.active === 'true' &&
-            !latestMotion?.pending && latestMotion?.playState !== 'running') {
-          activeCard.querySelector('img').replaceWith(original);
+        original.src = active.image;
+        await (loaded ?? original.decode());
+        if (galleryOriginal === request && activeCard.isConnected && activeCard.dataset.active === 'true') {
+          galleryOriginal = undefined;
+          thumb.replaceWith(original);
           activeCard.setAttribute('data-art-ready', '');
           return;
         }
       } catch {}
-      activeCard.removeAttribute('data-original-requested');
-    }, moving ? 680 : 180);
+      if (galleryOriginal === request) stopGalleryArtwork();
+    }, direction ? 1250 : 900);
   }
 
   function render(direction = 0, switchingCollection = false) {
+    if (isGallery) {
+      cancelAnimationFrame(galleryStepFrame);
+      galleryStepFrame = 0;
+      clearTimeout(galleryStepTimer);
+      stopGalleryArtwork();
+    }
     pageMotion?.cancel();
     outgoingPage?.remove();
     outgoingPage = null;
@@ -446,9 +489,8 @@ function mountBrowseBoard(category, items, initialDesignId) {
     const active = isGallery ? records[cursor] : visible[0]?.project;
     track.dataset.visibleCount = visible.length;
     if (isGallery) {
-      clearTimeout(galleryTintTimer);
       const color = galleryImageColors[active?.image] || '#8e78ad';
-      if (galleryColor && animateGallery) galleryTintTimer = setTimeout(() => updateGalleryTint(color), 620);
+      if (galleryColor && animateGallery) galleryTintTimer = setTimeout(() => updateGalleryTint(color), 660);
       else updateGalleryTint(color);
       stage.toggleAttribute('data-wide-focus', Boolean(active && designAspect(active) >= wideDesignAspect));
     }
@@ -626,7 +668,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
           : [{ opacity: 0 }, { opacity: after.opacity }], { duration: 560, easing: 'cubic-bezier(.22,.7,.2,1)' }));
       }
     }
-    if (isGallery) prepareGalleryArtwork(active, mountedCards.find(card => card.dataset.active === 'true'), animateGallery);
+    if (isGallery) prepareGalleryArtwork(active, mountedCards.find(card => card.dataset.active === 'true'), direction);
     if (outgoingPage) {
       pageMotion = stage.animate([{transform:`translateY(${direction * pressWindow.clientHeight}px)`},{transform:'none'}],
         {duration:560,easing:'cubic-bezier(.22,.7,.22,1)'});
@@ -640,6 +682,16 @@ function mountBrowseBoard(category, items, initialDesignId) {
     if (next < 0 || (!isGallery && next >= pageCount()) || next === cursor) return;
     const previous = cursor;
     cursor = next;
+    if (isGallery) {
+      stopGalleryArtwork();
+      galleryStepDirection = delta;
+      if (!galleryStepFrame) {
+        const commitStep = () => { if (galleryStepFrame) render(galleryStepDirection); };
+        galleryStepFrame = requestAnimationFrame(commitStep);
+        galleryStepTimer = setTimeout(commitStep, 32);
+      }
+      return;
+    }
     render(delta);
     if (kind === 'film' && !reducedMotion.matches) {
       for (const [card, turn] of turns) {
@@ -773,13 +825,15 @@ function mountBrowseBoard(category, items, initialDesignId) {
   disposeView = () => {
     releaseSearch();
     clearTimeout(railFadeTimer);
-    clearTimeout(galleryReadyTimer);
-    clearTimeout(galleryWarmTimer);
-    clearTimeout(galleryTintTimer);
+    cancelAnimationFrame(galleryStepFrame);
+    clearTimeout(galleryStepTimer);
+    stopGalleryArtwork();
     cancelAnimationFrame(lightFrame);
     warmedGalleryCovers.clear();
     pageMotion?.cancel();
-    root.getAnimations?.({ subtree: true }).forEach(animation => animation.cancel());
+    if (isGallery) {
+      for (const card of track.children) galleryMotions.get(card)?.cancel();
+    } else root.getAnimations?.({ subtree: true }).forEach(animation => animation.cancel());
     document.removeEventListener('pointerdown', closeOnOutside);
     keyboardScope.removeEventListener('keydown', onRoomKey);
     smallScreen.removeEventListener('change', resize);

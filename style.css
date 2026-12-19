@@ -517,7 +517,7 @@ main:focus { outline: none; }
   perspective: 950px;
   transform-origin: left center;
 }
-.portal-field { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 52%, color-mix(in srgb, var(--entrance-rim) 24%, var(--panel)), var(--background) 70%); }
+.portal-field { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 52%, color-mix(in srgb, var(--entrance-rim) 24%, var(--portal-panel,var(--panel))), var(--portal-background,var(--background)) 70%); }
 .portal-display {
   position: absolute;
   inset: 0;
@@ -553,7 +553,7 @@ main:focus { outline: none; }
   filter: drop-shadow(0 1rem 1.6rem #15121959);
 }
 .portal-title {
-  color: var(--paper);
+  color: var(--portal-paper,var(--paper));
   max-width: min(92vw, 80rem);
   padding: .12em .3em .18em;
   text-align: center;
@@ -570,7 +570,20 @@ main:focus { outline: none; }
 .portal:is([data-world="videos"], [data-world="edition"]) .portal-emblem { position: absolute; inset: 11%; width: 78%; height: 78%; }
 .portal:is([data-world="videos"], [data-world="edition"]) .portal-title { position: relative; z-index: 4; }
 .portal[data-world="graphisme"] .portal-scene { width: min(56vw, 44vh, 28rem); }
+.portal[data-world="graphisme"], .portal[data-world="graphisme"] .portal-scene { perspective:none; }
+.portal[data-world="graphisme"] .portal-display {
+  inset:50% auto auto 50%;
+  width:max-content;
+  max-width:100%;
+  translate:-50% -50%;
+}
+.portal[data-world="graphisme"]:not([hidden]) :is(.portal-display,.portal-panel) { will-change:transform,opacity; }
 .portal[data-world="graphisme"] .portal-panel:nth-child(2) .portal-emblem { width: 87%; height: 87%; }
+.home .node.graphisme .node-thumb img { transition:transform .45s ease,filter .45s ease,opacity .16s ease; }
+.home[data-returning="graphisme"] .node.graphisme.is-returning .node-thumb img {
+  opacity:0;
+  transition-property:transform,filter;
+}
 .portal[data-world="audio"] .portal-scene { width: min(53vw, 40vh, 25rem); }
 .portal[data-world="audio"] .portal-panel:last-child { z-index: 3; }
 .portal[data-world="imprimes"] .portal-scene { width: min(54vw, 43vh, 26rem); }

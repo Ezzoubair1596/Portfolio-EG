@@ -36,6 +36,8 @@ const portalMotifs = {
 };
 
 function setPortalArt(category) {
+  if (portal.dataset.artWorld === category.id) return;
+  portal.dataset.artWorld = category.id;
   const panels = portal.querySelectorAll(".portal-panel");
   const [behind, ahead] = portalMotifs[category.id];
   const illustration = body => '<svg viewBox="0 0 128 128" aria-hidden="true" fill="none">' + body + '</svg>';

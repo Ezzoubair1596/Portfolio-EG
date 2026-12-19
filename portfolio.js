@@ -109,8 +109,8 @@ function aboutProfileMarkup() {
   const experience = [
     ["2023–2026", "Excel Academy", "Groupe des instituts Excel"],
     ["2023", "Imprimerie JINO PUB"],
-    ["2022", "Imprimerie Elwatanya"],
-    ["Depuis 2017", "Freelance"]
+    ["2021–2022", "Imprimerie Elwatanya"],
+    ["2027–2020", "Freelance"]
   ];
   const software = [
     ["Ps", "Photoshop", "#79d9ff"], ["Ai", "Illustrator", "#ffbd73"],
@@ -936,16 +936,21 @@ function flyCassette(state, playerRect, returning) {
   const angle = state.phoneCassette ? 0 : Number(state.link.dataset.tapeAngle || 0);
   const seated = `translateX(-50%) translateZ(0px) rotateZ(0deg) rotateX(-2deg) rotateY(${angle}deg)`;
   const rolls = !upright && carrier.dataset.posterWide === 'true';
-  // The wide artwork stays fixed to the case. Roll the whole case and swap its
-  // landing dimensions so its edges align with the player after the quarter-turn.
-  const landing = rolls ? {
-    left: playerRect.left + (playerRect.width - playerRect.height) / 2,
-    top: playerRect.top + (playerRect.height - playerRect.width) / 2,
-    width: playerRect.height,
-    height: playerRect.width
-  } : playerRect;
+  // The case keeps its aspect ratio throughout the flight. The player's own
+  // poster fills the display after the case dissolves.
+  const scale = Math.min(
+    playerRect.width / (rolls ? seat.height : seat.width),
+    playerRect.height / (rolls ? seat.width : seat.height)
+  );
+  const landing = {
+    left: playerRect.left + (playerRect.width - seat.width * scale) / 2,
+    top: playerRect.top + (playerRect.height - seat.height * scale) / 2,
+    width: seat.width * scale,
+    height: seat.height * scale
+  };
   const options = { duration:740, direction:returning ? 'reverse' : 'normal', fill:'both' };
   const ease = 'cubic-bezier(.32,.04,.22,1)';
+  const handoff = !state.phoneCassette && !returning;
   const path = carrier.animate([
     { transform:flightTransform(seat, seat), offset:0, easing:'ease-out' },
     { transform:flightTransform(seat, lift), offset:.27, easing:ease },
@@ -954,9 +959,18 @@ function flyCassette(state, playerRect, returning) {
   const turn = shell.animate([
     { transform:state.phoneCassette ? 'translateX(-50%)' : returning ? seated : state.seatedPose, offset:0, easing:'ease-out' },
     { transform:`translateX(-50%) translateZ(${upright ? 70 : 42}px) rotateZ(${state.phoneCassette ? -5 : 0}deg) rotateX(-5deg) rotateY(${angle * .8}deg)`, offset:.27, easing:ease },
-    { transform:'translateX(-50%) translateZ(-12cqw) rotateZ(0deg) rotateX(0deg) rotateY(0deg) scaleX(.962)', offset:1 }
+    { transform:'translateX(-50%) translateZ(-12cqw) rotateZ(0deg) rotateX(0deg) rotateY(0deg)', offset:1 }
   ], options);
   state.caseMotion = [path, turn];
+  if (handoff) {
+    preview.setAttribute('data-cassette-handoff', '');
+    const shell = preview.querySelector('.preview-shell');
+    const dissolve = {...options, easing:'ease-in-out'};
+    state.caseMotion.push(
+      shell.animate([{opacity:0}, {opacity:0, offset:.62}, {opacity:1}], dissolve),
+      carrier.animate([{opacity:1}, {opacity:1, offset:.62}, {opacity:0}], dissolve)
+    );
+  }
   state.animations.push(...state.caseMotion);
   return path;
 }
@@ -1016,10 +1030,10 @@ async function openInlinePreview(link, project, queue = [], collectionTitle) {
           {transform:'skewY(-2.3deg) rotateY(-70deg)', transformOrigin:'right center'}
         ], {duration:360, easing:'cubic-bezier(.22,.7,.24,1)', fill:'both'});
         state.animations.push(hinge);
+        const fade = state.flight.animate([{opacity:1},{opacity:0}], {duration:360,easing:'ease-in-out',fill:'both'});
+        state.animations.push(fade);
+        await finishPreviewMotion(fade, 460);
       }
-      const fade = state.flight.animate([{opacity:1},{opacity:0}], {duration:360,easing:'ease-out',fill:'both'});
-      state.animations.push(fade);
-      await finishPreviewMotion(fade, 460);
       if (previewState === state && !state.closing) {
         state.flight.remove();
         state.flight = null;
@@ -1052,6 +1066,7 @@ function finishPreviewClose(restoreFocus = true) {
   if (preview.open) preview.close();
   preview.removeAttribute("data-phase");
   preview.removeAttribute("data-cassette");
+  preview.removeAttribute("data-cassette-handoff");
   preview.removeAttribute("data-print-work");
   preview.removeAttribute("data-reveal");
   previewBody.replaceChildren();
@@ -1071,6 +1086,7 @@ function closeInlinePreview(animated=true){
    if (playerRect?.width && playerRect.height) {
      const reversing = preview.dataset.phase === 'opening' && state.flight && state.caseMotion;
      preview.dataset.phase = 'closing';
+     preview.removeAttribute('data-cassette-handoff');
      let slide;
      if (reversing) {
        state.caseMotion.forEach(motion => motion.reverse());
@@ -1206,10 +1222,50 @@ function clearPortal() {
   active?.animations.forEach(animation => animation.cancel());
 }
 
+function preparePortal(category, color) {
+  const theme = getComputedStyle(document.body);
+  for (const name of ["background", "panel", "paper"]) {
+    portal.style.setProperty(`--portal-${name}`, theme.getPropertyValue(`--${name}`).trim());
+  }
+  portal.dataset.world = category.id;
+  portal.style.setProperty("--entrance-rim", color);
+  setPortalArt(category);
+  portal.querySelector(".portal-title").textContent = category.name;
+}
+
+function waitForPortalEmblem() {
+  const emblem = portal.querySelector(".portal-emblem");
+  if (emblem.complete && emblem.naturalWidth) return;
+  let timer;
+  return Promise.race([
+    emblem.decode?.().catch(() => {}) ?? Promise.resolve(),
+    new Promise(resolve => { timer = setTimeout(resolve, 120); })
+  ]).finally(() => clearTimeout(timer));
+}
+
+function paintPortalFrame() {
+  let timer;
+  let frame;
+  return new Promise(resolve => {
+    frame = requestAnimationFrame(resolve);
+    timer = setTimeout(resolve, 100);
+  }).finally(() => {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+  });
+}
+
+function animatePortalPart(movement, element, frames, options) {
+  const animation = element.animate(frames, { fill:"both", ...options });
+  movement.animations.push(animation);
+  return finishPreviewMotion(animation, options.duration + (options.delay || 0) + 500);
+}
+
 async function enterRoom(link, category) {
   const firstCovers = category.id === "videos"
     ? warmFilmOpening(projects.filter(project => project.category === "videos" && project.publishedWork))
     : null;
+  if (category.id === "graphisme") warmDesignOpening(projects.filter(project => project.category === "graphisme"));
   const home = content.querySelector(".home");
   const origin = link.querySelector(".node-thumb").getBoundingClientRect();
   const field = portal.querySelector(".portal-field");
@@ -1219,24 +1275,21 @@ async function enterRoom(link, category) {
   const biasX = (origin.left + origin.width / 2 - window.innerWidth / 2) * .39;
   const biasY = (origin.top + origin.height / 2 - window.innerHeight / 2) * .39;
   const color = getComputedStyle(link).getPropertyValue("--node-accent").trim();
-  portal.dataset.world = category.id;
-  setPortalArt(category);
-  portal.style.setProperty("--entrance-rim", color);
-  title.textContent = category.name;
-  portal.hidden = false;
+  preparePortal(category, color);
   home.dataset.opening = category.id;
   home.style.setProperty("--hover-accent", color);
   const movement = { home, animations: [] };
   journey = movement;
 
   function animate(element, frames, options) {
-    const animation = element.animate(frames, { fill: "both", ...options });
-    movement.animations.push(animation);
-    return animation.finished;
+    return animatePortalPart(movement, element, frames, options);
   }
 
   const shapes = roomMotion[category.id];
   try {
+    if (category.id === "graphisme") await waitForPortalEmblem();
+    if (journey !== movement) return;
+    portal.hidden = false;
     const dim = animate(field, [{ opacity: 0 }, { opacity: 1 }], { duration: 475, easing: "ease-out" });
     const float = animate(display, [
       { transform: `translate(${biasX}px, ${biasY}px) scale(.47)`, opacity: .16 },
@@ -1256,6 +1309,7 @@ async function enterRoom(link, category) {
     history.pushState(null, "", link.hash);
     const readiness = renderRoute({ arriving: true });
     if (readiness) await readiness;
+    if (category.id === "graphisme") await paintPortalFrame();
     if (firstCovers) {
       let revealLimit;
       await Promise.race([firstCovers, new Promise(resolve => { revealLimit = setTimeout(resolve, 450); })]);
@@ -1290,16 +1344,10 @@ async function returnHome(category, updateHistory = true) {
   const shapes = roomMotion[category.id];
   const movement = { home: null, animations: [] };
   journey = movement;
-  portal.dataset.world = category.id;
-  setPortalArt(category);
-  portal.style.setProperty("--entrance-rim", color);
-  title.textContent = category.name;
-  portal.hidden = false;
+  preparePortal(category, color);
 
   function animate(element, frames, options) {
-    const animation = element.animate(frames, { fill: "both", ...options });
-    movement.animations.push(animation);
-    return animation.finished;
+    return animatePortalPart(movement, element, frames, options);
   }
 
   function showHome() {
@@ -1308,6 +1356,9 @@ async function returnHome(category, updateHistory = true) {
   }
 
   try {
+    if (category.id === "graphisme") await waitForPortalEmblem();
+    if (journey !== movement) return;
+    portal.hidden = false;
     const fieldIn = animate(field, [{ opacity: 0 }, { opacity: 1 }], { duration: 570, easing: "ease-in-out" });
     const reassemble = panels.map((panel, index) => animate(panel, [
       { transform: shapes[index][2], opacity: 0 },
@@ -1333,6 +1384,8 @@ async function returnHome(category, updateHistory = true) {
     home.classList.add("returned");
     const link = home.querySelector(`[data-world-link="${category.id}"]`);
     link.classList.add("is-returning");
+    if (category.id === "graphisme") await paintPortalFrame();
+    if (journey !== movement) return;
     const thumb = link.querySelector(".node-thumb").getBoundingClientRect();
     const centre = portal.querySelector(".portal-scene").getBoundingClientRect();
     const scale = Math.max(.08, Math.min(.28, thumb.width / centre.width));

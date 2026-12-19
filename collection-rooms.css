@@ -110,13 +110,13 @@ body[data-world="graphisme"]:has(.museum-room) { background:#8b637d; }
 }
 .museum-room::after {
   inset:-5% -7% -5% 0; z-index:-1;
-  background:linear-gradient(116deg,transparent 47%,#f9d9ee4d 62%,transparent 77%),
-    linear-gradient(130deg,#60274048,#70213e70),
-    url("assets/worlds/studio-51/gallery.webp") center / cover no-repeat;
+  background:url("assets/worlds/studio-51/gallery-ornament-wide.webp") right center / cover no-repeat;
   opacity:.37;
-  mask-image:linear-gradient(90deg,transparent 46%,#0003 65%,#000a 100%);
   transform-origin:100% 46%;
   animation:museum-ornament-drift 24s ease-in-out infinite alternate;
+}
+@media (max-aspect-ratio:4/5) {
+  .museum-room::after { background-image:url("assets/worlds/studio-51/gallery-ornament-portrait.webp"); }
 }
 @keyframes museum-ornament-drift {
   from { transform:translate3d(-.25%,1%,0) scale(1.025); }
@@ -195,6 +195,15 @@ body[data-world="graphisme"]:has(.museum-room) { background:#8b637d; }
   mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);
 }
 .museum-room .room-stage[data-wide-focus] { --gallery-focus-width:var(--gallery-landscape-width); }
+.museum-pieces { contain:layout style; }
+.museum-room.portal-arrival { animation:none; }
+.museum-room.portal-arrival > :is(.museum-masthead,.museum-sidebar,.room-stage,.room-controls) {
+  animation:museum-arrival .64s cubic-bezier(.21,.74,.26,1) both;
+}
+@keyframes museum-arrival {
+  from { opacity:.2; translate:0 .7rem; }
+  to { opacity:1; translate:0 0; }
+}
 @media (min-width: 860px) {
   .work-room.museum-room {
     grid-template:
@@ -229,6 +238,7 @@ body[data-world="graphisme"]:has(.museum-room) { background:#8b637d; }
   --offset:calc(var(--slot) / max(1,var(--depth)) * (var(--side-step) + (var(--depth) - 1) * var(--outer-step)));
   transform:translate(calc(-50% + var(--offset)),calc(var(--depth) * -.4rem)) scale(calc(1 - var(--depth) * var(--side-shrink))) rotateY(calc(var(--slot)*-9deg));
   transform-origin:center bottom; opacity:calc(1 - var(--depth)*.25); backface-visibility:hidden;
+  will-change:transform,opacity;
 }
 .museum-piece[data-wide-design] {
   --piece-limit:var(--gallery-landscape-width);
@@ -590,7 +600,8 @@ body[data-world="videos"]:has(.film-room) { background:#191517; }
 .work-preview[data-cassette][data-phase="closing"] .preview-shell { opacity:0; pointer-events:none; }
 .work-preview[data-cassette][data-phase="closing"] .preview-shell { animation:tape-player-in .16s ease-out reverse both; }
 .work-preview[data-cassette][data-phase="closing"] .preview-media { visibility:visible; }
-.work-preview[data-cassette][data-phase="ready"] .preview-shell { animation:tape-player-in .18s ease-out; }
+.work-preview[data-cassette]:not([data-cassette-handoff])[data-phase="ready"] .preview-shell { animation:tape-player-in .18s ease-out; }
+.work-preview[data-cassette-handoff][data-phase="opening"] .preview-media { visibility:visible; }
 .work-preview[data-cassette]::backdrop { animation-duration:.7s; }
 @keyframes tape-player-in { from { opacity:0; } to { opacity:1; } }
 .film-room .room-controls {
