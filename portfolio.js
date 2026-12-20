@@ -142,7 +142,7 @@ function aboutProfileMarkup() {
       <header>
         <span class="about-name">Ezzoubair Ghazaouat</span>
         <h2 id="about-title">À propos</h2>
-        <p>Infographiste et éditeur, je conçois des identités visuelles, des mises en page et des supports de communication pour l’imprimé et le numérique. J’adapte aussi mes créations à la vidéo et aux réseaux sociaux, avec une attention particulière à la typographie, à la lisibilité et à la cohérence graphique.</p>
+        <p>Infographiste et éditeur spécialisé dans la communication visuelle, le design éditorial et la création audiovisuelle. Une approche créative qui conjugue rigueur graphique, sens esthétique et maîtrise technique, au service d’identités visuelles singulières et de contenus à forte valeur expressive, sur supports imprimés et numériques.</p>
       </header>
       <div class="about-columns">
         <section aria-labelledby="about-experience">
@@ -167,7 +167,7 @@ function aboutProfileMarkup() {
       <section class="about-contact" aria-labelledby="about-contact-title">
         <h3 id="about-contact-title">Contact</h3>
         <div class="about-contact-links">
-          <a href="tel:+212713293627">${telephone}<span>07&#8239;13&#8239;29&#8239;36&#8239;27</span></a>
+          <a href="https://wa.me/212713293627" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp au 07 13 29 36 27" title="Ouvrir WhatsApp">${telephone}<span>07&#8239;13&#8239;29&#8239;36&#8239;27</span></a>
           <a href="mailto:ezzoubair@live.fr">${envelope}<span>ezzoubair@live.fr</span></a>
         </div>
       </section>

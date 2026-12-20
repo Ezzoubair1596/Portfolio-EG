@@ -55,8 +55,8 @@ img[data-preview-late] { opacity:0; }
 }
 .about-tool-mark :is(img,svg) { width:69%; height:69%; object-fit:contain; }
 
-.about-profile { scrollbar-width:none; }
-.about-profile::-webkit-scrollbar { display:none; }
+.home[data-about], .about-profile { scrollbar-width:none; }
+.home[data-about]::-webkit-scrollbar, .about-profile::-webkit-scrollbar { display:none; width:0; height:0; }
 .home .about-contact { align-items:center; }
 .about-contact-links { display:flex; flex-wrap:wrap; gap:.3rem 1.4rem; }
 .about-contact .about-contact-links a { display:inline-flex; align-items:center; gap:.48rem; min-height:2rem; font:500 .86rem/1.3 "Portfolio Inter",system-ui,sans-serif; color:#f3d9bc; text-decoration:none; }
