@@ -36,7 +36,7 @@ function designCollectionGroups(items) {
   return groups;
 }
 const openingFilmOrder = [
-  'video25-11', 'mof-reports', 'inscriptions-2026', 'video25-5',
+  'video25-11', 'mof-reports', 'inscriptions-2026', 'video25-5', 'video25-3',
   'video25-8', 'video25-9', 'video25-13', 'video25-12', 'video25-10',
   'video25-7', 'video25-4', 'excel-promotions', 'video25-6', 'video27-0',
   'tarikh-al-qoroun', 'photographe-peintures', 'ahsan-hadaiq'

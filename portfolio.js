@@ -727,6 +727,7 @@ function seriesLayout(project) {
 
 function mountSeries(project, root = content, { preload = "metadata", poster = projectImage(project) } = {}) {
   let season = 0;
+  let currentEpisode = 0;
   const list = root.querySelector("#episodes");
   const art = root.querySelector("#episode-art");
   const description = root.querySelector("#episode-description");
@@ -736,6 +737,7 @@ function mountSeries(project, root = content, { preload = "metadata", poster = p
     ?? (project.episodesRtl ? "الحلقة" : project.language === "ar" ? "الفيديو" : "Vidéo");
 
   function selectEpisode(index, play = false) {
+    currentEpisode = index;
     const episode = project.seasons[season][index];
     const existingPlayer = art.querySelector(".film-player");
     if (episode.clip && existingPlayer) {
@@ -778,6 +780,13 @@ function mountSeries(project, root = content, { preload = "metadata", poster = p
     if (button) selectEpisode(Number(button.dataset.episode), true);
   });
   renderSeason();
+  if (project.autoAdvance) {
+    art.querySelector("video")?.addEventListener("ended", event => {
+      if (!art.isConnected || !event.target.ended || (root === previewBody && previewState?.closing)) return;
+      const next = currentEpisode + 1;
+      if (next < project.seasons[season].length) selectEpisode(next, true);
+    });
+  }
 }
 
 function mountProject(project, category) {
@@ -1152,7 +1161,16 @@ function flyCassette(state, playerRect, returning) {
 
 function playPreviewFilm() {
   const player = previewBody.querySelector(".film-player");
-  player?.querySelector("video")?.play().catch(() => {});
+  const video = player?.querySelector("video");
+  if (!video) return;
+  if (preview.hasAttribute("data-fade-black")) {
+    // Keep the black transition clear until playback starts or needs a manual tap.
+    player.setAttribute("data-starting", "");
+    const finish = () => player.removeAttribute("data-starting");
+    video.play().then(finish, finish);
+  } else {
+    video.play().catch(() => {});
+  }
 }
 
 function revealPreview(state) {

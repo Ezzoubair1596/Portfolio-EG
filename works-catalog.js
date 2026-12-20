@@ -398,37 +398,38 @@ const portfolioVideoSeries = [
     "description": "سلسلة وثائقية من خمسة أجزاء تتناول محطات من تاريخ البشر.",
     "image": "assets/videos/covers/tarikh-al-qoroun.webp",
     "publishedWork": true,
+    "autoAdvance": true,
     "seasons": [
       [
         {
           "title": "تاريخ القرون الجزء الأول",
-          "clip": "assets/videos/tarikh-al-qoroun/part-01/index.mp4",
+          "clip": "https://res.cloudinary.com/mrheyuzx/video/upload/v1797795402/%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE_%D8%A7%D9%84%D9%82%D8%B1%D9%88%D9%86_-_%D8%A7%D9%84%D8%AC%D8%B2%D8%A1_%D8%A7%D9%84%D8%A3%D9%88%D9%84.mp4",
           "duration": "6:31",
-          "seconds": 391.87
+          "seconds": 391.767
         },
         {
           "title": "تاريخ القرون الجزء الثاني",
-          "clip": "assets/videos/tarikh-al-qoroun/part-02/index.mp4",
+          "clip": "https://res.cloudinary.com/mrheyuzx/video/upload/v1797795420/%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE_%D8%A7%D9%84%D9%82%D8%B1%D9%88%D9%86_-_%D8%A7%D9%84%D8%AC%D8%B2%D8%A1_%D8%A7%D9%84%D8%AB%D8%A7%D9%86%D9%8A.mp4",
           "duration": "6:35",
-          "seconds": 395.121
+          "seconds": 395.041
         },
         {
           "title": "تاريخ القرون الجزء الثالث",
-          "clip": "assets/videos/tarikh-al-qoroun/part-03/index.mp4",
+          "clip": "https://res.cloudinary.com/mrheyuzx/video/upload/v1797795398/%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE_%D8%A7%D9%84%D9%82%D8%B1%D9%88%D9%86_-_%D8%A7%D9%84%D8%AC%D8%B2%D8%A1_%D8%A7%D9%84%D8%AB%D8%A7%D9%84%D8%AB.mp4",
           "duration": "6:45",
-          "seconds": 405.314
+          "seconds": 405.211
         },
         {
           "title": "تاريخ القرون الجزء الرابع",
-          "clip": "assets/videos/tarikh-al-qoroun/part-04/index.mp4",
+          "clip": "https://res.cloudinary.com/mrheyuzx/video/upload/v1797795418/%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE_%D8%A7%D9%84%D9%82%D8%B1%D9%88%D9%86_-_%D8%A7%D9%84%D8%AC%D8%B2%D8%A1_%D8%A7%D9%84%D8%B1%D8%A7%D8%A8%D8%B9.mp4",
           "duration": "7:50",
-          "seconds": 470.478
+          "seconds": 470.39
         },
         {
           "title": "تاريخ القرون الجزء الخامس",
-          "clip": "assets/videos/tarikh-al-qoroun/part-05/index.mp4",
+          "clip": "https://res.cloudinary.com/mrheyuzx/video/upload/v1797795406/%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE_%D8%A7%D9%84%D9%82%D8%B1%D9%88%D9%86_-_%D8%A7%D9%84%D8%AC%D8%B2%D8%A1_%D8%A7%D9%84%D8%AE%D8%A7%D9%85%D8%B3.mp4",
           "duration": "7:10",
-          "seconds": 430.563
+          "seconds": 430.475
         }
       ]
     ]

@@ -504,6 +504,8 @@ img[data-preview-late] { opacity:0; }
 .museum-collection-next { display:none; }
 @media (min-width:681px) {
   .film-room .film-sleeves { transition-duration:.52s; }
+  .film-room .film-sleeve:focus { outline:none; }
+  .film-room .film-sleeve:focus-visible .sleeve-ticket strong { text-decoration:underline; text-underline-offset:.13em; }
   .film-sleeves .film-sleeve[data-on-page="false"]:not([data-rail-visible]) { content-visibility:hidden; }
 }
 @media (max-width:680px) {
@@ -531,6 +533,8 @@ img[data-preview-late] { opacity:0; }
 #work-preview[data-fade-black][data-phase="landing"] .preview-shell { opacity:1; pointer-events:none; }
 #work-preview[data-fade-black] .film-player video { object-fit:contain !important; }
 #work-preview[data-fade-black][data-phase="landing"] .film-player :is(video,.film-start,.film-transport,.film-poster-button) { visibility:hidden; }
+#work-preview[data-fade-black] .film-player[data-starting] :is(.film-start,.film-toggle svg) { visibility:hidden; }
+#work-preview[data-fade-black] .film-player video:not([controls])::-webkit-media-controls-start-playback-button { display:none; }
 #work-preview .preview-flight { will-change:transform,opacity; }
 /* Mobile only: same effects, less off-screen painting and cached-size images. */
 @media (max-width:680px) {
