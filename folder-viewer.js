@@ -1,6 +1,6 @@
 function folderSymbol(){return '<svg viewBox="0 0 64 50" fill="none" aria-hidden="true"><path d="M3 12V6a3 3 0 0 1 3-3h18l7 8h27a3 3 0 0 1 3 3v30a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="currentColor" opacity=".35"/><path d="M3 15h58v29a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="currentColor"/><path d="M12 26h24M12 33h16" stroke="var(--folder-ink,#24322c)" stroke-width="2"/></svg>';}
 function renderFolderPreview(project){
- if (project.id === 'folder-carrousels') {
+ if (project.id === 'folder-carrousels' || project.carousel) {
   renderDesignCarousel(project.gallery);
   return;
  }
@@ -38,6 +38,7 @@ function renderDesignCarousel(views, { video = false, social = false } = {}) {
     </footer>
   </section>`;
   const rail = previewBody.querySelector('.design-carousel-rail');
+  if (!social && views[0].width === views[0].height && views[0].width) rail.classList.add('square-designs');
   const slides = [...rail.querySelectorAll('[data-slide]')];
   const arrows = [...rail.querySelectorAll('[data-carousel-step]')];
   const dots = [...previewBody.querySelectorAll('[data-folder-page]')];
@@ -79,13 +80,17 @@ function renderDesignCarousel(views, { video = false, social = false } = {}) {
   }
   dots.forEach((dot, index) => dot.addEventListener('click', () => select(index)));
   arrows.forEach(button => button.addEventListener('click', () => select(active + Number(button.dataset.carouselStep))));
-  previewBody.querySelector('.design-carousel').addEventListener('keydown', event => {
+  function onSlideKey(event) {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest('.film-player')) return;
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
     event.stopPropagation();
     select(active + (event.key === 'ArrowRight' ? 1 : -1));
-  });
+  }
+  // The dialog initially focuses Retour. Allow keyboard navigation from there too.
+  const keyTarget = social ? previewBody.querySelector('.design-carousel') : preview;
+  keyTarget.addEventListener('keydown', onSlideKey);
+  if (!social) preview.addEventListener('close', () => keyTarget.removeEventListener('keydown', onSlideKey), {once:true});
   rail.addEventListener('pointerdown', event => {
     if (event.button !== 0 || event.target.closest('button, input') || (video && event.pointerType !== 'touch' && event.target.closest('.film-player'))) return;
     pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };

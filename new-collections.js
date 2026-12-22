@@ -15,7 +15,9 @@ const portfolioNewCollections = [
         "thumb": "assets/conceptions25/folders/celebrations-religieuses-01-thumb.webp",
         "width": 4500,
         "height": 4500,
-        "mediaType": "image"
+        "mediaType": "image",
+        "carousel": "Nouvel An de l’hégire · 1446",
+        "carouselOrder": 1
       },
       {
         "filename": "1446-03.jpg",
@@ -24,7 +26,9 @@ const portfolioNewCollections = [
         "thumb": "assets/conceptions25/folders/celebrations-religieuses-02-thumb.webp",
         "width": 4500,
         "height": 4500,
-        "mediaType": "image"
+        "mediaType": "image",
+        "carousel": "Nouvel An de l’hégire · 1446",
+        "carouselOrder": 0
       },
       {
         "filename": "1446_Plan de travail 1.jpg",
@@ -33,7 +37,9 @@ const portfolioNewCollections = [
         "thumb": "assets/conceptions25/folders/celebrations-religieuses-03-thumb.webp",
         "width": 4500,
         "height": 4500,
-        "mediaType": "image"
+        "mediaType": "image",
+        "carousel": "Nouvel An de l’hégire · 1446",
+        "carouselOrder": 2
       },
       {
         "filename": "Ramadan-2026-01.jpg",
@@ -51,7 +57,9 @@ const portfolioNewCollections = [
         "thumb": "assets/conceptions25/folders/celebrations-religieuses-05-thumb.webp",
         "width": 6195,
         "height": 6195,
-        "mediaType": "image"
+        "mediaType": "image",
+        "carousel": "Aïd al-Adha",
+        "carouselOrder": 1
       },
       {
         "filename": "eid adha-02.jpg",
@@ -60,7 +68,9 @@ const portfolioNewCollections = [
         "thumb": "assets/conceptions25/folders/celebrations-religieuses-06-thumb.webp",
         "width": 6195,
         "height": 6195,
-        "mediaType": "image"
+        "mediaType": "image",
+        "carousel": "Aïd al-Adha",
+        "carouselOrder": 0
       },
       {
         "filename": "eid adha-03.jpg",
@@ -69,7 +79,9 @@ const portfolioNewCollections = [
         "thumb": "assets/conceptions25/folders/celebrations-religieuses-07-thumb.webp",
         "width": 6195,
         "height": 6195,
-        "mediaType": "image"
+        "mediaType": "image",
+        "carousel": "Aïd al-Adha",
+        "carouselOrder": 2
       },
       {
         "filename": "رمضان-كريم-2026-PS2.jpg",
@@ -630,21 +642,6 @@ const portfolioNewCollections = [
     "group": "Voyages & découvertes"
   },
   {
-    "id": "conception25-9",
-    "category": "graphisme",
-    "title": "Création graphique",
-    "description": "",
-    "format": "",
-    "image": "assets/conceptions25/conception-09.webp",
-    "thumb": "assets/conceptions25/conception-09-thumb.webp",
-    "width": 2171,
-    "height": 2171,
-    "source": "https://pub-4609d33d3ff049c1b87ea7ea3d3fe54f.r2.dev/Berr-2-02.jpg",
-    "publishedWork": true,
-    "hideCaption": true,
-    "group": "École & orientation"
-  },
-  {
     "id": "conception25-10",
     "category": "graphisme",
     "title": "Création graphique",
@@ -800,20 +797,6 @@ const portfolioNewCollections = [
     "hideCaption": true
   },
   {
-    "id": "conception25-23",
-    "category": "graphisme",
-    "title": "Création graphique",
-    "description": "",
-    "format": "",
-    "image": "assets/conceptions25/conception-23.webp",
-    "thumb": "assets/conceptions25/conception-23-thumb.webp",
-    "width": 3500,
-    "height": 6222,
-    "source": "https://pub-4609d33d3ff049c1b87ea7ea3d3fe54f.r2.dev/Ferme-berrda-Story.jpg",
-    "publishedWork": true,
-    "hideCaption": true
-  },
-  {
     "id": "conception25-24",
     "category": "graphisme",
     "title": "Création graphique",
@@ -838,20 +821,6 @@ const portfolioNewCollections = [
     "width": 2243,
     "height": 3172,
     "source": "https://pub-4609d33d3ff049c1b87ea7ea3d3fe54f.r2.dev/Happy%20Chicken%20PUB_Plan%20de%20travail%201.jpg",
-    "publishedWork": true,
-    "hideCaption": true
-  },
-  {
-    "id": "conception25-26",
-    "category": "graphisme",
-    "title": "Création graphique",
-    "description": "",
-    "format": "",
-    "image": "assets/conceptions25/conception-26.webp",
-    "thumb": "assets/conceptions25/conception-26-thumb.webp",
-    "width": 4486,
-    "height": 6344,
-    "source": "https://pub-4609d33d3ff049c1b87ea7ea3d3fe54f.r2.dev/Happy-Chicken%20Affiche.jpg",
     "publishedWork": true,
     "hideCaption": true
   },
@@ -967,20 +936,6 @@ const portfolioNewCollections = [
     "width": 3363,
     "height": 4756,
     "source": "https://pub-4609d33d3ff049c1b87ea7ea3d3fe54f.r2.dev/PRJ-D%27ex-PS.jpg",
-    "publishedWork": true,
-    "hideCaption": true
-  },
-  {
-    "id": "conception25-37",
-    "category": "graphisme",
-    "title": "Création graphique",
-    "description": "",
-    "format": "",
-    "image": "assets/conceptions25/conception-37.webp",
-    "thumb": "assets/conceptions25/conception-37-thumb.webp",
-    "width": 1760,
-    "height": 2368,
-    "source": "https://pub-4609d33d3ff049c1b87ea7ea3d3fe54f.r2.dev/PRQ-EXCEL-PS2.png",
     "publishedWork": true,
     "hideCaption": true
   },
@@ -4193,7 +4148,9 @@ const portfolioNewCollections = [
     "source": "https://pub-c8a6f650e30d41aeabc5e792c19c1899.r2.dev/Inscriptions/Inscription-scolaire-2027-v3-PS.jpg",
     "publishedWork": true,
     "width": 1183,
-    "height": 1600
+    "height": 1600,
+    "carousel": "Inscriptions ouvertes · 2026/27",
+    "carouselOrder": 1
   },
   {
     "id": "added28-0590f80279fd",
@@ -4208,7 +4165,9 @@ const portfolioNewCollections = [
     "source": "https://pub-c8a6f650e30d41aeabc5e792c19c1899.r2.dev/Inscriptions/Inscription-scolaire-2027-v3-PS2.jpg",
     "publishedWork": true,
     "width": 1183,
-    "height": 1600
+    "height": 1600,
+    "carousel": "Inscriptions ouvertes · 2026/27",
+    "carouselOrder": 0
   },
   {
     "id": "added28-ccb873bafd2e",
@@ -4223,7 +4182,9 @@ const portfolioNewCollections = [
     "source": "https://pub-c8a6f650e30d41aeabc5e792c19c1899.r2.dev/Inscriptions/Inscription-scolaire-2027-v3-PS3.jpg",
     "publishedWork": true,
     "width": 1183,
-    "height": 1600
+    "height": 1600,
+    "carousel": "Inscriptions ouvertes · 2026/27",
+    "carouselOrder": 2
   },
   {
     "id": "added28-1ea897ed6750",
@@ -4238,7 +4199,9 @@ const portfolioNewCollections = [
     "source": "https://pub-c8a6f650e30d41aeabc5e792c19c1899.r2.dev/Inscriptions/Inscription-scolaire-2027-v3-PS4.jpg",
     "publishedWork": true,
     "width": 1183,
-    "height": 1600
+    "height": 1600,
+    "carousel": "Inscriptions ouvertes · 2026/27",
+    "carouselOrder": 3
   },
   {
     "id": "day-01",
@@ -5245,6 +5208,21 @@ const portfolioNewCollections = [
         "2"
       ]
     ]
+  },
+  {
+    "id": "conception25-23",
+    "category": "social",
+    "title": "Ferme Berrada",
+    "description": "",
+    "format": "Communication scolaire",
+    "image": "assets/conceptions25/conception-23.webp",
+    "thumb": "assets/conceptions25/conception-23-thumb.webp",
+    "width": 3500,
+    "height": 6222,
+    "source": "https://pub-4609d33d3ff049c1b87ea7ea3d3fe54f.r2.dev/Ferme-berrda-Story.jpg",
+    "publishedWork": true,
+    "group": "Communication scolaire",
+    "aspect": 0.5625200900032143
   },
   {
     "id": "door-maternelle",

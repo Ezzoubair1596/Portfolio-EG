@@ -1,5 +1,24 @@
 /* Three collection rooms share navigation, but each has its own display language. */
 function browseSafe(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+// Keep the complete images in the catalogue, with a single cover in both gallery views.
+function groupDesignCarousels(items) {
+  const albums = new Map();
+  for (const item of items) {
+    if (!item.carousel) continue;
+    if (!albums.has(item.carousel)) albums.set(item.carousel, []);
+    albums.get(item.carousel).push(item);
+  }
+  if (!albums.size) return items;
+  return items.flatMap(item => {
+    if (!item.carousel) return [item];
+    const gallery = albums.get(item.carousel);
+    if (!gallery) return [];
+    albums.delete(item.carousel);
+    gallery.sort((a, b) => a.carouselOrder - b.carouselOrder);
+    return [{...gallery[0], title:item.carousel, hideCaption:false, folder:true, gallery}];
+  });
+}
+
 function designCollectionGroups(items) {
   const groups = items.filter(project => project.folder).map(project => ({
     name: project.title,
@@ -11,11 +30,11 @@ function designCollectionGroups(items) {
     })).filter(view => !view.hidden).sort((left, right) => Number(right.collectionViewIndex === project.firstView) - Number(left.collectionViewIndex === project.firstView))
   }));
   const taxonomy = [
-    ['Voyages & découvertes', [4, 7, 8, 10, 19, 21, 23, 29, 31, 33, 38, 42, 43, 49, 52, 'added28-b1cb1871d631', 'r2-extra-agadir-sortie', 'r2-extra-zoo-rabat']],
+    ['Voyages & découvertes', [4, 7, 8, 10, 19, 21, 29, 31, 33, 38, 42, 43, 49, 52, 'added28-b1cb1871d631', 'r2-extra-agadir-sortie', 'r2-extra-zoo-rabat']],
     ['Culture & expression', [2, 3, 11, 16, 17, 46, 47, 51, 56, 'r2-extra-projet-personnel']],
     ['Fêtes, commémorations et solidarité', [24, 30, 48, 53, 54, 58]],
-    ['École & orientation', [9, 12, 13, 14, 15, 27, 28, 35, 36, 37, 39, 57, 59, 'added28-ff4ba3d7cff5', 'added28-0590f80279fd', 'added28-ccb873bafd2e', 'added28-1ea897ed6750', 'r2-extra-journee-enseignants', 'r2-extra-orientation-post-bac', 'r2-extra-mohamed-bendouri']],
-    ['Identités visuelles & campagnes', [1, 25, 26, 40, 41]],
+    ['École & orientation', [12, 13, 14, 15, 27, 28, 35, 36, 39, 57, 59, 'added28-ff4ba3d7cff5', 'added28-0590f80279fd', 'added28-ccb873bafd2e', 'added28-1ea897ed6750', 'r2-extra-journee-enseignants', 'r2-extra-orientation-post-bac', 'r2-extra-mohamed-bendouri']],
+    ['Identités visuelles & campagnes', [1, 25, 40, 41]],
     ['Créations sportives', [44, 'club-basket-2026', 'club-foot-2026']]
   ];
   const loose = new Map(items.filter(project => !project.folder).map(project => [project.id, project]));
@@ -33,6 +52,7 @@ function designCollectionGroups(items) {
     for (const project of groupItems) loose.delete(project.id);
   }
   if (loose.size) groups.push({ name: 'Autres créations', items: [...loose.values()] });
+  for (const group of groups) group.items = groupDesignCarousels(group.items);
   return groups;
 }
 const openingFilmOrder = [
@@ -62,7 +82,7 @@ function roomCollections(kind, items) {
   if (kind === 'museum') {
     const collections = designCollectionGroups(unique);
     const allDesigns = collections.flatMap(group => group.cover ? [group.cover] : group.items);
-    const firstDesign = Math.max(0, allDesigns.findIndex(project => project.id === 'r2-extra-projet-personnel'));
+    const firstDesign = Math.max(0, allDesigns.findIndex(project => project.id === 'r2-extra-orientation-post-bac'));
     const orderedDesigns = [...allDesigns.slice(firstDesign), ...allDesigns.slice(0, firstDesign)];
     return [{ name: 'Tous', items: orderedDesigns }, ...collections];
   }
@@ -271,12 +291,13 @@ function mountBrowseBoard(category, items, initialDesignId) {
     ${kind === 'print' ? '</div>' : ''}
     <footer class="room-controls">
       ${kind === 'film' ? '<div class="film-hover-caption" aria-hidden="true"><strong dir="auto"></strong><small>Cliquez pour entrer</small></div>' : ''}
-      ${isGallery ? '<div class="room-caption" aria-live="polite"><strong dir="auto"></strong><span></span></div>' : ''}
+      ${isGallery ? '<div class="room-caption" aria-live="polite"><strong dir="auto"></strong></div>' : ''}
       <div class="room-stepper">
         <button type="button" data-collection-step="-1" aria-label="${isGallery ? 'Création précédente' : 'Page précédente'}">${mediaIcon('left')}</button>
         <button type="button" data-collection-step="1" aria-label="${isGallery ? 'Création suivante' : 'Page suivante'}">${mediaIcon('right')}</button>
       </div>
     </footer>
+    ${isGallery ? '<p class="museum-archive-note">D’autres créations issues des archives seront ajoutées prochainement.</p>' : ''}
   </section>`;
   const root = content.querySelector('.work-room');
   const track = root.querySelector('.room-track');
@@ -342,12 +363,8 @@ function mountBrowseBoard(category, items, initialDesignId) {
   function closeOnOutside(event) {
     if (filterMenu && !filterMenu.hidden && !filter.contains(event.target)) setFilter(false);
   }
-  function updateCaption(project) {
-    if (!caption) return;
-    const groupName = groups[groupIndex].name;
-    caption.querySelector('strong').textContent = kind !== 'museum' && project && !project.hideCaption ? project.title : groupName;
-    const count = `${records.length ? cursor + 1 : 0} / ${records.length}`;
-    caption.querySelector('span').textContent = kind === 'museum' ? count : `${count} · ${groupName}`;
+  function updateCaption() {
+    if (caption) caption.querySelector('strong').textContent = groups[groupIndex].name;
   }
   function updateFilmCaption() {
     const card = [hoveredFilm, focusedFilm].find(node => node?.dataset.onPage === 'true' && track.contains(node));
@@ -475,7 +492,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
     records = query ? group.filter(project => {
       const matches = value => String(value || '').toLocaleLowerCase().includes(query);
       return [project.title, project.filename, project.source, project.group].some(matches)
-        || (isGallery && project.folder && project.gallery.some(view => [view.filename, view.source].some(matches)));
+        || (isGallery && project.folder && project.gallery.some(view => [view.title, view.filename, view.source].some(matches)));
     }) : group;
     cursor = Math.max(0, Math.min(cursor, isGallery ? records.length - 1 : pageCount() - 1));
     root.dataset.roomTotal = records.length;
@@ -598,7 +615,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
       track.innerHTML = visible.map(({ project, slot }) => roomCard(kind, project, slot, project === active, !grid || slot < 4)).join('');
     }
     root.querySelector('.room-empty').hidden = records.length > 0;
-    updateCaption(active);
+    updateCaption();
     for (const step of steps) {
       const next = cursor + Number(step.dataset.collectionStep);
       step.disabled = isGallery ? records.length < 2 : next < 0 || next >= pageCount();

@@ -167,7 +167,7 @@ img[data-preview-late] { opacity:0; }
 @media (max-width:680px) {
   #contenu .print-room .print-collection-rail { grid-row:1; }
   #contenu .film-room .room-groups { width:max-content; justify-self:center; }
-  #contenu .museum-room .room-stage { min-height:clamp(16rem,55svh,36rem); }
+  #contenu .museum-room .room-stage { min-height:clamp(16rem,calc(55svh - 2.5rem),36rem); }
 }
 
 @media (min-width:681px) {
@@ -491,14 +491,29 @@ img[data-preview-late] { opacity:0; }
 .cassette-poster-flight { background:transparent; }
 .cassette-poster-flight img { display:block; width:100%; height:100%; object-fit:contain; }
 
-.material-embed { background:#182721; }
-.material-embed iframe { opacity:0; color-scheme:dark; transition:opacity .28s ease; }
+/* Match the stand document so its transparent canvas shows the studio backdrop. */
+.material-embed iframe { opacity:0; color-scheme:light; transition:opacity .28s ease; }
 .material-embed[data-ready] iframe { opacity:1; }
 .material-embed-cover {
   position:absolute; inset:0; width:100%; height:100%; object-fit:contain;
   pointer-events:none; transition:opacity .28s ease;
 }
 .material-embed[data-ready] .material-embed-cover { opacity:0; }
+
+.museum-archive-note {
+  align-self:center; justify-self:end; margin:0; color:#392338;
+  font:500 clamp(.72rem,.82vw,.9rem)/1.4 var(--sans); text-align:right;
+  max-width:100%; -webkit-user-select:none; user-select:none; pointer-events:none;
+}
+@media (min-width:860px) {
+  .museum-room .museum-archive-note { grid-area:controls; max-width:min(20rem,calc(50% - 8.5rem)); text-wrap:balance; }
+  .museum-room .room-caption { max-width:clamp(7rem,calc(42vw - 17rem),16rem); }
+}
+@media (max-width:859px) {
+  .museum-room .museum-archive-note { font-size:.72rem; text-wrap:balance; }
+}
+.design-carousel-rail.square-designs { --design-height:min(70dvh,40rem,82vw); }
+.design-carousel-rail.square-designs .design-carousel-art { width:min(73%,var(--design-height)); }
 
 .museum-rail-wrap { display:grid; grid-template-rows:minmax(0,1fr); min-width:0; min-height:0; }
 .museum-collection-next { display:none; }
