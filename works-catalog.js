@@ -488,19 +488,6 @@ const portfolioVideoSeries = [
     "image": "assets/r2-extralast/excel-land.webp"
   },
   {
-    "id": "r2-extra-marche-verte-2025",
-    "category": "videos",
-    "title": "La Marche Verte 2025",
-    "language": "fr",
-    "format": "Vidéo",
-    "clip": "https://pub-92719dcbd11041d78516165e5e0b4632.r2.dev/La%20Marche%20Verte%202025.mp4",
-    "aspect": 1.7777777777777777,
-    "publishedWork": true,
-    "lastInGallery": true,
-    "seconds": 239.21,
-    "image": "assets/r2-extralast/marche-verte-2025.webp"
-  },
-  {
     "id": "r2-extra-souk-des-math",
     "category": "videos",
     "title": "Souk des maths",
@@ -515,6 +502,19 @@ const portfolioVideoSeries = [
     "image": "assets/r2-extralast/souk-des-math.webp"
   },
   {
+    "id": "r2-extra-marche-verte-2025",
+    "category": "videos",
+    "title": "La Marche Verte 2025",
+    "language": "fr",
+    "format": "Vidéo",
+    "clip": "https://pub-92719dcbd11041d78516165e5e0b4632.r2.dev/La%20Marche%20Verte%202025.mp4",
+    "aspect": 1.7777777777777777,
+    "publishedWork": true,
+    "lastInGallery": true,
+    "seconds": 239.21,
+    "image": "assets/r2-extralast/marche-verte-2025.webp"
+  },
+  {
     "id": "r2-extra-visite-ensa",
     "category": "videos",
     "title": "Visite pédagogique à l’ENSA",
@@ -525,6 +525,6 @@ const portfolioVideoSeries = [
     "publishedWork": true,
     "lastInGallery": true,
     "seconds": 195.828967,
-    "image": "assets/r2-extralast/visite-ensa.webp"
+    "image": "visite-ensa-140.webp"
   }
 ];

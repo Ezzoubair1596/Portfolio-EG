@@ -59,7 +59,7 @@ const portfolioNewCollections = [
         "height": 6195,
         "mediaType": "image",
         "carousel": "Aïd al-Adha",
-        "carouselOrder": 1
+        "carouselOrder": 0
       },
       {
         "filename": "eid adha-02.jpg",
@@ -70,7 +70,7 @@ const portfolioNewCollections = [
         "height": 6195,
         "mediaType": "image",
         "carousel": "Aïd al-Adha",
-        "carouselOrder": 0
+        "carouselOrder": 1
       },
       {
         "filename": "eid adha-03.jpg",
