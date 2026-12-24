@@ -1,3 +1,40 @@
+// Mobile catalogues select existing works; the reader and playback engine stay independent.
+function pocketCatalogue(root, host, title, rows, choose, searchButton) {
+  const bar = document.createElement('div');
+  bar.className='pocket-bar';
+  bar.innerHTML='<button type="button" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 6h3m3 0h12M3 12h3m3 0h12M3 18h3m3 0h12"/></svg>'+title+mediaIcon('right')+'</button><span></span>';
+  if(host)host.append(bar);
+  const dialog=document.createElement('dialog');
+  dialog.className='pocket-dialog';
+  dialog.setAttribute('aria-label',title);
+  dialog.innerHTML='<header>'+title+'<button type="button" aria-label="Fermer">×</button></header><input type="search" aria-label="Rechercher" placeholder="Rechercher…" dir="auto"><div></div><p hidden>Aucun résultat.</p>';
+  root.append(dialog);
+  const input=dialog.querySelector('input'), body=dialog.querySelector('div');
+  const clean=s=>s.normalize('NFD').replace(/[\p{M}ـ]/gu,'').toLowerCase();
+  function open(focus) {
+    if(!body.children.length) rows.forEach((row,i)=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.innerHTML=row.cover+'<span dir="auto">'+browseSafe(row.title)+'<small>'+browseSafe(row.detail)+'</small></span>';
+      button.dataset.key=clean(row.title+' '+row.detail+' '+(row.extra||''));
+      button.onclick=()=>{dialog.close(); choose(i)};
+      body.append(button);
+    });
+    input.value='';input.oninput();body.scrollTop=0;
+    dialog.showModal();
+    if(focus)input.focus();
+  }
+  input.oninput=()=>{
+    const terms=clean(input.value.trim()).split(/\s+/);
+    for(const b of body.children)b.hidden=!terms.every(t=>b.dataset.key.includes(t));
+    dialog.querySelector('p').hidden=!!body.querySelector('button:not([hidden])');
+  };
+  dialog.querySelector('button').onclick=()=>dialog.close();
+  dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+  bar.querySelector('button').onclick=()=>open(false);
+  if(searchButton)searchButton.onclick=()=>open(true);
+  return i=>bar.querySelector('span').textContent=String(i+1).padStart(2,'0')+' / '+String(rows.length).padStart(2,'0');
+}
 const bookImageCache = new Map();
 const portraitBookCovers = {
   'brochure-langues': 'assets/books/shelf/brochure-langues.webp',
@@ -65,12 +102,61 @@ function mountBookLibrary(category, items, saved) {
     '<p class="library-detail-description"></p><ul class="library-detail-features"></ul><a class="work-link library-read" href="#">Feuilleter ce livre</a></aside></div></section>';
   const details = content.querySelector(".library-details");
   const choices = [...content.querySelectorAll("[data-book-choice]")];
+  const phone=matchMedia('(max-width:680px)');
+  const root=content.querySelector('.book-library-room'), header=root.querySelector('.book-library-heading');
+  const search=document.createElement('button');
+  search.className='phone-search-toggle';search.type='button';search.setAttribute('aria-label','Rechercher un livre');
+  search.innerHTML=searchMark();header.querySelector('.local-nav').append(search);
+  const shelf=root.querySelector('.library-shelves');
+  const dial=document.createElement('div');
+  dial.className='pocket-books';
+  dial.innerHTML=`<div><button aria-label="Livre précédent">${mediaIcon('left')}</button><section aria-live="polite"><h2 dir="auto"></h2><small dir="auto"></small></section><button aria-label="Livre suivant">${mediaIcon('right')}</button></div><a class="work-link" href="#">Feuilleter</a>`;
+  shelf.after(dial);
+  const countBooks=pocketCatalogue(root,header,'Bibliothèque',books.map((b,i)=>({
+    title:b.title,detail:b.format,extra:b.description,cover:choices[i].firstElementChild.outerHTML
+  })),i=>select(books[i]),search);
+  function positionBook(book){
+    const index=books.indexOf(book);
+    countBooks(index);
+    choices.forEach((link,i)=>{
+      const delta=(i-index+books.length)%books.length;
+      link.dataset.place=delta===0?'center':delta===1?'right':delta===books.length-1?'left':'away';
+      if(phone.matches && link.dataset.place!=="away"){const image=link.querySelector("img");if(image)image.loading="eager";}
+    });
+    dial.querySelector('h2').textContent=book.title;
+    dial.querySelector('small').textContent=book.format+' · '+bookPreviewIndices(book).length+(book.language==='ar'?' صفحة':' pages');
+    dial.querySelector('a').href=projectHref(book);
+  }
+  function shiftBook(d){
+    const index=books.findIndex(b=>b.id===selected);
+    select(books[(index+d+books.length)%books.length]);
+  }
+  dial.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>shiftBook(i?1:-1));
+  let start;
+  shelf.addEventListener('touchstart',e=>{start=e.touches.length===1?e.touches[0]:null},{passive:true});
+  shelf.addEventListener('touchend',e=>{
+    if(!phone.matches||!start)return;
+    const end=e.changedTouches[0],dx=end.clientX-start.clientX,dy=end.clientY-start.clientY;
+    start=null;
+    if(Math.abs(dx)>38&&Math.abs(dx)>Math.abs(dy)){
+      if(e.cancelable)e.preventDefault();
+      shiftBook(dx<0?1:-1);
+    }
+  },{passive:false});
+  shelf.addEventListener('click',e=>{
+    const link=e.target.closest('[data-book-choice]');
+    if(phone.matches&&link&&link.dataset.place!=='center'){
+      e.preventDefault(); e.stopPropagation();
+      select(books[choices.indexOf(link)]);
+    }
+  },true);
   let selected = "";
   let motion;
   let warmTimer;
   function select(book, animate = true) {
     if (!book || selected === book.id) return;
     selected = book.id;
+    positionBook(book);
     const arabic = book.language === "ar";
     choices.forEach(link => link.toggleAttribute("data-selected",link.dataset.bookChoice === book.id));
     details.setAttribute("lang",book.language);
@@ -88,7 +174,7 @@ function mountBookLibrary(category, items, saved) {
     if (!navigator.connection?.saveData) warmTimer = setTimeout(() => warmBook(book), 180);
   }
   choices.forEach(link => {
-    const choose = () => select(books.find(book => book.id === link.dataset.bookChoice));
+    const choose = () => !phone.matches && select(books.find(book => book.id === link.dataset.bookChoice));
     link.addEventListener("pointerenter",choose);
     link.addEventListener("focus",choose);
     link.addEventListener("pointerdown",choose);

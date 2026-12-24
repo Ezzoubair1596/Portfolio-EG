@@ -187,8 +187,25 @@ function mountAudioLibrary(category, items, saved) {
   const rowButtons = [...content.querySelectorAll("[data-track-play]")];
 
   const search = content.querySelector(".audio-search input");
-  const releaseSearch = mountCompactSearch(content.querySelector(".listening-room"), search.closest(".room-search"),
-    {title:"Rechercher une création sonore"});
+  const searchRoot=content.querySelector('.listening-room');
+  searchRoot.setAttribute('data-compact-search','');
+  const phoneSearch=document.createElement('button');
+  phoneSearch.type='button';phoneSearch.className='phone-search-toggle';
+  phoneSearch.setAttribute('aria-label','Rechercher une œuvre ou un épisode');
+  phoneSearch.innerHTML=searchMark();
+  searchRoot.querySelector('.local-nav').append(phoneSearch);
+  const results=tracks.map(track=>{
+    const list=playlists.find(l=>l.items.includes(track));
+    return {title:list.id==='mof-stories'?track.format:track.title,detail:list.items.length>1?list.title:list.subtitle,
+      extra:[list.year,track.title,track.chapter,track.format].join(' '),cover:'<img alt="" loading="lazy" src="'+browseSafe(list.image)+'">'};
+  });
+  pocketCatalogue(searchRoot,null,'Rechercher',results,i=>{
+    if(search.value){search.value='';search.dispatchEvent(new Event('input'))}
+    const track=tracks[i], list=playlists.find(l=>l.items.includes(track));
+    if(track!==current){audio.pause();player.hidden=true;select(track)}
+    browse(list);
+    window.scrollTo(0,0);
+  },phoneSearch);
   const searchEmpty = content.querySelector(".audio-search-empty");
   const normalizeSearch = value => String(value ?? "").normalize("NFD")
     .replace(/[\p{M}ـ]/gu, "").replace(/ٱ/g, "ا").toLocaleLowerCase();
@@ -205,10 +222,48 @@ function mountAudioLibrary(category, items, saved) {
   let beforeSearch;
   let searching = false;
 
+  const room=content.querySelector('.listening-room');
+  const showIndex=pocketCatalogue(room,room.querySelector('.audio-masthead'),'Tous les titres',
+    playlists.map(list=>({title:list.title,detail:list.subtitle,extra:list.items.map(t=>t.title+' '+t.chapter).join(' '),
+      cover:'<img loading="lazy" alt="" src="'+browseSafe(list.image)+'">'})),i=>openList(i));
+  function openList(i){
+    if(search.value){search.value='';search.dispatchEvent(new Event('input'))}
+    albums[i].click();
+    window.scrollTo(0,0);
+  }
+  const other=room.querySelector('.audio-collections');
+  const originalLabel=other.querySelector("h2").textContent;
+  const lists=sections.map((section,i)=>{
+    const list=playlists[i], deck=section.querySelector('.audio-deck');
+    section.classList.toggle('single-work',list.items.length===1);
+    const label=document.createElement('div');label.className='deck-name';
+    label.innerHTML='<span>En écoute</span><strong dir="rtl"></strong>';
+    deck.prepend(label);
+    section.append(deck);
+    const heading=document.createElement('h3');
+    heading.className='episodes-name';heading.dir='rtl';
+    section.querySelector('ol').before(heading);
+    return {section,heading,label:label.lastChild};
+  });
+  function refreshPhone(){
+    if(!phoneLayout.matches)return;
+    const i=playlists.indexOf(displayedList);
+    if(i<0)return;
+    showIndex(i);
+    room.toggleAttribute('data-series',displayedList.items.length>1);
+    const queue=matches.get(displayedList.id)||displayedList.items;
+    const selected=queue.includes(current)?current:queue[0];
+    const n=displayedList.items.indexOf(selected);
+    const name=displayedList.id==='mof-stories'?selected.format:selected.title;
+    lists[i].label.textContent=(displayedList.items.length>1?String(n+1).padStart(2,'0')+' · ':'')+name;
+    lists[i].heading.textContent='الحلقات ('+queue.length+')';
+    lists[i].section.querySelectorAll('li').forEach((li,j)=>li.toggleAttribute('data-cued',j===n));
+  }
   function browse(list) {
     displayedList = list;
     albums.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.listSelect === list?.id)));
     sections.forEach(section => { section.hidden = section.dataset.audioList !== list?.id; });
+    refreshPhone();
     syncDeck();
   }
   let current = tracks.find(track => track.id === saved?.audioTrack) ?? tracks[0];
@@ -357,6 +412,7 @@ function mountAudioLibrary(category, items, saved) {
       activeList = playlists.find(list => list.items.includes(track));
       audio.src = track.audio;
     }
+    refreshPhone();
     player.dataset.track = track.id;
     player.dataset.playlist = activeList.title;
     const info = player.querySelector(".playing-track");
@@ -408,6 +464,7 @@ function mountAudioLibrary(category, items, saved) {
 
   albums.forEach(button => button.addEventListener("click", () => {
     const list = playlists.find(work => work.id === button.dataset.listSelect);
+    if(phoneLayout.matches && list!==activeList){audio.pause();player.hidden=true;select(list.items[0]);}
     browse(list);
     if (!searching && list.intro && !introduced.has(list.id)) launchOpening(list);
   }));
@@ -463,7 +520,7 @@ function mountAudioLibrary(category, items, saved) {
     else syncButtons();
   });
   disposeView = () => {
-    releaseSearch();
+
     disposed = true;
     phoneLayout.removeEventListener("change", adaptPicker);
     ++playRequest;
@@ -474,6 +531,8 @@ function mountAudioLibrary(category, items, saved) {
     player.remove();
   };
   function adaptPicker() {
+    other.querySelector("h2").textContent=phoneLayout.matches?"أعمال أخرى":originalLabel;
+    refreshPhone();
     content.querySelector(".audio-picker").append(...(phoneLayout.matches ? [...albums].reverse() : albums));
     syncDeck();
   }
