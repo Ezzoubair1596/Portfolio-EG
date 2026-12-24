@@ -579,3 +579,30 @@ img[data-preview-late] { opacity:0; }
 :root[data-mobile-performance] .portal:not([hidden]) :is(.portal-panel,.portal-display,.portal-title,.portal-field) {
   will-change:transform,opacity;
 }
+
+/* Design graphique — collection header only */
+#contenu .museum-masthead .collection-heading .scene-title {
+  font-family:"Portfolio Inter",sans-serif; font-weight:850; letter-spacing:-.047em;
+  text-transform:none; white-space:nowrap; color:#200d28;
+  font-size:min(4.6vw,3.75rem); background:none; -webkit-text-fill-color:currentColor;
+}
+#contenu .museum-masthead .scene-title::after { content:"."; color:#9743ed; }
+#contenu .museum-masthead .collection-emblem-slot {
+  background:url("design-nib.svg") center/contain no-repeat;
+  filter:drop-shadow(0 4px 4px #44183a33);
+}
+#contenu .museum-masthead .collection-emblem { visibility:hidden; }
+@media(max-width:680px) {
+  #contenu .museum-masthead .collection-signature {
+    display:grid; grid-template-columns:1fr auto; grid-template-rows:auto auto;
+    grid-template-areas:"heading pen" "subtitle subtitle"; width:100%; gap:.38rem 0; text-align:left;
+  }
+  #contenu .museum-masthead .collection-heading .scene-title {
+    grid-area:heading; white-space:normal; width:min-content; max-width:none;
+    line-height:1; font-size:min(12.2vw,clamp(1.35rem,calc(15svh - 62px),4rem)); justify-self:start; text-align:left;
+  }
+  #contenu .museum-masthead .collection-emblem-slot {
+    grid-area:pen; align-self:center; width:min(22vw,clamp(2.7rem,calc(27svh - 108px),7rem)); height:auto; aspect-ratio:1;
+  }
+  #contenu .museum-masthead .scene-copy { grid-area:subtitle; justify-self:start; }
+}
