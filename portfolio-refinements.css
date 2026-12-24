@@ -901,6 +901,14 @@ img[data-preview-late] { opacity:0; }
  #contenu .listening-room .audio-list-info .playlist-count{display:none}
  #contenu .listening-room .audio-list-info .audio-work-subtitle{width:100%;display:block;text-align:right;white-space:nowrap;font-weight:500;line-height:1.6}
  #contenu .listening-room .audio-inline-year{display:inline}
- #contenu .listening-room :is(.audio-list-info h2,.audio-work-subtitle,.audio-work-note,.replay-opening,.audio-album-name strong,.audio-album-name small,.episodes-name,.track-label strong,.track-label small,.deck-name strong,.pocket-dialog div strong,.pocket-dialog div small,.pocket-dialog input){font-family:"Portfolio Arabic",var(--sans);letter-spacing:0}
+ #contenu .listening-room :is(.audio-list-info h2,.audio-work-subtitle,.audio-work-note,.replay-opening,.audio-album-name strong,.audio-album-name small,.episodes-name,.track-label strong,.track-label small,.deck-name strong,.pocket-dialog div button>span[dir=auto],.pocket-dialog div small,.pocket-dialog input){font-family:"Portfolio Arabic",var(--sans);letter-spacing:0}
  #contenu .listening-room .track-label :is(strong,small){line-height:1.5}
+}
+@media (max-width:680px){
+ #contenu .listening-room .audio-list-info .audio-work-actions{width:100%}
+ #contenu .listening-room .audio-work-actions .replay-opening{margin-right:auto;margin-left:0}
+ #contenu .listening-room .audio-deck-controls .playlist-launch{
+   box-sizing:border-box;width:48px;height:48px;min-width:48px;min-height:48px;
+   flex:none;aspect-ratio:1;border-radius:50%;padding:0;
+ }
 }
