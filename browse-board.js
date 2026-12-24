@@ -313,6 +313,77 @@ function mountBrowseBoard(category, items, initialDesignId) {
   const filterToggle = filter?.querySelector('.room-filter-toggle');
   const filterMenu = filter?.querySelector('.room-filter-menu');
 
+  let galleryGrid = false;
+  let syncPhoneGallery;
+  if (isGallery) {
+    const toolbar = document.createElement('div');
+    toolbar.className = 'design-toolbar';
+    toolbar.innerHTML = `<label><span></span>${mediaIcon('right')}<select aria-label="Collections"></select></label>
+      <button type="button" aria-label="Grille"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button>
+      <button type="button" aria-label="Carrousel"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="1"/></svg></button>`;
+    root.querySelector('.museum-sidebar').append(toolbar);
+    const select = toolbar.querySelector('select');
+    groups.forEach((group,i) => select.add(new Option(i ? group.name : 'Toutes les collections',i)));
+    select.onchange = () => tabs[select.selectedIndex].click();
+    const modes = toolbar.querySelectorAll('button');
+    const tiles = document.createElement('div');
+    tiles.className = 'design-tiles';
+    stage.after(tiles);
+    const meter = document.createElement('span');
+    meter.className='design-meter';
+    meter.setAttribute('aria-hidden','true');
+    meter.innerHTML='<i></i>'.repeat(4);
+    steps[0].after(meter);
+    modes.forEach((button,i) => button.onclick = () => {
+      if (galleryGrid === !i) return;
+      galleryGrid = !i;
+      render();
+      if (galleryGrid && cursor) {
+        const target = tiles.querySelector('[data-index="'+cursor+'"]');
+        if (target) tiles.scrollTop = target.offsetTop;
+      }
+    });
+    tiles.onclick = event => {
+      const tile = event.target.closest('[data-index]');
+      if (!tile || !plainActivation(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      cursor = Number(tile.dataset.index);
+      openInlinePreview(tile,records[cursor]);
+    };
+    syncPhoneGallery = () => {
+      if (!smallScreen.matches) galleryGrid = false;
+      root.toggleAttribute('data-tiles',galleryGrid);
+      select.selectedIndex = groupIndex;
+      toolbar.querySelector('span').textContent = select.options[groupIndex].text;
+      modes.forEach((button,i) => button.setAttribute('aria-pressed',String(galleryGrid === !i)));
+      [...meter.children].forEach((mark,i) => mark.classList.toggle('current',i === cursor % 4));
+      if (!galleryGrid) { tiles.replaceChildren(); return; }
+      const columns = [document.createElement('div'),document.createElement('div')];
+      const heights = [0,0];
+      records.forEach((project,i) => {
+        const column = heights[0] <= heights[1] ? 0 : 1;
+        const ratio = designAspect(project);
+        heights[column] += 1/ratio;
+        const link = document.createElement('a');
+        link.href = projectHref(project);
+        link.dataset.index = i;
+        link.setAttribute('aria-label',project.title);
+        link.style.aspectRatio = String(ratio);
+        const photo = new Image();
+        photo.loading = 'lazy';
+        photo.decoding = 'async';
+        photo.alt = project.title;
+        photo.src = project.thumb || project.gallery?.find(v=>v.image===project.image)?.thumb || projectImage(project);
+        link.append(photo);
+        if (project.folder) link.insertAdjacentHTML('beforeend',collectionStackIcon());
+        columns[column].append(link);
+      });
+      tiles.replaceChildren(...columns);
+      tiles.scrollTop = 0;
+    };
+  }
+
   let railObserver;
   if (isGallery) {
     const rail = root.querySelector('.museum-collections');
@@ -616,6 +687,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
     }
     root.querySelector('.room-empty').hidden = records.length > 0;
     updateCaption();
+    syncPhoneGallery?.();
     for (const step of steps) {
       const next = cursor + Number(step.dataset.collectionStep);
       step.disabled = isGallery ? records.length < 2 : next < 0 || next >= pageCount();
@@ -745,7 +817,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
   });
   steps.forEach(button => button.addEventListener('click', () => move(Number(button.dataset.collectionStep))));
   function onRoomKey(event) {
-    if (mobileGrid()) return;
+    if (mobileGrid() || galleryGrid) return;
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
     if (event.target?.isContentEditable || event.target?.closest?.('input,textarea,select,[contenteditable],[role="dialog"]')) return;
     if (document.querySelector('dialog[open]') || (filterMenu && !filterMenu.hidden)) return;

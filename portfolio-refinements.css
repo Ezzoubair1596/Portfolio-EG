@@ -606,3 +606,57 @@ img[data-preview-late] { opacity:0; }
   }
   #contenu .museum-masthead .scene-copy { grid-area:subtitle; justify-self:start; }
 }
+.design-toolbar,.design-meter,.design-tiles {display:none}
+@media(max-width:680px){
+#contenu .museum-room {
+ --phone-gutter:4vw; padding:0 4vw max(2.8svh,env(safe-area-inset-bottom));gap:0;
+ grid-template-rows:auto auto minmax(0,1fr) auto auto;height:100dvh; min-height:460px;
+ color:#230f2b; font-family:"Portfolio Inter",sans-serif;
+}
+#contenu .museum-backdrop {background:radial-gradient(ellipse at 8% 5%,#f9e9f7 0%,#ebd2eb 36%,transparent 76%),linear-gradient(145deg,#e3c6e4,#b984b6 70%,#6c326e)}
+#contenu .museum-grid {background:none;mask-image:linear-gradient(90deg,#000,transparent 67%)}
+#contenu .museum-grid::before {background-image:linear-gradient(#ffffff40 1px,transparent 1px),linear-gradient(90deg,#ffffff40 1px,transparent 1px);background-size:5.6vw 5.6vw;opacity:.6}
+#contenu .museum-room::after {background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 720'%3E%3Cg fill='none' stroke='white' stroke-width='.6'%3E%3Cpath d='M-4 276Q100 304 194 484T400 547M400 248Q300 267 250 352'/%3E%3Cpath d='M368 254h4v4h-4zM365 578h4v4h-4z'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat; opacity:.48}
+#contenu .museum-masthead,#contenu .museum-masthead .collection-heading {gap:0;margin:0;padding:0}
+#contenu .museum-masthead .local-nav {justify-content:space-between;height:clamp(40px,5.45svh,58px);border-bottom:1px solid;align-items:center;margin:0}
+#contenu .museum-masthead :is(.home-link,.home-mark,.phone-search-toggle) {background:none;border:0;box-shadow:none;color:#200d28;backdrop-filter:none;padding:0;margin:0}
+#contenu .museum-masthead .home-link {font:600 min(3.55vw,18px) "Portfolio Inter",sans-serif;gap:5px}
+#contenu .museum-masthead .home-mark {margin-left:-8px}
+#contenu .museum-masthead .phone-search-toggle {margin-right:-10px}
+#contenu .museum-masthead :is(.home-mark,.phone-search-toggle) svg {width:30px;height:30px}
+#contenu .museum-masthead .collection-signature {padding:min(2.8vw,1.6svh) 0;gap:.65svh 0;margin:0}
+#contenu .museum-masthead .collection-heading .scene-title {width:min(62vw,35svh,360px);aspect-ratio:586/211;position:relative;font-size:min(12vw,6.6svh);line-height:.9;color:transparent;background:url(design-heading.svg) left center/contain no-repeat}
+#contenu .museum-masthead .scene-title::after {content:none}
+#contenu .museum-masthead .scene-copy {font:400 min(3.7vw,2.1svh,19px)/1.18 "Portfolio Inter",sans-serif;letter-spacing:-.035em;color:#25132c}
+#contenu .museum-masthead .collection-emblem-slot {width:min(23vw,13svh,120px);transform:translateY(5%)}
+#contenu .museum-room .museum-rail-wrap,#contenu .museum-room .room-caption,#contenu .museum-podium {display:none}
+.design-toolbar {display:flex;align-items:center;height:clamp(42px,5.8svh,64px);border-block:1px solid;gap:5px}
+.design-toolbar label {flex:1;display:flex;align-items:center;gap:10px;position:relative;min-width:0;height:100%;font-weight:700;font-size:min(3.5vw,18px);letter-spacing:-.03em}
+.design-toolbar span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.design-toolbar svg {width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;flex:none}
+.design-toolbar label svg {transform:rotate(90deg)}
+.design-toolbar select {position:absolute;inset:0;width:100%;opacity:0;font-size:16px}
+.design-toolbar label:focus-within {outline:2px solid #804692}
+.design-toolbar button {display:grid;place-items:center;color:inherit;width:40px;height:100%;border:0;background:none;position:relative}
+.design-toolbar button[aria-pressed=true] svg {border-radius:5px;background:#d7a4eb;box-shadow:0 0 0 5px #d7a4eb}
+.design-toolbar button+button:before {content:"";position:absolute;left:-3px;height:45%;border-left:1px solid}
+#contenu .museum-room .room-stage {min-height:0;--gallery-portrait-width:60cqw;--gallery-max-height:48svh;--gallery-floor:3.6svh;mask-image:none}
+#contenu .museum-room .museum-piece[data-active=true] {inset-block:0;margin-block:auto}
+#contenu .museum-room .museum-piece:not([data-active=true]) {--piece-limit:36cqw;bottom:17%;max-height:58%;opacity:.77}
+#contenu .museum-room .room-controls {padding:2px 10px;border:1px solid #fff9;border-radius:80px;background:#ffe8ff50;box-shadow:inset 0 0 12px #fff6,0 5px 16px #390b3726;gap:0;backdrop-filter:none}
+#contenu .museum-room .room-stepper {display:flex;align-items:center;gap:10px}
+#contenu .museum-room .room-stepper button {width:42px;height:42px;display:grid;place-items:center;box-shadow:none;border:none;background:radial-gradient(circle,#481441 48%,transparent 50%);color:white;padding:0}
+#contenu .museum-room .room-stepper svg {width:15px;height:15px}
+.design-meter {display:flex;gap:5px}
+.design-meter i {width:15px;height:4px;border-radius:8px;background:#74376a63}
+.design-meter i.current {background:#5a165a;width:22px}
+#contenu .museum-room .museum-archive-note {margin:2.1svh 0 0;text-shadow:0 1px 3px #360b37a1;font-size:min(2.73vw,13px)}
+#contenu .museum-room[data-tiles]:not([data-room-total="0"]) :is(.room-stage,.room-controls) {display:none}
+.museum-room[data-tiles]:not([data-room-total="0"]) .design-tiles {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;position:relative;overflow:auto;padding:12px 0;scrollbar-width:none;grid-row:3/5;touch-action:pan-y}
+.design-tiles a {display:block;position:relative;border-radius:6px;overflow:hidden;background:#ffffff4a;margin-bottom:9px}
+.design-tiles img {width:100%;height:100%;object-fit:contain}
+.design-tiles svg {position:absolute;right:6px;top:6px;width:20px;color:white;filter:drop-shadow(0 1px 2px black)}
+}
+@media (max-width:680px) and (forced-colors:active) {
+  #contenu .museum-masthead .collection-heading .scene-title {background:none;color:CanvasText;-webkit-text-fill-color:currentColor}
+}
