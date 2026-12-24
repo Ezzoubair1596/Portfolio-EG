@@ -506,9 +506,11 @@ function localNavigation(category, project = false) {
 }
 
 function sceneTitle(category) {
+  const lines = {videos:['Vidéos &','créations'],social:['Réseaux','sociaux'],objets:['Packaging','& textile'],imprimes:['Imprimés &','signalétique']}[category.id];
+  const title = lines ? lines[0] + ' <span class="headline-line">' + lines[1] + '</span>' : category.name;
   return `<div class="collection-signature">
     <span class="collection-emblem-slot"><img class="collection-emblem" src="${worldIconPath(category.id)}" alt=""></span>
-    <h1 class="scene-title" id="title" tabindex="-1">${category.name}</h1>
+    <h1 class="scene-title" id="title" tabindex="-1">${title}</h1>
     <p class="scene-copy">${category.id === "social" ? 'Designs et vidéos en 9:16<span class="social-detail-tail">, pensés pour le téléphone</span>.' : category.detail}</p>
   </div>`;
 }
@@ -525,6 +527,8 @@ function searchMark() {
 }
 
 function mountCompactSearch(root, field, {title = "Rechercher une création", chooseCollection = false} = {}) {
+  trackCollectionInput(root);
+  const releasePicker = root.matches('.film-room,.print-room,.material-room,.social-gallery') ? mobileCollectionBar(root) : null;
   const nav = root.querySelector(".collection-heading > .local-nav");
   const input = field.querySelector("input");
   const control = document.createElement("button");
@@ -581,6 +585,7 @@ function mountCompactSearch(root, field, {title = "Rechercher une création", ch
   const closeOnDesktop = () => { if (!phone.matches && dialog.open) dialog.close(); };
   phone.addEventListener("change", closeOnDesktop);
   return () => {
+    releasePicker?.();
     phone.removeEventListener("change", closeOnDesktop);
     if (dialog.open) dialog.close();
   };
@@ -1927,4 +1932,71 @@ if (getCategory(location.hash.slice(1).split("/")[0])) {
 } else {
   renderRoute({focus:false});
   mountSiteIntro(categories, worldIconPath, reducedMotion);
+}
+
+// The native picker mirrors the existing filters, including choices made in search.
+function mobileCollectionBar(root) {
+  const product = root.matches('.material-room');
+  const social = root.matches('.social-gallery');
+  const print = root.matches('.print-room');
+  const host = root.querySelector('.room-nav,.social-platforms,.material-rail');
+  const rail = host.querySelector(product ? '.material-rail-strip' : social ? '.social-collection-rail' : print ? '.print-collection-rail' : '.room-groups');
+  const buttons = [...rail.querySelectorAll('button')];
+  const label = document.createElement('label');
+  label.className = 'mobile-picker';
+  label.innerHTML = '<span></span>' + mediaIcon('right') + '<select aria-label="Collections"></select>';
+  const select = label.querySelector('select');
+  const output = label.querySelector('span');
+  buttons.forEach((button,index) => {
+    const title = button.querySelector('span:last-of-type').textContent.trim();
+    select.add(new Option(!index && !product ? 'Toutes les collections' : title, index));
+  });
+  function sync() {
+    const active = buttons.findIndex(button => button.getAttribute('aria-pressed') === 'true');
+    select.selectedIndex = Math.max(active,0);
+    output.textContent = select.options[select.selectedIndex].text;
+  }
+  select.onchange = () => buttons[select.selectedIndex].click();
+  host.prepend(label);
+  sync();
+  const observer = new MutationObserver(sync);
+  observer.observe(rail,{subtree:true,attributeFilter:['aria-pressed']});
+  return () => observer.disconnect();
+}
+
+function mountPackagingSearch(room, projects, buttons) {
+  const field = document.createElement('div');
+  field.hidden = true;
+  field.className = 'package-search';
+  field.innerHTML = '<input type="search" aria-label="Rechercher un projet" placeholder="Rechercher un projet…"><div></div><p hidden>Aucun résultat.</p>';
+  room.append(field);
+  const input = field.querySelector('input');
+  const normalize = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const options = projects.map((item,i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = item.title;
+    button.onclick = () => {
+      buttons[i].click();
+      field.closest('dialog').close();
+    };
+    field.querySelector('div').append(button);
+    const key = normalize([item.title,item.shortTitle,item.subtitle,item.description,...(item.options || []).map(o=>o.title)].join(' '));
+    return {button,key};
+  });
+  input.oninput = () => {
+    const query = normalize(input.value.trim());
+    options.forEach(({button,key}) => button.hidden = !key.includes(query));
+    field.querySelector('p').hidden = options.some(o=>!o.button.hidden);
+  };
+  return mountCompactSearch(room,field,{title:'Rechercher un projet',chooseCollection:true});
+}
+
+// A native select can retain focus after its picker is dismissed.
+function trackCollectionInput(root) {
+  root.addEventListener('pointerdown', () => root.setAttribute('data-pointer-mode',''), {capture:true,passive:true});
+  root.addEventListener('keydown', () => root.removeAttribute('data-pointer-mode'), true);
+  root.addEventListener('focusin', event => {
+    if (event.target.matches(':focus-visible') && !event.target.matches('select')) root.removeAttribute('data-pointer-mode');
+  });
 }

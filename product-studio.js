@@ -336,5 +336,6 @@ function mountProductStudio(category,items,saved,loadViewerModule=loadProductVie
  const activeDockProject = dockProjects.find(button => button.dataset.material === current.id);
  if (activeDockProject) dockStrip.scrollLeft = Math.max(0, activeDockProject.offsetLeft - dockStrip.clientWidth / 2);
  syncDockArrows();
- disposeView=()=>{window.removeEventListener('message', showReadyStand);disposed=true;++revision;dockObserver.disconnect();viewer?.dispose();};
+ const releaseSearch = mountPackagingSearch(room,collections,dockProjects);
+ disposeView=()=>{releaseSearch();window.removeEventListener('message', showReadyStand);disposed=true;++revision;dockObserver.disconnect();viewer?.dispose();};
 }
