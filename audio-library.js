@@ -133,7 +133,7 @@ function mountAudioLibrary(category, items, saved) {
             <div class="audio-list-info">
               <p class="playlist-count"><span>${list.year}</span><span>${count(list)}</span></p>
               <h2 id="heading-${list.id}">${list.title}</h2>
-              <p class="audio-work-subtitle">${list.subtitle}</p>
+              <p class="audio-work-subtitle">${list.subtitle}<span class="audio-inline-year"> · <bdi>${list.year}</bdi></span></p>
               ${list.note ? `<p class="audio-work-note">${list.note}</p>` : ""}
               <div class="audio-work-actions">
                 <button type="button" class="playlist-launch desktop-list-launch" data-list-start="${list.id}" aria-label="استمع إلى ${list.title}"><span class="play-mark" aria-hidden="true"></span><span data-list-action>استمع الآن</span></button>
@@ -224,7 +224,7 @@ function mountAudioLibrary(category, items, saved) {
 
   const room=content.querySelector('.listening-room');
   const showIndex=pocketCatalogue(room,room.querySelector('.audio-masthead'),'Tous les titres',
-    playlists.map(list=>({title:list.title,detail:list.subtitle,extra:list.items.map(t=>t.title+' '+t.chapter).join(' '),
+    playlists.map(list=>({title:list.title,detail:list.subtitle+' · '+list.year,extra:list.items.map(t=>t.title+' '+t.chapter).join(' '),
       cover:'<img loading="lazy" alt="" src="'+browseSafe(list.image)+'">'})),i=>openList(i));
   function openList(i){
     if(search.value){search.value='';search.dispatchEvent(new Event('input'))}
@@ -533,7 +533,6 @@ function mountAudioLibrary(category, items, saved) {
   function adaptPicker() {
     other.querySelector("h2").textContent=phoneLayout.matches?"أعمال أخرى":originalLabel;
     refreshPhone();
-    content.querySelector(".audio-picker").append(...(phoneLayout.matches ? [...albums].reverse() : albums));
     syncDeck();
   }
   phoneLayout.addEventListener("change", adaptPicker);
