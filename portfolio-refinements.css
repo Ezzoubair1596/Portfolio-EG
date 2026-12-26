@@ -1199,3 +1199,53 @@ img[data-preview-late] { opacity:0; }
 @media (min-width:681px) {
   #contenu .listening-room .track-number .play-mark {display:none}
 }
+
+
+/* Keep the return control attached to the proof, regardless of page format. */
+#work-preview[data-print-work][data-media-type="folder"]{
+  width:100vw; max-width:100vw; margin:auto;
+  --proof-limit:min(76dvh,max(5rem,calc(100dvh - 10rem)));
+}
+#work-preview[data-print-work][data-media-type="folder"] .preview-shell{
+  position:relative; margin:auto; grid-template-columns:minmax(0,1fr);
+  width:min(100%,max(18rem,calc(var(--proof-limit) * var(--proof-aspect,1.4) + 1.4rem + 2px)));
+}
+#work-preview[data-print-work] .preview-body{width:100%;grid-template-columns:minmax(0,1fr)}
+#work-preview[data-print-work] .print-proof.open-work-folder{width:100%;--proof-limit:inherit}
+#work-preview[data-print-work] .preview-actions{
+  position:absolute;top:.65rem;right:.65rem;z-index:6;
+}
+#work-preview[data-print-work] .preview-actions button{background:rgba(27,23,23,.86);color:#fff}
+#contenu .audio-list-info .audio-title-start:disabled{
+  opacity:1;cursor:default;-webkit-text-fill-color:currentColor;
+}
+.book-video-stage header h2{
+  font:700 clamp(1.12rem,2vw,1.85rem)/1.23 "Portfolio Inter",sans-serif;
+  letter-spacing:-.035em;text-align:left;text-wrap:balance;min-width:0;overflow-wrap:anywhere;
+}
+.book-video-stage header h2:lang(ar){
+  font-family:"Portfolio Arabic",sans-serif;line-height:1.55;letter-spacing:normal;
+}
+.book-video-stage header button{flex:none}
+.book-video-stage :is([data-book-video-close],[data-book-video-skip]){
+  font-family:"Portfolio Inter",sans-serif;font-weight:600;
+}
+@media(min-width:681px){
+  #contenu .published-book-page .reader-topbar{gap:clamp(2rem,4vw,5rem)}
+  #contenu .published-book-page .reader-book-name{min-width:0;text-align:left}
+  #contenu .published-book-page .reader-video-actions{direction:ltr;justify-content:flex-start}
+  #contenu .published-book-page .reader-book-name h1{white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
+}
+@media(max-width:680px) and (prefers-reduced-motion:no-preference){
+  #contenu .home[data-intro-arrival="portrait"][data-network-ready] .node{
+    animation-delay:calc(var(--delay) * 2.2);animation-duration:.48s;animation-fill-mode:both;
+  }
+}
+/* A fixed caption track keeps every slide on the same baseline. */
+#contenu .social-gallery .social-piece{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 3.9rem;align-content:start;
+}
+#contenu .social-gallery .social-caption{min-height:0}
+@media(max-width:680px){
+  #contenu .social-gallery .social-piece{grid-template-rows:auto 2.2rem}
+}

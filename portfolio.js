@@ -212,17 +212,18 @@ function mountNetwork() {
     photo.src = `assets/worlds/home-previews/${world}.webp`;
   }
   if (!phoneNavigation && matchMedia("(any-hover: hover)").matches && !navigator.connection?.saveData) {
-    if (!conserveResources) studioScenes.forEach(scene => loadStudioScene(scene));
-    else if (!navigator.connection?.saveData) {
-      // Leave first paint and the intro free for the actual icons.
-      let index = 0;
-      const warm = () => {
-        if (!home.isConnected || index >= studioScenes.length) return;
-        loadStudioScene(studioScenes[index++]);
-        if (index < studioScenes.length) setTimeout(warm, 280);
-      };
-      setTimeout(warm, 2200);
-    }
+    // Leave first paint and the intro free for the actual icons.
+    let index = 0;
+    const warm = () => {
+      if (!home.isConnected || index >= studioScenes.length) return;
+      if (document.hidden || home.hasAttribute('data-intro-arrival')) {
+        setTimeout(warm, 500);
+        return;
+      }
+      loadStudioScene(studioScenes[index++]);
+      if (index < studioScenes.length) setTimeout(warm, conserveResources ? 550 : 280);
+    };
+    setTimeout(warm, 2200);
   }
   const network = home.querySelector(".network");
   const canvas = network.querySelector("canvas");
@@ -247,7 +248,7 @@ function mountNetwork() {
     lineStart = performance.now() + 650;
     if (!canvas.clientWidth) home.setAttribute("data-network-ready", "");
     else redraw();
-    arrivalCleanup = setTimeout(() => home.removeAttribute("data-intro-arrival"), 2650);
+    arrivalCleanup = setTimeout(() => home.removeAttribute("data-intro-arrival"), phoneNavigation ? 2900 : 2650);
   }
   home.addEventListener("portfolio-arrival", beginArrival, {once:true});
 
@@ -1354,10 +1355,11 @@ function visiblePreviewImages(root) {
 function groupLatePreviews(images) {
   const late = images.filter(image => image.isConnected && !image.complete);
   if (!late.length) return;
-  for (const image of late) image.setAttribute("data-preview-late", "");
-  Promise.allSettled(late.map(imageDecoded)).then(() => {
-    for (const image of late) image.removeAttribute("data-preview-late");
-  });
+  for (const image of late) {
+    image.setAttribute("data-preview-late", "");
+    const reveal = () => image.removeAttribute("data-preview-late");
+    imageDecoded(image).then(reveal, reveal);
+  }
 }
 
 function waitForPreviews(ready, minimum, maximum) {

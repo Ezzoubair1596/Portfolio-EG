@@ -146,8 +146,8 @@ function roomCategoryControls(kind, groups) {
     <button class="print-rail-step" type="button" data-rail-step="1" aria-label="Collections suivantes">${mediaIcon('right')}</button></div>`;
 }
 
-function roomArtwork(project, source = project.thumb || projectImage(project), loading = 'eager', priority = 'auto') {
-  return `<div class="room-art art"><img src="${browseSafe(source)}" alt="" loading="${loading}" fetchpriority="${priority}" decoding="async" draggable="false"></div>`;
+function roomArtwork(project, source = project.thumb || projectImage(project), loading = 'eager', priority = 'auto', deferPrint = false) {
+  return `<div class="room-art art"><img ${deferPrint ? 'data-print-src' : 'src'}="${browseSafe(source)}" alt="" loading="${loading}" fetchpriority="${priority}" decoding="async" draggable="false"></div>`;
 }
 
 function printAspect(project) {
@@ -226,7 +226,7 @@ function roomCard(kind, project, slot, isActive, priorityCover) {
     const cover = galleryImageDimensions[project.image];
     const coverAspect = cover ? cover[0] / cover[1] : aspect;
     appearance = `--tab-level:${slot};--print-aspect:${aspect};--proof-cover-aspect:${coverAspect}`;
-    presentation = `<div class="file-cover">${roomArtwork(project, project.thumb || project.image, priorityCover ? 'eager' : 'lazy')}</div>
+    presentation = `<div class="file-cover">${roomArtwork(project, project.thumb || project.image, priorityCover ? 'eager' : 'lazy', 'auto', !priorityCover && 'IntersectionObserver' in window)}</div>
       <span class="file-tab">${browseSafe(project.group || 'Création')}</span>
       <span class="file-name" dir="auto">${title}</span>`;
   }
@@ -323,6 +323,16 @@ function mountBrowseBoard(category, items, initialDesignId) {
   </section>`;
   const root = content.querySelector('.work-room');
   const track = root.querySelector('.room-track');
+  const printObserver = kind === 'print' && 'IntersectionObserver' in window
+    ? new IntersectionObserver((entries, observer) => {
+        for (const {target, isIntersecting} of entries) {
+          if (!isIntersecting || !target.isConnected || !target.dataset.printSrc) continue;
+          observer.unobserve(target);
+          target.src = target.dataset.printSrc;
+          target.removeAttribute('data-print-src');
+        }
+      }, {rootMargin:'400px 0px', scrollMargin:'350px 0px'})
+    : null;
   const stage = root.querySelector('.room-stage');
   const pressWindow = root.querySelector('.press-window');
   const caption = root.querySelector('.room-caption');
@@ -710,7 +720,9 @@ function mountBrowseBoard(category, items, initialDesignId) {
       }
       trimGalleryCache();
     } else {
+      printObserver?.disconnect();
       track.innerHTML = visible.map(({ project, slot }) => roomCard(kind, project, slot, project === active, !grid || slot < 4)).join('');
+      if (printObserver) track.querySelectorAll('[data-print-src]').forEach(img => printObserver.observe(img));
     }
     root.querySelector('.room-empty').hidden = records.length > 0;
     updateCaption();
@@ -915,6 +927,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
   if (kind === 'film') tabletFilm.addEventListener('change', resize);
   render();
   disposeView = () => {
+    printObserver?.disconnect();
     railObserver?.disconnect();
     releaseSearch();
     galleryMenu?.dispose();

@@ -467,6 +467,7 @@ function mountAudioLibrary(category, items, saved) {
   function startSelection(list, track = list.items[0]) {
     if (!track || disposed) return;
     browse(list);
+    if (!phoneLayout.matches) return;
     if (list.intro && !introduced.has(list.id)) launchOpening(list, track);
     else select(track, true);
   }
@@ -543,6 +544,7 @@ function mountAudioLibrary(category, items, saved) {
     player.remove();
   };
   function adaptPicker() {
+    room.querySelectorAll('[data-title-start]').forEach(button => button.disabled = !phoneLayout.matches);
     other.querySelector("h2").textContent=phoneLayout.matches?"أعمال أخرى":originalLabel;
     refreshPhone();
     syncDeck();

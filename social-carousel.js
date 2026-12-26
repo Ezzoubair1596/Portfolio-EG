@@ -126,8 +126,8 @@ function mountSocialCarousel(gallery, collections) {
 
   function warmNeighbors() {
     if (!count) return;
-    // A manual step shows one complete page in either direction.
-    const extra = phone.matches ? 2 : Math.min(count, items.length - count);
+    // Keep two neighbors warm for continuous scrolling.
+    const extra = phone.matches ? 2 : Math.min(2, count, items.length - count);
     const keep = new Set();
     for (let i = -extra; i < count + extra; i++) {
       const key = wrap(first + i);
@@ -139,10 +139,11 @@ function mountSocialCarousel(gallery, collections) {
     }
   }
 
+  const searchDialog = gallery.querySelector('.phone-search-dialog');
   function canAutoplay() {
     return !preparing && !jumping && !paused && !disposed && !document.hidden && !preview.open &&
       !pageMotion && !pendingPage && canAdvance() &&
-      !gallery.closest("[data-preview-wait]") && !gallery.querySelector(".phone-search-dialog[open]");
+      !content.hasAttribute("data-preview-wait") && !searchDialog?.open;
   }
 
   function stopFrame() {
@@ -491,7 +492,16 @@ function mountSocialCarousel(gallery, collections) {
   });
   collectionRail.addEventListener("scroll", updateCollectionArrow, {passive:true});
 
-  arrows.forEach(button => button.addEventListener("click", () => shift(Number(button.dataset.socialStep))));
+  arrows.forEach(button => {
+    const direction = Number(button.dataset.socialStep);
+    const preparePage = () => {
+      if (phone.matches || !canAdvance() || navigator.connection?.saveData) return;
+      for (let i = 0; i < count; i++) getCard(first + direction * count + i);
+    };
+    button.addEventListener("pointerenter", preparePage);
+    button.addEventListener("focus", preparePage);
+    button.addEventListener("click", () => shift(direction));
+  });
   autoButton.addEventListener("click", () => {
     paused = !paused;
     if (paused && phone.matches && move && !pageMotion) settlePhone();
@@ -572,7 +582,6 @@ function mountSocialCarousel(gallery, collections) {
   document.addEventListener("visibilitychange", autoplay);
   const previewObserver = new MutationObserver(autoplay);
   previewObserver.observe(preview, { attributes: true, attributeFilter: ['open'] });
-  const searchDialog = gallery.querySelector('.phone-search-dialog');
   if (searchDialog) previewObserver.observe(searchDialog, { attributes: true, attributeFilter: ['open'] });
   preview.addEventListener("close", autoplay);
   gallery.querySelector(".social-gallery").addEventListener("portfolio-ready", autoplay, {once:true});

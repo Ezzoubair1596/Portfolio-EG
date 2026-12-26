@@ -11,25 +11,39 @@ function renderFolderPreview(project){
  preview.dataset.mediaType = 'folder';
  previewZoom.hidden = true;
  const indexMarkup = views.length > 1 || !print
-  ? '<aside class="folder-index" aria-label="Choisir un visuel">'+views.map((v,i)=>'<button type="button" data-folder-page="'+i+'" aria-label="Visuel '+(i+1)+'" aria-pressed="false"><img src="'+safe(v.thumb||v.image)+'" alt="" loading="lazy"></button>').join('')+'</aside>'
+  ? '<aside class="folder-index" aria-label="Choisir un visuel">'+views.map((v,i)=>'<button type="button" data-folder-page="'+i+'" aria-label="Visuel '+(i+1)+'" aria-pressed="false"><img src="'+safe(v.thumb || (print && i===0 && project.thumb) || v.image)+'" alt="" loading="lazy" fetchpriority="low"></button>').join('')+'</aside>'
   : '';
  previewBody.innerHTML='<section class="open-work-folder'+(print?' print-proof':'')+'"><div class="folder-tab">'+safe(project.title)+'</div><div class="folder-layout"><div class="folder-stage preview-media"></div>'+indexMarkup+'</div></section>';
  const host=previewBody.querySelector('.folder-stage');
  const folder=previewBody.querySelector('.open-work-folder');
+ const sizing = print ? preview.querySelector('.preview-shell') : folder;
  function select(index){
   const v=views[index];
   const dimensions = v.width && v.height ? [v.width, v.height] : galleryImageDimensions[v.image];
-  folder.style.setProperty('--proof-aspect', dimensions ? dimensions[0] / dimensions[1] : 1.4);
+  sizing.style.setProperty('--proof-aspect', dimensions ? dimensions[0] / dimensions[1] : 1.4);
   host.querySelector('video')?.pause();
-  host.innerHTML=v.clip?filmPlayerMarkup(v.clip,v.image,'Vidéo du dossier'):'<figure class="folder-image preview-image" tabindex="0" aria-label="Agrandir le visuel"><img src="'+safe(projectImage(v))+'" alt="Visuel '+(index+1)+'" draggable="false"></figure>';
+  host.innerHTML=v.clip?filmPlayerMarkup(v.clip,v.image,'Vidéo du dossier'):'<figure class="folder-image preview-image" tabindex="0" aria-label="Agrandir le visuel"><img fetchpriority="high" decoding="async" src="'+safe(projectImage(v))+'" alt="Visuel '+(index+1)+'" draggable="false"></figure>';
   if(v.clip)mountFilmPlayer(host);
   else {
    wireImageZoom(host.querySelector('figure'));
+   if (print) {
+    const image = host.querySelector('img');
+    const cover = index === 0 && previewState.link?.querySelector('.room-art img')?.currentSrc;
+    const thumb = v.thumb || cover || (index === 0 && project.thumb);
+    if (thumb && thumb !== v.image && !image.naturalWidth) {
+     // Keep the already decoded thumbnail behind the full resolution proof.
+     const frame = image.parentElement;
+     frame.style.background = 'center / contain no-repeat url(' + JSON.stringify(thumb) + ')';
+     const clear = () => frame.style.removeProperty('background');
+     image.addEventListener('load', clear, {once:true});
+     image.addEventListener('error', () => image.style.opacity = '0', {once:true});
+    }
+   }
    if (print && !dimensions) {
     const image = host.querySelector('img');
     const fit = () => {
      if (host.contains(image) && image.naturalWidth && image.naturalHeight)
-      folder.style.setProperty('--proof-aspect', image.naturalWidth / image.naturalHeight);
+      sizing.style.setProperty('--proof-aspect', image.naturalWidth / image.naturalHeight);
     };
     if (image.complete) fit(); else image.addEventListener('load', fit, {once:true});
    }

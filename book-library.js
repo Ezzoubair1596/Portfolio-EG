@@ -59,8 +59,8 @@ function warmBook(book) {
   bookPreviewIndices(book).slice(0,3).forEach(index => warmBookImage(book.pages[index].src).catch(() => {}));
 }
 const bookShelfOrder = new Map([
-  'excel-magazine', 'recueil-fables', 'rammana',
-  'cahier-ramadan', 'al-qari-assaaid', 'arbaeen-excel', 'aghlifat-fosoul',
+  'excel-magazine', 'arbaeen-excel', 'rammana',
+  'cahier-ramadan', 'al-qari-assaaid', 'recueil-fables', 'aghlifat-fosoul',
   'brochure-langues', 'brochure-nm', 'rdp', 'rapport-stage-eg',
   'lom-catalogue-v2', 'lom-results', 'msn-logos', 'cards', 'voyage-systeme-solaire'
 ].map((id, index) => [id, index]));
@@ -176,7 +176,10 @@ function mountBookLibrary(category, items, saved) {
     motion?.cancel();
     if (animate && !reducedMotion.matches && details.animate) motion = details.animate([{opacity:.35,transform:"translateY(.35rem)"},{opacity:1,transform:"none"}],{duration:330,easing:"ease-out"});
     clearTimeout(warmTimer);
-    if (!navigator.connection?.saveData) warmTimer = setTimeout(() => warmBook(book), 180);
+    if (animate && !navigator.connection?.saveData) warmTimer = setTimeout(() => {
+      const page = book.pages[bookPreviewIndices(book)[0]];
+      if (page) warmBookImage(page.src).catch(() => {});
+    }, 320);
   }
   choices.forEach(link => {
     const choose = () => !phone.matches && select(books.find(book => book.id === link.dataset.bookChoice));

@@ -8,6 +8,9 @@ function showBookVideoDialog(videoData, completed) {
     '<footer><p role="status" hidden></p><button type="button" data-book-video-skip>Passer la vidéo</button></footer></section>';
   document.body.append(dialog);
   const stage=dialog.querySelector(".book-video-stage");
+  const title = stage.querySelector('header h2');
+  title.lang = /\p{Script=Arabic}/u.test(videoData.title) ? 'ar' : 'fr';
+  title.dir = 'auto';
   const film=dialog.querySelector(".film-player");
   const video=dialog.querySelector("video");
   const previous=document.activeElement;
