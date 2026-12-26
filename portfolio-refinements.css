@@ -916,8 +916,7 @@ img[data-preview-late] { opacity:0; }
 /* Center the finished packaging emblem. The cut pattern and textile
    converge into the carton during the entrance and separate on exit. */
 .portal[data-world="objets"] .portal-display{gap:clamp(.75rem,2.7vh,2rem)}
-.portal[data-world="objets"] .portal-scene{width:min(66vw,48vh,29rem)}
-.portal[data-world="objets"] .portal-panel:first-child>svg,.portal[data-world="objets"] .portal-panel:last-child>svg{opacity:.83}
+.portal[data-world="objets"] .portal-scene{width:min(66vw,48vh,29rem);isolation:isolate}
 
 /* Custom collection chooser, shared by the mobile collection pages. */
 #contenu .collection-menu-dialog{
@@ -1091,13 +1090,13 @@ img[data-preview-late] { opacity:0; }
     border-radius:35%; border:1px solid transparent;
     background:
       radial-gradient(ellipse 74% 33% at 16% 0%,#fff5,transparent 65%) padding-box,
-      radial-gradient(ellipse 69% 73% at 49% 55%,#141119 5%,#211924 55%,#211822e8 84%) padding-box,
+      radial-gradient(ellipse 69% 73% at 49% 55%,#413642 5%,#3d323f 55%,#392d3ace 84%) padding-box,
       linear-gradient(145deg,#fff9ed 7%,rgb(var(--tint)) 21%,#ffffff38 45%,rgb(var(--tint) / .76)) border-box;
     box-shadow:inset 0 0 3.4cqw rgb(var(--tint) / .42),inset 0 .25cqw .45cqw #ffffff42,
-      inset 0 -.3cqw .7cqw rgb(var(--tint) / .26),0 1.65cqw 3.8cqw #09030ea4;
+      inset 0 -.3cqw .7cqw rgb(var(--tint) / .26),0 1.1cqw 2.9cqw #170b214f;
     transition:transform .18s,filter .18s;
   }
-  #contenu .home .node .node-thumb img {width:86%;height:86%}
+  #contenu .home .node .node-thumb img {width:86%;height:86%;filter:drop-shadow(0 .4cqw .8cqw #18092033)}
   #contenu .home .node:is(:active,.is-returning) .node-thumb {transform:scale(.94);filter:brightness(1.24)}
   #contenu .home .home-signature {
     position:absolute;inset:auto var(--home-gutter) var(--foot-gap);

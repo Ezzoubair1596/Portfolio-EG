@@ -234,8 +234,7 @@ const portfolioVideoSeries = [
     "clip": "https://pub-92719dcbd11041d78516165e5e0b4632.r2.dev/%D8%A7%D9%84%D8%B9%D8%A7%D8%A8%D8%B1%20%D8%A7%D9%84%D8%A3%D8%AE%D9%8A%D8%B1.mp4",
     "seconds": 124,
     "aspect": 1.7777777777777777,
-    "publishedWork": true,
-    "keepMobilePoster": true
+    "publishedWork": true
   },
   {
     "id": "excel-promotions",

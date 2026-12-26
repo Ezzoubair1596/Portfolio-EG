@@ -26,8 +26,32 @@ const portalMotifs = {
     '<rect x="12" y="5" width="104" height="118" rx="3" fill="#f7e1ca" stroke="#d8b49c" stroke-width="1.5"/><path d="M24 20h80M24 27h66M24 98h80M24 105h73" stroke="#987561" stroke-width="1.8" stroke-linecap="round"/><rect x="24" y="40" width="20" height="45" fill="#66b5bd"/><rect x="44" y="40" width="20" height="45" fill="#bd5e8a"/><rect x="64" y="40" width="20" height="45" fill="#f0ce68"/><rect x="84" y="40" width="20" height="45" fill="#423737"/>'
   ],
   objets: [
-    '<g fill="#87b4a3" fill-opacity=".14" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M29 47h19V26h31v21h22l9 12-9 15H79v25l-9 11H57L48 99V74H29L18 59Z"/><path d="M48 47h31v27H48Z" stroke-dasharray="3 3"/><path d="M29 47v27m50-27h22M48 26h31M48 99h31" stroke-dasharray="3 3"/></g>',
-    '<g stroke="#f0e9cc" stroke-width="1.8" stroke-linejoin="round"><path d="M39 31 51 23Q64 37 77 23L89 31 103 49 85 58 80 51v50H48V51l-5 7-18-9Z" fill="#9fc9b2" fill-opacity=".3"/><path d="M51 23Q64 37 77 23m-21 4q8 9 16 0" fill="none"/></g>'
+    `<defs>
+      <linearGradient id="tag-stock" x2=".8" y2="1"><stop stop-color="#fff9de"/><stop offset="1" stop-color="#e7c794"/></linearGradient>
+    </defs>
+    <g stroke-linejoin="round" stroke-linecap="round">
+      <path d="M33 38 51 19Q53 17 56 17H74Q77 17 79 19L96 38V106Q96 111 91 111H38Q33 111 33 106Z" fill="url(#tag-stock)" stroke="#c9a579" stroke-width="1.5"/>
+      <path d="M37 40 53 23H76L92 40V106H37Z" stroke="#b48954" stroke-opacity=".65" stroke-width=".9" stroke-dasharray="2 2"/>
+      <circle cx="64" cy="29" r="6" fill="#364544" stroke="#d29c57" stroke-width="2.5"/>
+      <path d="M64 29C43 1 73 -2 93 17Q109 35 108 48" stroke="#e0bc8b" stroke-width="2.5"/>
+      <path d="M64 29C43 1 73 -2 93 17" stroke="#fff1c5" stroke-width=".85"/>
+      <path d="M46 56 60 48 74 56 60 64ZM46 59 59 66V80L46 73ZM62 66 75 59V73L62 80Z" fill="#378377"/>
+      <path d="M46 89V99M50 89V99M55 89V99M57 89V99M65 89V99M72 89V99M77 89V99" stroke="#75593d" stroke-width="1.25"/>
+      <path d="M52 89V99M61 89V99M69 89V99M81 89V99" stroke="#75593d" stroke-width="2.3"/>
+    </g>`,
+    `<defs>
+      <linearGradient id="tee-cloth" x1=".86" y1=".12" x2=".23" y2=".96">
+        <stop stop-color="#d9f4dd"/><stop offset=".52" stop-color="#90d1b7"/><stop offset="1" stop-color="#4b9489"/>
+      </linearGradient>
+    </defs>
+    <g stroke-linejoin="round">
+      <path d="M47 18Q64 26 81 18L85 40H43Z" fill="#285753" stroke="#7fb4a4" stroke-width="2"/>
+      <path d="M47 18Q64 41 81 18L102 26 120 54 99 66 93 57V109Q64 112 35 109V57L29 66 8 54 26 26Z" fill="url(#tee-cloth)" stroke="#c8edcf" stroke-width="1.6"/>
+      <path d="M44 19Q64 50 84 19M11 51 31 62M97 62 117 51M36 105Q64 108 92 105" stroke="#397c73" stroke-width="4"/>
+      <path d="M47 18Q64 43 81 18M102 27Q91 40 93 57M26 27Q37 40 35 57" stroke="#5a9b88" stroke-width="1.5"/>
+      <path d="M73 52H87V64L80 68 73 64Z" fill="#70baa3" stroke="#509480"/>
+      <path d="M74 55H86M38 104H90" stroke="#f6ecc8" stroke-dasharray="2 2" stroke-width="1"/>
+    </g>`
   ],
   social: [
     '<rect x="25" y="5" width="78" height="118" rx="15" fill="#223051" stroke="#9ac8ff" stroke-width="2"/><rect x="31" y="12" width="66" height="104" rx="10" fill="#27396b"/><circle cx="64" cy="62" r="20" fill="none" stroke="#bce4ff" stroke-width="3"/><path d="m59 51 17 11-17 11Z" fill="#bce4ff"/><path d="M52 18h24M50 108h28" stroke="#aac5f0" stroke-width="2.5" stroke-linecap="round"/>',

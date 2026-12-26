@@ -851,7 +851,7 @@ function renderPreviewProject(project) {
   state.suppressClick = false;
   const type = project.seasons ? "series" : project.category === "social" ? "vertical" : project.clip ? "video" : "image";
   const preload = state.cassette && preview.dataset.phase === "opening" ? "none" : "metadata";
-  const poster = state.fadeToBlack && !project.keepMobilePoster ? "" : projectImage(project);
+  const poster = state.fadeToBlack ? "" : projectImage(project);
   preview.dataset.mediaType = type;
   preview.toggleAttribute("data-social-preview", project.category === "social");
   preview.dataset.projectId = project.id;
@@ -1203,7 +1203,7 @@ async function openInlinePreview(link, project, queue = [], collectionTitle) {
     console.error('Preview failed',project.id,error);state.flight?.remove();state.source.classList.remove('preview-origin');
     // Preserve a usable native preview if an enhanced player cannot initialize.
     if(previewState!==state||state.closing)return;
-    previewBody.innerHTML=project.clip?'<figure class="preview-media"><video controls playsinline src="'+browseSafe(project.clip)+'"'+(state.fadeToBlack&&!project.keepMobilePoster?'':' poster="'+browseSafe(project.image)+'"')+'></video></figure>':'<figure class="preview-media preview-image"><img src="'+browseSafe(project.image)+'" alt=""></figure>';
+    previewBody.innerHTML=project.clip?'<figure class="preview-media"><video controls playsinline src="'+browseSafe(project.clip)+'"'+(state.fadeToBlack?'':' poster="'+browseSafe(project.image)+'"')+'></video></figure>':'<figure class="preview-media preview-image"><img src="'+browseSafe(project.image)+'" alt=""></figure>';
     if(!preview.open)preview.showModal();revealPreview(state);
   }
 }
@@ -1483,9 +1483,9 @@ const roomMotion = {
     ["translateY(-31%) skewX(10deg) scale(.76)", "translate(12%, 9%) skewX(6deg) scale(.89)", "translateY(-110%) skewX(17deg) scale(.88)"]
   ],
   objets: [
-    ["translateX(-78%) rotate(-18deg) scale(.78)", "scale(.72)", "translateX(-108%) rotate(-20deg) scale(.86)"],
+    ["translate(-4%, 2%) rotate(4deg) scale(.53)", "translate(-35%, -5%) rotate(-16deg) scale(.92)", "translate(-61%, -10%) rotate(-29deg) scale(.84)"],
     ["scale(.61) rotateY(-24deg)", "scale(1)", "scale(1.31) rotateY(17deg)"],
-    ["translateX(78%) rotate(18deg) scale(.78)", "scale(.72)", "translateX(108%) rotate(20deg) scale(.86)"]
+    ["translate(4%, 4%) rotate(-4deg) scale(.53)", "translate(29%, -7%) rotate(13deg) scale(.86)", "translate(61%, -12%) rotate(27deg) scale(.84)"]
   ],
   social: [
     ["translate(-12%, 38%) rotate(-16deg) scale(.7)", "translate(-70%, 8%) rotate(-13deg) scale(.85)", "translate(-170%, 80%) rotate(-31deg) scale(.91)"],
@@ -1534,14 +1534,7 @@ function animatePortalPart(movement, element, frames, options) {
   return finishPreviewMotion(animation, Math.min(remaining, duration + delay + 500));
 }
 
-function portalPanelFrames(category, shapes, index, from, to, startOpacity, endOpacity) {
-  if(category.id === "objets" && index !== 1) {
-    return [
-      {transform:shapes[index][from],opacity:0},
-      {opacity:.72,offset:.38},
-      {transform:shapes[index][to],opacity:0}
-    ];
-  }
+function portalPanelFrames(shapes, index, from, to, startOpacity, endOpacity) {
   return [{transform:shapes[index][from],opacity:startOpacity},
     {transform:shapes[index][to],opacity:endOpacity}];
 }
@@ -1577,7 +1570,7 @@ async function enterRoom(link, category) {
       { transform: `translate(${biasX}px, ${biasY}px) scale(.47)`, opacity: .16 },
       { transform: "translate(0, 0) scale(1)", opacity: 1 }
     ], { duration: 785, easing: "cubic-bezier(.17,.71,.26,1)" });
-    const collect = panels.map((panel, index) => animate(panel, portalPanelFrames(category,shapes,index,0,1,0,1), { delay: 110 + index * 69, duration: 600, easing: "cubic-bezier(.22,.72,.25,1)" }));
+    const collect = panels.map((panel, index) => animate(panel, portalPanelFrames(shapes,index,0,1,0,1), { delay: 110 + index * 69, duration: 600, easing: "cubic-bezier(.22,.72,.25,1)" }));
     const caption = animate(title, [
       { clipPath: "inset(100% 0 0)", transform: "translateY(1rem)", opacity: .2 },
       { clipPath: "inset(0% 0 0)", transform: "translateY(0)", opacity: 1 }
@@ -1593,7 +1586,7 @@ async function enterRoom(link, category) {
     const reveal = animate(field, [
       { opacity: 1 }, { opacity: .9, offset: .22 }, { opacity: 0 }
     ], { duration: 745, easing: "ease-in-out" });
-    const release = panels.map((panel, index) => animate(panel, portalPanelFrames(category,shapes,index,1,category.id === "imprimes" ? 1 : 2,1,0), { delay: index * 32, duration: 745, easing: "cubic-bezier(.54,.05,.24,1)" }));
+    const release = panels.map((panel, index) => animate(panel, portalPanelFrames(shapes,index,1,category.id === "imprimes" ? 1 : 2,1,0), { delay: index * 32, duration: 745, easing: "cubic-bezier(.54,.05,.24,1)" }));
     const fadeTitle = animate(title, [
       { transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-.9rem)", opacity: 0 }
     ], { delay: 135, duration: 490, easing: "ease-out" });
@@ -1632,7 +1625,7 @@ async function returnHome(category, updateHistory = true) {
     if (journey !== movement) return;
     portal.hidden = false;
     const fieldIn = animate(field, [{ opacity: 0 }, { opacity: 1 }], { duration: 570, easing: "ease-in-out" });
-    const reassemble = panels.map((panel, index) => animate(panel, portalPanelFrames(category,shapes,index,2,1,0,1), { duration: 750, delay: index * 45, easing: "cubic-bezier(.2,.74,.25,1)" }));
+    const reassemble = panels.map((panel, index) => animate(panel, portalPanelFrames(shapes,index,2,1,0,1), { duration: 750, delay: index * 45, easing: "cubic-bezier(.2,.74,.25,1)" }));
     const lift = animate(display, [
       { transform: "scale(1.17)", opacity: .15 },
       { transform: "scale(1)", opacity: 1 }
@@ -1671,10 +1664,10 @@ async function returnHome(category, updateHistory = true) {
       { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 1, offset: .88 },
       { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0 }
     ], { duration: 870, easing: "cubic-bezier(.51,.07,.2,1)" });
-    const fold = panels.map((panel, index) => animate(panel, category.id === "objets" && index !== 1
-      ? portalPanelFrames(category,shapes,index,1,0,0,0)
-      : [{transform:shapes[index][1],opacity:1},
-         {transform:index===1?"scale(1)":shapes[index][0],opacity:index===1?1:0}], { duration: 690, easing: "cubic-bezier(.42,.08,.22,1)" }));
+    const fold = panels.map((panel, index) => animate(panel, [
+      { transform:shapes[index][1], opacity:1 },
+      { transform:index === 1 ? "scale(1)" : shapes[index][0], opacity:index === 1 ? 1 : 0 }
+    ], { duration: 690, easing: "cubic-bezier(.42,.08,.22,1)" }));
     const titleOut = animate(title, [
       { opacity: 1, transform: "none" },
       { opacity: 0, transform: "translateY(.45rem)" }
