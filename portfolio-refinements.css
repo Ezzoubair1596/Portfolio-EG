@@ -1365,3 +1365,65 @@ img[data-preview-late] { opacity:0; }
 }
 #contenu .material-room .material-kind {letter-spacing:.02em}
 #contenu .material-room .material-description {line-height:1.65;letter-spacing:-.015em}
+
+/* A card must fit the actual reader row, including the mobile browser bars.
+   Keep the rotating 3D surface in its own scrollable region at every zoom. */
+@media (max-width:680px), (pointer:coarse) and (max-height:680px) {
+  .card-reader .pdf-viewport {
+    container-type:size;
+    isolation:isolate;
+    overflow:auto;
+    overscroll-behavior:contain;
+  }
+  .card-reader .playing-card-table {
+    --card-margin:28px;
+    --card-fit-height:max(1px,min(calc(100cqh - var(--card-margin)),calc((100cqw - var(--card-margin)) / .722),42rem));
+    --card-height:calc(var(--card-fit-height) * var(--card-zoom,1));
+    box-sizing:border-box;
+    width:max(100%,calc(var(--card-height) * .722 + var(--card-margin)));
+    height:max(100%,calc(var(--card-height) + var(--card-margin)));
+    padding:calc(var(--card-margin) / 2);
+    grid-template: minmax(0,1fr) / minmax(0,1fr);
+    place-items:center;
+  }
+  .card-reader .playing-card-stack {
+    height:var(--card-height);
+    width:auto;
+    max-width:none;
+    scale:1 !important;
+  }
+  .card-reader .pdf-toolbar {position:relative;z-index:2}
+  .card-reader .pdf-viewport[data-zoomed] {touch-action:pan-x pan-y}
+}
+/* The mobile cards menu occupies its own compact rows. */
+@media (max-width:680px) and (orientation:portrait) {
+  #contenu .published-book-page:has(.card-reader) {
+    padding-bottom:max(.75rem,env(safe-area-inset-bottom));
+    gap:.45rem;
+  }
+  #contenu .published-book-page:has(.card-reader) .reader-topbar {row-gap:.65rem}
+  #contenu .published-book-page .card-reader:not([data-reading-full]):not(:fullscreen) .pdf-toolbar {
+    gap:.4rem;
+    padding-top:.4rem;
+    min-height:0;
+  }
+  .card-reader:not([data-reading-full]):not(:fullscreen) :is(.pdf-turn-controls,.pdf-reading-tools) {
+    width:100%;
+    justify-content:center;
+  }
+  .card-reader:not([data-reading-full]):not(:fullscreen) .pdf-turn-controls {
+    justify-content:space-between;
+    max-width:24rem;
+    gap:.25rem;
+  }
+  .card-reader .card-position {
+    font-size:.77rem;
+    line-height:1.2;
+    text-align:center;
+    white-space:nowrap;
+  }
+  .card-reader:not([data-reading-full]):not(:fullscreen) .pdf-toolbar :is(button,input) {
+    min-height:2.4rem;
+    padding-block:.3rem;
+  }
+}

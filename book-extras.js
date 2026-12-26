@@ -147,7 +147,16 @@ function mountPlayingCards(project,category){
  }
  steps.forEach(b=>b.addEventListener('click',()=>show(index+Number(b.dataset.cardStep),0)));flip.addEventListener('click',()=>show(index,face?0:1,true));rotor.addEventListener('click',()=>show(index,face?0:1,true));rotor.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show(index,face?0:1,true);}});
  input.addEventListener('change',()=>show(Math.max(0,Math.min(count-1,(Number(input.value)||1)-1)),0));
- const zoomButton=reader.querySelector('[data-card-zoom]');zoomButton.addEventListener('click',()=>{zoom=zoom===1?1.5:1;reader.querySelector('.playing-card-stack').style.scale=String(zoom);zoomButton.textContent=Math.round(zoom*100)+'%';});
+ const zoomButton=reader.querySelector('[data-card-zoom]'),viewport=reader.querySelector('.pdf-viewport');
+ zoomButton.addEventListener('click',()=>{
+  zoom=zoom===1?1.5:1;
+  reader.querySelector('.playing-card-stack').style.scale=String(zoom);
+  viewport.style.setProperty('--card-zoom',String(zoom));
+  viewport.toggleAttribute('data-zoomed',zoom>1);
+  zoomButton.textContent=Math.round(zoom*100)+'%';
+  // A magnified card scrolls within its own viewer, away from the controls.
+  viewport.scrollTo({left:(viewport.scrollWidth-viewport.clientWidth)/2,top:(viewport.scrollHeight-viewport.clientHeight)/2,behavior:'instant'});
+ });
  const releaseFullscreen = mountBookFullscreen(reader, () => {});
  function key(e){if(e.defaultPrevented||e.target?.matches?.('input,textarea,select'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(index+(e.key==='ArrowRight'?1:-1),0);}}
  document.addEventListener('keydown',key);paint();disposeView=()=>{disposed=true;releaseFullscreen();motion?.cancel();document.removeEventListener('keydown',key);};
