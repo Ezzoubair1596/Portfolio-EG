@@ -4,7 +4,7 @@ const portfolioAudioWorks = [
     "title": "العابر الأخير",
     "subtitle": "خاطرة صوتية",
     "year": 2020,
-    "image": "assets/works/al-aaber.webp?v=110",
+    "image": "assets/works/al-aaber.webp?v=111",
     "tracks": [
       {
         "id": "aaber",
@@ -471,7 +471,7 @@ const portfolioVideoSeries = [
     "publishedWork": true,
     "lastInGallery": true,
     "seconds": 74.507767,
-    "image": "assets/r2-extralast/centre-langue-promo.webp"
+    "image": "assets/r2-extralast/centre-langue-promo.webp?v=111"
   },
   {
     "id": "r2-extra-excel-land",

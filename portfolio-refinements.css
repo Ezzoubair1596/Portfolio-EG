@@ -913,12 +913,11 @@ img[data-preview-late] { opacity:0; }
  }
 }
 
-/* Keep the animated packaging emblem centered within its wireframe,
-   with clear space between the artwork and the caption. */
-.portal[data-world="objets"] .portal-display{gap:clamp(1.25rem,4.8vh,3.5rem)}
-.portal[data-world="objets"] .portal-scene{width:min(62vw,42vh,27rem)}
-.portal[data-world="objets"] .portal-panel:first-child>svg{opacity:.53}
-.portal[data-world="objets"] .portal-panel:last-child>svg{opacity:.70}
+/* Center the finished packaging emblem. The cut pattern and textile
+   converge into the carton during the entrance and separate on exit. */
+.portal[data-world="objets"] .portal-display{gap:clamp(.75rem,2.7vh,2rem)}
+.portal[data-world="objets"] .portal-scene{width:min(66vw,48vh,29rem)}
+.portal[data-world="objets"] .portal-panel:first-child>svg,.portal[data-world="objets"] .portal-panel:last-child>svg{opacity:.83}
 
 /* Custom collection chooser, shared by the mobile collection pages. */
 #contenu .collection-menu-dialog{

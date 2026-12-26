@@ -1,5 +1,5 @@
 function worldIconPath(id) {
-  return "assets/icons/" + id + ".svg";
+  return "assets/icons/" + id + ".svg" + (id === "objets" ? "?v=111" : "");
 }
 
 // Each entrance is composed from the same emblem shown on the home card
@@ -26,8 +26,8 @@ const portalMotifs = {
     '<rect x="12" y="5" width="104" height="118" rx="3" fill="#f7e1ca" stroke="#d8b49c" stroke-width="1.5"/><path d="M24 20h80M24 27h66M24 98h80M24 105h73" stroke="#987561" stroke-width="1.8" stroke-linecap="round"/><rect x="24" y="40" width="20" height="45" fill="#66b5bd"/><rect x="44" y="40" width="20" height="45" fill="#bd5e8a"/><rect x="64" y="40" width="20" height="45" fill="#f0ce68"/><rect x="84" y="40" width="20" height="45" fill="#423737"/>'
   ],
   objets: [
-    '<path d="M64 5 120 36v56L64 123 8 92V36Z M8 36 64 67l56-31M64 67v56M35 21l56 31v56" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M64 5v118M8 92l56-31 56 31" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="4 5" opacity=".5"/>',
-    '<g fill="none" stroke="currentColor"><ellipse cx="64" cy="64" rx="59" ry="59" opacity=".6" stroke-width="2.6"/><ellipse cx="64" cy="64" rx="48" ry="48" opacity=".38" stroke-width="1.1"/><ellipse cx="64" cy="64" rx="35" ry="35" opacity=".25" stroke-width="1.3"/></g>'
+    '<g fill="#87b4a3" fill-opacity=".14" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M29 47h19V26h31v21h22l9 12-9 15H79v25l-9 11H57L48 99V74H29L18 59Z"/><path d="M48 47h31v27H48Z" stroke-dasharray="3 3"/><path d="M29 47v27m50-27h22M48 26h31M48 99h31" stroke-dasharray="3 3"/></g>',
+    '<g stroke="#f0e9cc" stroke-width="1.8" stroke-linejoin="round"><path d="M39 31 51 23Q64 37 77 23L89 31 103 49 85 58 80 51v50H48V51l-5 7-18-9Z" fill="#9fc9b2" fill-opacity=".3"/><path d="M51 23Q64 37 77 23m-21 4q8 9 16 0" fill="none"/></g>'
   ],
   social: [
     '<rect x="25" y="5" width="78" height="118" rx="15" fill="#223051" stroke="#9ac8ff" stroke-width="2"/><rect x="31" y="12" width="66" height="104" rx="10" fill="#27396b"/><circle cx="64" cy="62" r="20" fill="none" stroke="#bce4ff" stroke-width="3"/><path d="m59 51 17 11-17 11Z" fill="#bce4ff"/><path d="M52 18h24M50 108h28" stroke="#aac5f0" stroke-width="2.5" stroke-linecap="round"/>',

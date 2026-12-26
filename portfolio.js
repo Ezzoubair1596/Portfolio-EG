@@ -1536,9 +1536,9 @@ const roomMotion = {
     ["translateY(-31%) skewX(10deg) scale(.76)", "translate(12%, 9%) skewX(6deg) scale(.89)", "translateY(-110%) skewX(17deg) scale(.88)"]
   ],
   objets: [
-    ["translateY(24%) scale(.61)", "scale(.9)", "translateY(56%) scale(1.66)"],
-    ["translateY(-18%) scale(.62)", "scale(.76)", "translateY(-47%) scale(1.33)"],
-    ["translateY(46%) scaleX(.66) scaleY(.1)", "translateY(45%) scaleX(.96) scaleY(.11)", "translateY(88%) scaleX(1.64) scaleY(.06)"]
+    ["translateX(-78%) rotate(-18deg) scale(.78)", "scale(.72)", "translateX(-108%) rotate(-20deg) scale(.86)"],
+    ["scale(.61) rotateY(-24deg)", "scale(1)", "scale(1.31) rotateY(17deg)"],
+    ["translateX(78%) rotate(18deg) scale(.78)", "scale(.72)", "translateX(108%) rotate(20deg) scale(.86)"]
   ],
   social: [
     ["translate(-12%, 38%) rotate(-16deg) scale(.7)", "translate(-70%, 8%) rotate(-13deg) scale(.85)", "translate(-170%, 80%) rotate(-31deg) scale(.91)"],
@@ -1587,6 +1587,18 @@ function animatePortalPart(movement, element, frames, options) {
   return finishPreviewMotion(animation, Math.min(remaining, duration + delay + 500));
 }
 
+function portalPanelFrames(category, shapes, index, from, to, startOpacity, endOpacity) {
+  if(category.id === "objets" && index !== 1) {
+    return [
+      {transform:shapes[index][from],opacity:0},
+      {opacity:.72,offset:.38},
+      {transform:shapes[index][to],opacity:0}
+    ];
+  }
+  return [{transform:shapes[index][from],opacity:startOpacity},
+    {transform:shapes[index][to],opacity:endOpacity}];
+}
+
 async function enterRoom(link, category) {
   const started = performance.now();
   const home = content.querySelector(".home");
@@ -1618,10 +1630,7 @@ async function enterRoom(link, category) {
       { transform: `translate(${biasX}px, ${biasY}px) scale(.47)`, opacity: .16 },
       { transform: "translate(0, 0) scale(1)", opacity: 1 }
     ], { duration: 785, easing: "cubic-bezier(.17,.71,.26,1)" });
-    const collect = panels.map((panel, index) => animate(panel, [
-      { transform: shapes[index][0], opacity: 0 },
-      { transform: shapes[index][1], opacity: 1 }
-    ], { delay: 110 + index * 69, duration: 600, easing: "cubic-bezier(.22,.72,.25,1)" }));
+    const collect = panels.map((panel, index) => animate(panel, portalPanelFrames(category,shapes,index,0,1,0,1), { delay: 110 + index * 69, duration: 600, easing: "cubic-bezier(.22,.72,.25,1)" }));
     const caption = animate(title, [
       { clipPath: "inset(100% 0 0)", transform: "translateY(1rem)", opacity: .2 },
       { clipPath: "inset(0% 0 0)", transform: "translateY(0)", opacity: 1 }
@@ -1637,10 +1646,7 @@ async function enterRoom(link, category) {
     const reveal = animate(field, [
       { opacity: 1 }, { opacity: .9, offset: .22 }, { opacity: 0 }
     ], { duration: 745, easing: "ease-in-out" });
-    const release = panels.map((panel, index) => animate(panel, [
-      { transform: shapes[index][1], opacity: 1 },
-      { transform: shapes[index][category.id === "imprimes" ? 1 : 2], opacity: 0 }
-    ], { delay: index * 32, duration: 745, easing: "cubic-bezier(.54,.05,.24,1)" }));
+    const release = panels.map((panel, index) => animate(panel, portalPanelFrames(category,shapes,index,1,category.id === "imprimes" ? 1 : 2,1,0), { delay: index * 32, duration: 745, easing: "cubic-bezier(.54,.05,.24,1)" }));
     const fadeTitle = animate(title, [
       { transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-.9rem)", opacity: 0 }
     ], { delay: 135, duration: 490, easing: "ease-out" });
@@ -1679,10 +1685,7 @@ async function returnHome(category, updateHistory = true) {
     if (journey !== movement) return;
     portal.hidden = false;
     const fieldIn = animate(field, [{ opacity: 0 }, { opacity: 1 }], { duration: 570, easing: "ease-in-out" });
-    const reassemble = panels.map((panel, index) => animate(panel, [
-      { transform: shapes[index][2], opacity: 0 },
-      { transform: shapes[index][1], opacity: 1 }
-    ], { duration: 750, delay: index * 45, easing: "cubic-bezier(.2,.74,.25,1)" }));
+    const reassemble = panels.map((panel, index) => animate(panel, portalPanelFrames(category,shapes,index,2,1,0,1), { duration: 750, delay: index * 45, easing: "cubic-bezier(.2,.74,.25,1)" }));
     const lift = animate(display, [
       { transform: "scale(1.17)", opacity: .15 },
       { transform: "scale(1)", opacity: 1 }
@@ -1721,10 +1724,10 @@ async function returnHome(category, updateHistory = true) {
       { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 1, offset: .88 },
       { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0 }
     ], { duration: 870, easing: "cubic-bezier(.51,.07,.2,1)" });
-    const fold = panels.map((panel, index) => animate(panel, [
-      { transform: shapes[index][1], opacity: 1 },
-      { transform: index === 1 ? "scale(1)" : shapes[index][0], opacity: index === 1 ? 1 : 0 }
-    ], { duration: 690, easing: "cubic-bezier(.42,.08,.22,1)" }));
+    const fold = panels.map((panel, index) => animate(panel, category.id === "objets" && index !== 1
+      ? portalPanelFrames(category,shapes,index,1,0,0,0)
+      : [{transform:shapes[index][1],opacity:1},
+         {transform:index===1?"scale(1)":shapes[index][0],opacity:index===1?1:0}], { duration: 690, easing: "cubic-bezier(.42,.08,.22,1)" }));
     const titleOut = animate(title, [
       { opacity: 1, transform: "none" },
       { opacity: 0, transform: "translateY(.45rem)" }
