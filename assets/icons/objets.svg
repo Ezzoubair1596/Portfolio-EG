@@ -1,21 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
   <defs>
-    <linearGradient id="metal" x1="18" y1="10" x2="106" y2="116" gradientUnits="userSpaceOnUse"><stop stop-color="#d1f4de"/><stop offset=".28" stop-color="#f7edcf"/><stop offset=".57" stop-color="#77b9a5"/><stop offset="1" stop-color="#285e59"/></linearGradient>
-    <linearGradient id="deep" x1="20" y1="10" x2="98" y2="120" gradientUnits="userSpaceOnUse"><stop stop-color="#285e59"/><stop offset=".5" stop-color="#30313b"/><stop offset="1" stop-color="#1b1c27"/></linearGradient>
-    <linearGradient id="rim" x1="10" y1="10" x2="118" y2="118" gradientUnits="userSpaceOnUse"><stop stop-color="#d1f4de"/><stop offset="1" stop-color="#77b9a5"/></linearGradient>
-    <linearGradient id="paper" x1="10" y1="10" x2="120" y2="110" gradientUnits="userSpaceOnUse"><stop stop-color="#f7edcf"/><stop offset="1" stop-color="#d1f4de"/></linearGradient>
-    
+    <linearGradient id="flap" x1="15" y1="33" x2="111" y2="74" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f1efcd"/><stop offset=".48" stop-color="#c7e5d0"/><stop offset="1" stop-color="#76b5a6"/>
+    </linearGradient>
+    <linearGradient id="left" x1="16" y1="60" x2="64" y2="116" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4b8a7e"/><stop offset="1" stop-color="#245b54"/>
+    </linearGradient>
+    <linearGradient id="right" x1="64" y1="73" x2="115" y2="107" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#80b6a6"/><stop offset="1" stop-color="#438478"/>
+    </linearGradient>
+    <linearGradient id="cloth" x1="45" y1="10" x2="86" y2="69" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff4d8"/><stop offset=".65" stop-color="#eee8cc"/><stop offset="1" stop-color="#a5c4b3"/>
+    </linearGradient>
   </defs>
-  <path d="m12 87 49-15 53 29-49 16Z" fill="#0a1919" opacity=".55"/>
-<path d="m9 91 42-18 58 24-43 19Z" fill="#a0b9ab" stroke="#c4ddc9" stroke-width="1.3" stroke-linejoin="round"/>
-<path d="m12 91 44 18 40-17m-80 4 48 20" fill="none" stroke="#eff3d6" stroke-opacity=".65" stroke-width="1.3"/>
-<path d="m17 39 47-26 47 26v44l-47 27-47-27Z" fill="url(#deep)" stroke="url(#rim)" stroke-width="1.8" stroke-linejoin="round"/>
-<path d="m17 39 47-26 47 26-47 27Z" fill="url(#metal)" stroke="#b9e6d1" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M17 39v44l47 27V66Z" fill="#33685f" stroke="#9bccb5" stroke-width="1.2"/>
-<path d="m64 66 47-27v44l-47 27Z" fill="#559a8c" stroke="#a0cfb8" stroke-width="1.3"/>
-<path d="m36 28 15-8 47 27-15 8Z" fill="url(#paper)" opacity=".98"/>
-<path d="m83 55 15-8v44l-15 9Z" fill="#dcd6b4"/>
-<path d="m28 66 24 13m-24-7 24 13m-24-7 14 8" stroke="#d7e9ce" stroke-opacity=".87" stroke-width="1.6" stroke-linecap="round"/>
-<path d="M64 66v44" stroke="#214942" stroke-width="1.8" opacity=".74"/>
+  <!-- Back flaps and dark interior of an open carton. -->
+  <path d="M19 51 63 26 49 9 5 34Z" fill="#8fc4b2" stroke="#cbe6d1" stroke-width="1.35" stroke-linejoin="round"/>
+  <path d="M63 26 107 51 121 33 77 9Z" fill="url(#flap)" stroke="#cbe6d1" stroke-width="1.35" stroke-linejoin="round"/>
+  <path d="M19 51 63 26 107 51 63 77Z" fill="#24483f" stroke="#bce3ca" stroke-width="1.4" stroke-linejoin="round"/>
+  <!-- A neatly folded shirt, packed into the open box. -->
+  <path d="M44 18 54 12Q63 24 72 12L82 18 94 32 82 42 78 37V82L48 82V37L44 42 32 32Z"
+        fill="url(#cloth)" stroke="#f7f0d6" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M54 12Q63 23 72 12M56 16Q63 24 70 16" stroke="#759b8c" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M48 37 50 50M78 37 76 50M53 54H73" stroke="#a4b6a3" stroke-width="1" stroke-linecap="round" opacity=".65"/>
+  <!-- The two faces of the carton and their open flaps. -->
+  <path d="M19 51 63 77 63 115 19 89Z" fill="url(#left)" stroke="#b7dfcb" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M63 77 107 51 107 89 63 115Z" fill="url(#right)" stroke="#b7dfcb" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M19 51 63 77 49 96 5 69Z" fill="url(#flap)" stroke="#d4ebd4" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M63 77 107 51 121 69 77 96Z" fill="url(#flap)" stroke="#d4ebd4" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="m31 91 17 10m-17-5 17 10" stroke="#d7ecd1" stroke-width="1.5" stroke-linecap="round" opacity=".88"/>
+  <path d="M63 96V115" stroke="#244e45" stroke-width="1.2"/>
 </svg>
-
