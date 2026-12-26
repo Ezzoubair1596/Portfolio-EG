@@ -93,7 +93,7 @@ function mountHome() {
       <nav class="nodes" aria-label="Domaines de création">
         ${categories.map((category, index) => `<a href="#${category.id}" class="node ${category.id}" data-world-link="${category.id}" aria-label="${category.name}" style="--delay:${index * 37}ms">
           <span class="node-thumb"><img src="${worldIconPath(category.id)}" alt="" decoding="async"></span>
-          <span><strong class="node-heading">${category.name}</strong><span class="node-copy">${category.short}</span></span>
+          <span><strong class="node-heading">${category.name.replace(/ (\S+)$/, '<span class="node-tail"> $1</span>')}</strong><span class="node-copy">${category.short}</span></span>
         </a>`).join("")}
       </nav>
     </div>
@@ -228,7 +228,6 @@ function mountNetwork() {
   const canvas = network.querySelector("canvas");
   const anchor = network.querySelector(".network-anchor");
   const links = [...network.querySelectorAll(".node")];
-  const badges = links.map(link => link.querySelector(".node-thumb"));
   const colors = links.map(link => getComputedStyle(link).getPropertyValue("--node-accent").trim());
   const ctx = canvas.getContext("2d");
   let curves = [];
@@ -239,14 +238,13 @@ function mountNetwork() {
   let keyboardFocus = null;
   let active = -1;
   let pulseStart = 0;
-  let lineStart, ringStart;
+  let lineStart;
   let frame = 0;
   let arrivalCleanup, paintDelay;
   const lineDuration = 920;
 
   function beginArrival() {
     lineStart = performance.now() + 650;
-    if (mobileOrbit) ringStart = lineStart + lineDuration + 750;
     if (!canvas.clientWidth) home.setAttribute("data-network-ready", "");
     else redraw();
     arrivalCleanup = setTimeout(() => home.removeAttribute("data-intro-arrival"), 2650);
@@ -260,9 +258,38 @@ function mountNetwork() {
     return [ab, abc, mix(abc, bcd)];
   }
 
+  // Angles are measured from the right. The spaces between arcs clear both
+  // lines of each caption, even where the caption crosses the outer circle.
+  function paintOrbit(reach) {
+    ctx.save();
+    ctx.translate(canvasWidth / 2, canvasHeight / 2);
+    ctx.scale(canvasWidth / 1000, canvasHeight / 1000);
+    ctx.lineWidth = 1.8;
+    function arc(radius, from, to) {
+      const start = from * Math.PI / 180, end = to * Math.PI / 180;
+      const gold = ctx.createLinearGradient(radius * Math.cos(start), radius * Math.sin(start),
+                                            radius * Math.cos(end), radius * Math.sin(end));
+      gold.addColorStop(0, "#eab27800");
+      gold.addColorStop(.46, "#ffe0aa");
+      gold.addColorStop(1, "#eab27800");
+      ctx.strokeStyle = gold;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, start, start + (end - start) * reach);
+      ctx.stroke();
+    }
+    for (const [a,b] of [[-123,-104],[-76,-57],[-24,-4],[37,49],[80,100],[131,143],[184,204]]) arc(403,a,b);
+    ctx.fillStyle = "#ffe7bc";
+    for (let i = 0; i < 4; i++) {
+      arc(181, 12, 76);
+      ctx.fillRect(180, -1.1, 21 * reach, 2.2);
+      ctx.rotate(Math.PI / 2);
+    }
+    ctx.restore();
+  }
+
   function paint(now) {
     frame = 0;
-    if (!ctx || !curves.length) return;
+    if (!ctx || (!mobileOrbit && !curves.length)) return;
     clearTimeout(paintDelay);
     ctx.clearRect(0, 0, canvasWidth, canvasHeight);
     const drawing = lineStart !== undefined && !reducedMotion.matches;
@@ -276,34 +303,18 @@ function mountNetwork() {
       paintDelay = setTimeout(() => { frame = requestAnimationFrame(paint); }, Math.max(0,lineStart-now-12));
       return;
     }
-    const ringAlpha = ringStart === undefined ? 1 : Math.min(1, Math.max(0, (now-ringStart)/360));
-    if (mobileOrbit && ringAlpha && ctx.ellipse) {
-      const x = canvasWidth * .5, y = canvasHeight * .49;
-      const rx = canvasWidth * .39, ry = canvasHeight * .4;
-      const top = -Math.PI / 2;
-      ctx.globalAlpha = .29 * ringAlpha;
-      ctx.strokeStyle = "#d6ac82";
-      ctx.lineWidth = 1.15;
-      ctx.beginPath();
-      ctx.ellipse(x, y, rx, ry, 0, top, top + Math.PI * 2 * reach);
-      ctx.stroke();
-      ctx.fillStyle = "#ecc295";
-      for (let index = 0; index < links.length; index++) {
-        const fraction = (index + .5) / links.length;
-        if (fraction > reach) break;
-        const angle = top + Math.PI * 2 * fraction;
-        ctx.beginPath();
-        ctx.arc(x + rx * Math.cos(angle), y + ry * Math.sin(angle), 2.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    if (mobileOrbit) {
+      paintOrbit(reach);
+      if (progress < 1) frame = requestAnimationFrame(paint);
+      return;
     }
     curves.forEach(({ xs, ys }, index) => {
       const lit = index === active;
       const lineX = progress < 1 ? bezierSlice(xs, reach) : xs.slice(1);
       const lineY = progress < 1 ? bezierSlice(ys, reach) : ys.slice(1);
-      ctx.globalAlpha = lit ? .98 : mobileOrbit ? .34 : .5;
+      ctx.globalAlpha = lit ? .98 : .5;
       ctx.strokeStyle = colors[index];
-      ctx.lineWidth = lit ? 1.8 : mobileOrbit ? 1.2 : 1;
+      ctx.lineWidth = lit ? 1.8 : 1;
       ctx.beginPath();
       ctx.moveTo(xs[0], ys[0]);
       ctx.bezierCurveTo(lineX[0], lineY[0], lineX[1], lineY[1], lineX[2], lineY[2]);
@@ -312,11 +323,6 @@ function mountNetwork() {
       ctx.beginPath();
       ctx.arc(xs[0], ys[0], lit ? 3.5 : 2.25, 0, Math.PI * 2);
       ctx.fill();
-      if (mobileOrbit && progress === 1) {
-        ctx.beginPath();
-        ctx.arc(xs[3], ys[3], lit ? 2.6 : 1.65, 0, Math.PI * 2);
-        ctx.fill();
-      }
       const t = (now - pulseStart) / 670;
       if (progress === 1 && (!lit || t < 0 || t >= 1 || reducedMotion.matches)) return;
       const tipX = progress < 1 ? lineX[2] : bezierSlice(xs, t)[2];
@@ -332,10 +338,8 @@ function mountNetwork() {
     });
     ctx.globalAlpha = 1;
     if (!reducedMotion.matches) {
-      if (progress < 1 || (active >= 0 && now - pulseStart < 670) || (mobileOrbit && ringAlpha > 0 && ringAlpha < 1)) {
+      if (progress < 1 || (active >= 0 && now - pulseStart < 670)) {
         frame = requestAnimationFrame(paint);
-      } else if (mobileOrbit && ringAlpha === 0) {
-        paintDelay = setTimeout(() => { frame = requestAnimationFrame(paint); }, Math.max(0,ringStart-now-12));
       }
     }
   }
@@ -343,38 +347,6 @@ function mountNetwork() {
   function redraw() {
     cancelAnimationFrame(frame);
     paint(performance.now());
-  }
-
-  // Fit three mirrored pairs and the top icon with equal centre-to-centre gaps.
-  function positionOrbit() {
-    const rx = canvasWidth * .39, ry = canvasHeight * .4;
-    const point = angle => [rx * Math.sin(angle), -ry * Math.cos(angle)];
-    function anglesFor(gap) {
-      const angles = [0];
-      while (angles.length < 4) {
-        let low = angles.at(-1), high = Math.PI;
-        const [x,y] = point(low);
-        for (let n = 0; n < 16; n++) {
-          const mid = (low + high)/2, [u,v] = point(mid);
-          if (Math.hypot(u-x,v-y) < gap) low = mid; else high = mid;
-        }
-        angles.push((low+high)/2);
-      }
-      return angles;
-    }
-    let low = 0, high = Math.hypot(rx, ry);
-    for (let n = 0; n < 16; n++) {
-      const gap = (low+high)/2, angles = anglesFor(gap);
-      if (2 * point(angles[3])[0] > gap) low = gap; else high = gap;
-    }
-    const angles = anglesFor((low+high)/2);
-    const order = ["videos","graphisme","audio","edition","imprimes","objets","social"];
-    for (const link of links) {
-      const i = order.indexOf(link.dataset.worldLink);
-      const [x,y] = point(i <= 3 ? angles[i] : -angles[7-i]);
-      link.style.setProperty("--orbit-x", (50 + 100*x/canvasWidth) + "%");
-      link.style.setProperty("--orbit-y", (49 + 100*y/canvasHeight) + "%");
-    }
   }
 
   function measure() {
@@ -391,36 +363,17 @@ function mountNetwork() {
       }
       return;
     }
-    const scale = Math.min(window.devicePixelRatio || 1, phoneNavigation ? 1.5 : 2);
+    const scale = Math.min(window.devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(width * scale)) canvas.width = Math.round(width * scale);
     if (canvas.height !== Math.round(height * scale)) canvas.height = Math.round(height * scale);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     mobileOrbit = getComputedStyle(network).getPropertyValue("--mobile-orbit").trim() === "1";
-    if (mobileOrbit) positionOrbit();
+    if (mobileOrbit) { curves = []; redraw(); return; }
     // The lines keep the home coordinates while the portrait moves into the profile.
-    const radius = anchor.offsetWidth * (mobileOrbit ? .56 : .553);
+    const radius = anchor.offsetWidth * .553;
     const centerX = anchor.offsetLeft;
     const centerY = anchor.offsetTop;
     curves = links.map((link, index) => {
-      if (mobileOrbit) {
-        const dx = link.offsetLeft - centerX;
-        const dy = link.offsetTop - centerY;
-        const length = Math.max(1, Math.hypot(dx, dy));
-        const unitX = dx / length;
-        const unitY = dy / length;
-        const endRadius = badges[index].offsetWidth / 2 + 1;
-        const startX = centerX + unitX * radius;
-        const startY = centerY + unitY * radius;
-        const endX = link.offsetLeft - unitX * endRadius;
-        const endY = link.offsetTop - unitY * endRadius;
-        const runX = endX - startX;
-        const runY = endY - startY;
-        const curve = Math.max(0, Math.min(7, (length - radius - endRadius) * .10));
-        return {
-          xs: [startX, startX + runX * .32 - unitY * curve, endX - runX * .27 - unitY * curve * .5, endX],
-          ys: [startY, startY + runY * .32 + unitX * curve, endY - runY * .27 + unitX * curve * .5, endY]
-        };
-      }
       if (link.dataset.worldLink === "social") {
         const y = link.offsetTop - link.offsetHeight / 2;
         return { xs: [centerX, centerX, centerX, centerX], ys: [centerY + radius, centerY + radius + 16, y - 16, y] };
@@ -472,12 +425,6 @@ function mountNetwork() {
     link.addEventListener("blur", () => {
       if (keyboardFocus === link) keyboardFocus = null;
       highlight();
-    });
-    link.addEventListener("click", () => {
-      if (!mobileOrbit || active === index) return;
-      active = index;
-      pulseStart = performance.now();
-      redraw();
     });
   });
 
