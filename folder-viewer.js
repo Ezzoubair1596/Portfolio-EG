@@ -1,19 +1,45 @@
 function folderSymbol(){return '<svg viewBox="0 0 64 50" fill="none" aria-hidden="true"><path d="M3 12V6a3 3 0 0 1 3-3h18l7 8h27a3 3 0 0 1 3 3v30a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="currentColor" opacity=".35"/><path d="M3 15h58v29a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="currentColor"/><path d="M12 26h24M12 33h16" stroke="var(--folder-ink,#24322c)" stroke-width="2"/></svg>';}
 function renderFolderPreview(project){
- if (project.id === 'folder-carrousels' || project.carousel) {
+ if (project.category !== 'imprimes' && (project.id === 'folder-carrousels' || project.carousel)) {
   renderDesignCarousel(project.gallery);
   return;
  }
- const views=(project.gallery||[]).filter(view=>!view.hidden),safe=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- preview.dataset.mediaType='folder';previewZoom.hidden=true;
- previewBody.innerHTML='<section class="open-work-folder"><div class="folder-tab">'+safe(project.title)+'</div><div class="folder-layout"><div class="folder-stage preview-media"></div><aside class="folder-index" aria-label="Choisir un visuel">'+views.map((v,i)=>'<button type="button" data-folder-page="'+i+'" aria-label="Visuel '+(i+1)+'" aria-pressed="false"><img src="'+safe(v.thumb||v.image)+'" alt="" loading="lazy"><span>'+String(i+1).padStart(2,'0')+'</span></button>').join('')+'</aside></div></section>';
+ const print = project.category === 'imprimes';
+ const gallery = (project.gallery || []).filter(view => !view.hidden);
+ const views = print && !gallery.length ? [project] : gallery;
+ const safe = browseSafe;
+ preview.dataset.mediaType = 'folder';
+ previewZoom.hidden = true;
+ const indexMarkup = views.length > 1 || !print
+  ? '<aside class="folder-index" aria-label="Choisir un visuel">'+views.map((v,i)=>'<button type="button" data-folder-page="'+i+'" aria-label="Visuel '+(i+1)+'" aria-pressed="false"><img src="'+safe(v.thumb||v.image)+'" alt="" loading="lazy"></button>').join('')+'</aside>'
+  : '';
+ previewBody.innerHTML='<section class="open-work-folder'+(print?' print-proof':'')+'"><div class="folder-tab">'+safe(project.title)+'</div><div class="folder-layout"><div class="folder-stage preview-media"></div>'+indexMarkup+'</div></section>';
  const host=previewBody.querySelector('.folder-stage');
  const folder=previewBody.querySelector('.open-work-folder');
- if (project.category === 'imprimes') {
-  folder.classList.add('print-proof');
+ function select(index){
+  const v=views[index];
+  const dimensions = v.width && v.height ? [v.width, v.height] : galleryImageDimensions[v.image];
+  folder.style.setProperty('--proof-aspect', dimensions ? dimensions[0] / dimensions[1] : 1.4);
+  host.querySelector('video')?.pause();
+  host.innerHTML=v.clip?filmPlayerMarkup(v.clip,v.image,'Vidéo du dossier'):'<figure class="folder-image preview-image" tabindex="0" aria-label="Agrandir le visuel"><img src="'+safe(projectImage(v))+'" alt="Visuel '+(index+1)+'" draggable="false"></figure>';
+  if(v.clip)mountFilmPlayer(host);
+  else {
+   wireImageZoom(host.querySelector('figure'));
+   if (print && !dimensions) {
+    const image = host.querySelector('img');
+    const fit = () => {
+     if (host.contains(image) && image.naturalWidth && image.naturalHeight)
+      folder.style.setProperty('--proof-aspect', image.naturalWidth / image.naturalHeight);
+    };
+    if (image.complete) fit(); else image.addEventListener('load', fit, {once:true});
+   }
+  }
+  if(!reducedMotion.matches)host.animate?.([{opacity:.25,transform:'translateX(18px)'},{opacity:1,transform:'translateX(0)'}],{duration:280,easing:'ease-out'});
+  previewState.zoom={scale:1,x:0,y:0};
+  previewBody.querySelectorAll('[data-folder-page]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.folderPage)===index)));
  }
- function select(index){const v=views[index];folder.style.setProperty('--proof-aspect', v.width && v.height ? v.width / v.height : 1.4);host.querySelector('video')?.pause();host.innerHTML=v.clip?filmPlayerMarkup(v.clip,v.image,'Vidéo du dossier'):'<figure class="folder-image preview-image" tabindex="0" aria-label="Agrandir le visuel"><img src="'+safe(v.image)+'" alt="Visuel '+(index+1)+'" draggable="false"></figure>';if(v.clip)mountFilmPlayer(host);else wireImageZoom(host.querySelector('figure'));if(!reducedMotion.matches)host.animate?.([{opacity:.25,transform:'translateX(18px)'},{opacity:1,transform:'translateX(0)'}],{duration:280,easing:'ease-out'});previewState.zoom={scale:1,x:0,y:0};previewBody.querySelectorAll('[data-folder-page]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.folderPage)===index)));}
- previewBody.querySelectorAll('[data-folder-page]').forEach(b=>b.addEventListener('click',()=>select(Number(b.dataset.folderPage))));if(views.length)select(0);
+ previewBody.querySelectorAll('[data-folder-page]').forEach(b=>b.addEventListener('click',()=>select(Number(b.dataset.folderPage))));
+ if(views.length)select(0);
 }
 
 function renderDesignCarousel(views, { video = false, social = false } = {}) {
@@ -34,7 +60,6 @@ function renderDesignCarousel(views, { video = false, social = false } = {}) {
       <div class="design-carousel-dots" role="group" aria-label="${video ? 'Choisir une vidéo' : 'Choisir un visuel'}">
         ${views.map((_, index) => `<button type="button" data-folder-page="${index}" aria-label="${itemName} ${index + 1} sur ${views.length}" aria-pressed="false"></button>`).join('')}
       </div>
-      <p class="design-carousel-count" aria-live="polite"></p>
     </footer>
   </section>`;
   const rail = previewBody.querySelector('.design-carousel-rail');
@@ -42,7 +67,6 @@ function renderDesignCarousel(views, { video = false, social = false } = {}) {
   const slides = [...rail.querySelectorAll('[data-slide]')];
   const arrows = [...rail.querySelectorAll('[data-carousel-step]')];
   const dots = [...previewBody.querySelectorAll('[data-folder-page]')];
-  const count = previewBody.querySelector('.design-carousel-count');
   let active = -1;
   let pointer;
 
@@ -76,7 +100,6 @@ function renderDesignCarousel(views, { video = false, social = false } = {}) {
     dots.forEach((dot, position) => dot.setAttribute('aria-pressed', String(position === active)));
     arrows[0].disabled = !social && active === 0;
     arrows[1].disabled = !social && active === views.length - 1;
-    count.textContent = `${active + 1} / ${views.length}`;
   }
   dots.forEach((dot, index) => dot.addEventListener('click', () => select(index)));
   arrows.forEach(button => button.addEventListener('click', () => select(active + Number(button.dataset.carouselStep))));

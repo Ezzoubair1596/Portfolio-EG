@@ -114,7 +114,6 @@ function mountProductStudio(category,items,saved,loadViewerModule=loadProductVie
       <a class="material-photo-zoom" href="#"><span class="art"><img alt="" draggable="false"></span></a>
       <div class="material-photo-nav">
        <button type="button" data-photo-step="-1" aria-label="Image précédente">${mediaIcon('left')}</button>
-       <span></span>
        <button type="button" data-photo-step="1" aria-label="Image suivante">${mediaIcon('right')}</button>
       </div>
      </div>
@@ -141,7 +140,7 @@ function mountProductStudio(category,items,saved,loadViewerModule=loadProductVie
      <button type="button" data-object-action="top">Dessus</button>
     </div>
     <button type="button" class="material-open-book" data-object-action="open" hidden>Ouvrir le carnet</button>
-    <button type="button" class="material-mode" aria-pressed="false"><span class="material-mode-label">Voir les images</span><span class="material-mode-count"></span></button>
+    <button type="button" class="material-mode" aria-pressed="false"><span class="material-mode-label">Voir les images</span></button>
     <p class="material-note"></p>
    </aside>
   </div>
@@ -170,6 +169,7 @@ function mountProductStudio(category,items,saved,loadViewerModule=loadProductVie
  }
  window.addEventListener('message', showReadyStand);
  const variantSection = room.querySelector('.material-variant-section');
+ const numberedArt = title => /^(?:Tableau|Panneau) \d+$/.test(title);
  const selectedVariant=()=>current.options[option].variants[variant];
  function markVariants(){variants.querySelectorAll('[data-material-variant]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.materialVariant)===variant)));labelHost.querySelectorAll('[data-label]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.label)===variant)));}
  async function setPhoto(){
@@ -179,9 +179,8 @@ function mountProductStudio(category,items,saved,loadViewerModule=loadProductVie
   image.alt=view.projectTitle+' — '+view.title;
   photoHost.querySelector('.material-photo-nav').hidden = current.photos.length < 2;
   photoHost.classList.toggle('has-photo-nav', current.photos.length > 1);
-  photoHost.querySelector('.material-photo-nav span').textContent=(photo+1)+' / '+current.photos.length;
   photoHost.querySelectorAll('[data-photo-step]').forEach(button=>button.disabled=!current.photos[photo+Number(button.dataset.photoStep)]);
-  gesture.textContent=view.title;
+  gesture.textContent=numberedArt(view.title)?'':view.title;
   try {
    const source=await resolveMaterialImage(view.image);
    if(stillSelected()) image.src=source;
@@ -221,7 +220,6 @@ function mountProductStudio(category,items,saved,loadViewerModule=loadProductVie
   modeButton.querySelector('.material-mode-label').textContent = current.embed
    ? (isPhoto ? 'Revenir au stand 3D' : 'Voir le visuel')
    : (isPhoto ? 'Revenir à l’objet' : 'Voir les images');
-  modeButton.querySelector('.material-mode-count').textContent = isPhoto || current.embed ? '' : current.photos.length;
   note.textContent=isPhoto?'Cliquez sur l’image pour l’agrandir.':isEmbed?'Glissez pour tourner. Pincez ou utilisez la molette pour zoomer.':isLabel?'Graphismes originaux, extraits à leur forme.':'Volume de présentation reconstitué à partir des visuels.';
   if (!isEmbed && embedHost.firstChild) embedHost.replaceChildren();
   if (isEmbed) {
@@ -245,14 +243,14 @@ function mountProductStudio(category,items,saved,loadViewerModule=loadProductVie
  }
  function renderOptions(){options.innerHTML=current.options.length>1?current.options.map((format,index)=>'<button type="button" data-material-option="'+index+'" aria-pressed="'+(index===option)+'">'+format.title+'</button>').join(''):'';options.hidden=current.options.length===1;options.querySelectorAll('[data-material-option]').forEach(button=>button.addEventListener('click',()=>{option=Number(button.dataset.materialOption);variant=0;remembered.set(current.id,{option,variant});renderOptions();renderVariants();renderStage();}));}
  function renderVariants(){
-  const values=current.options[option].variants,compact=values.length>6;
+  const values=current.options[option].variants,compact=values.length>6 || values.every(v=>numberedArt(v.title));
   variants.dataset.layout=compact?'numbered':['labels','vest','shirt'].includes(current.kind)?'swatches':'standard';
-  room.querySelector('.material-section-label').textContent=compact?'Panneaux · '+values.length:current.kind==='labels'?'Déclinaisons':current.options[option].title;
+  room.querySelector('.material-section-label').textContent=compact?current.options[option].title:current.kind==='labels'?'Déclinaisons':current.options[option].title;
   variants.innerHTML=values.map((v,index)=>{
    const title=v.title.replace('Visuel ',''),selected=index===variant;
    const swatch=['labels','vest','shirt'].includes(current.kind);
    const preview=swatch?'<span class="material-color-swatch" style="--swatch-color:'+v.color+'" aria-hidden="true"></span>':'<span class="material-variant-preview"'+(v.color?' style="--variant-color:'+v.color+'"':'')+'>'+materialSymbol(current.icon)+'</span>';
-   return '<button type="button" data-material-variant="'+index+'" aria-label="'+title+'" aria-pressed="'+selected+'">'+(compact?'<span class="material-variant-number">'+String(index+1).padStart(2,'0')+'</span>':preview+'<span>'+title+'</span>')+'</button>';
+   return '<button type="button" data-material-variant="'+index+'" aria-label="'+title+'" aria-pressed="'+selected+'">'+(compact?'<img class="material-variant-mini" src="'+browseSafe(v.thumb||v.image)+'" loading="lazy" decoding="async" alt="">':preview+'<span>'+title+'</span>')+'</button>';
   }).join('');
   variants.querySelectorAll('[data-material-variant]').forEach(button=>button.addEventListener('click',()=>{variant=Number(button.dataset.materialVariant);remembered.set(current.id,{option,variant});markVariants();if(current.kind!=='labels')renderStage();}));
  }
@@ -328,7 +326,7 @@ function mountProductStudio(category,items,saved,loadViewerModule=loadProductVie
   if(!project)return;
   const image=await resolveMaterialImage(view.image).catch(()=>null);
   if(image&&!disposed&&mode==='photos'&&view===current.photos[photo]){
-   openInlinePreview(link,{...project,image,title:project.title+' — '+view.title});
+   openInlinePreview(link,{...project,image,title:numberedArt(view.title)?project.title:project.title+' — '+view.title});
   }
  });
  room.querySelectorAll('[data-object-action]').forEach(button=>button.addEventListener('click',()=>{if(!viewer)return;const result=viewer.action(button.dataset.objectAction);if(button.dataset.objectAction==='rotate')button.setAttribute('aria-pressed',String(result.auto));if(button.dataset.objectAction==='open')bookButton.textContent=result.open?'Fermer le carnet':'Ouvrir le carnet';if(button.dataset.objectAction==='reset'){room.querySelector('[data-object-action="rotate"]').setAttribute('aria-pressed','false');bookButton.textContent='Ouvrir le carnet';}}));

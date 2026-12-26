@@ -104,7 +104,7 @@ function mountAudioLibrary(category, items, saved) {
     items: work.tracks.map(track => items.find(project => project.id === track.id)).filter(Boolean)
   })).filter(work => work.items.length);
   const tracks = playlists.flatMap(list => list.items);
-  const count = list => list.items.length === 1 ? "عمل صوتي" : `${list.items.length} حلقات`;
+  const workType = list => list.items.length === 1 ? "عمل صوتي" : "سلسلة صوتية";
   let disposed = false;
   let closeOpening;
   const introduced = seenAudioOpenings;
@@ -120,7 +120,7 @@ function mountAudioLibrary(category, items, saved) {
         <div class="audio-picker" role="group" aria-label="اختيار عمل صوتي">
           ${playlists.map(list => `<button class="audio-album ${list.id}" type="button" data-list-select="${list.id}" aria-pressed="false" aria-controls="playlist-${list.id}">
             <span class="audio-album-cover">${list.noArtwork?'':`<img src="${list.image}" alt="" loading="lazy" decoding="async">`}<span class="audio-cover-cue" aria-hidden="true">${mediaIcon("play")}</span></span>
-            <span class="audio-album-name" dir="rtl"><strong>${list.title}</strong><small>${list.year} · ${count(list)}</small></span>
+            <span class="audio-album-name" dir="rtl"><strong>${list.title}</strong><small>${list.year} · ${workType(list)}</small></span>
             <span class="album-signal" aria-hidden="true"><i></i><i></i><i></i></span>
           </button>`).join("")}
         </div>
@@ -131,8 +131,8 @@ function mountAudioLibrary(category, items, saved) {
           <header class="audio-list-header" dir="rtl">
             <div class="album-art">${list.noArtwork?'':`<img src="${list.image}" alt="غلاف ${list.title}" decoding="async">`}</div>
             <div class="audio-list-info">
-              <p class="playlist-count"><span>${list.year}</span><span>${count(list)}</span></p>
-              <h2 id="heading-${list.id}">${list.title}</h2>
+              <p class="playlist-count"><span>${list.year}</span></p>
+              <h2 id="heading-${list.id}"><button class="audio-title-start" type="button" data-title-start="${list.id}">${list.title}</button></h2>
               <p class="audio-work-subtitle">${list.subtitle}<span class="audio-inline-year"> · <bdi>${list.year}</bdi></span></p>
               ${list.note ? `<p class="audio-work-note">${list.note}</p>` : ""}
               <div class="audio-work-actions">
@@ -151,7 +151,9 @@ function mountAudioLibrary(category, items, saved) {
               <div class="audio-deck-time"><span data-deck-elapsed>0:00</span><span data-deck-total></span></div>
               <div class="audio-deck-controls">
                 <button type="button" data-deck-step="-1" aria-label="المقطع السابق"><span class="skip-track-mark" aria-hidden="true"></span></button>
+                <button type="button" class="listen-jump" data-audio-jump="-5" aria-label="رجوع خمس ثوانٍ">${audioJumpIcon(false)}</button>
                 <button type="button" class="playlist-launch" data-list-start="${list.id}" aria-label="استمع إلى ${list.title}"><span class="play-mark" aria-hidden="true"></span></button>
+                <button type="button" class="listen-jump" data-audio-jump="5" aria-label="تقديم خمس ثوانٍ">${audioJumpIcon(true)}</button>
                 <button type="button" data-deck-step="1" aria-label="المقطع التالي"><span class="skip-track-mark" aria-hidden="true"></span></button>
               </div>
               <p class="audio-deck-status" role="status" dir="rtl" hidden></p>
@@ -162,7 +164,7 @@ function mountAudioLibrary(category, items, saved) {
             ${list.items.map((project, index) => `<li class="audio-track" style="--item:${index}">
               <button class="audio-track-link" data-track-play="${project.id}" type="button" aria-label="استمع إلى ${project.title}">
                 <span class="track-cue" aria-hidden="true"><span class="play-mark"></span></span>
-                <span class="track-number" aria-hidden="true"><span>${String(index + 1).padStart(2, "0")}</span><i></i><i></i><i></i><i></i></span>
+                <span class="track-number" aria-hidden="true"><span class="play-mark"></span><i></i><i></i><i></i><i></i></span>
                 <span class="track-label" dir="rtl"><strong>${list.id === "mof-stories" ? project.format : project.title}</strong><small>${list.id === "mof-stories" ? project.title : project.chapter ?? project.format}</small></span>
                 <time${project.seconds ? ` datetime="PT${Math.round(project.seconds)}S"` : ""} dir="ltr">${project.seconds ? trackTime(project.seconds) : "—"}</time>
               </button>
@@ -181,6 +183,7 @@ function mountAudioLibrary(category, items, saved) {
     elapsed:section.querySelector("[data-deck-elapsed]"),
     total:section.querySelector("[data-deck-total]"),
     status:section.querySelector(".audio-deck-status"),
+    jumps:[...section.querySelectorAll("[data-audio-jump]")],
     steps:[...section.querySelectorAll("[data-deck-step]")]
   }]));
   const listButtons = [...content.querySelectorAll("[data-list-start]")];
@@ -202,8 +205,7 @@ function mountAudioLibrary(category, items, saved) {
   pocketCatalogue(searchRoot,null,'Rechercher',results,i=>{
     if(search.value){search.value='';search.dispatchEvent(new Event('input'))}
     const track=tracks[i], list=playlists.find(l=>l.items.includes(track));
-    if(track!==current){audio.pause();player.hidden=true;select(track)}
-    browse(list);
+    startSelection(list, track);
     window.scrollTo(0,0);
   },phoneSearch);
   const searchEmpty = content.querySelector(".audio-search-empty");
@@ -223,7 +225,7 @@ function mountAudioLibrary(category, items, saved) {
   let searching = false;
 
   const room=content.querySelector('.listening-room');
-  const showIndex=pocketCatalogue(room,room.querySelector('.audio-masthead'),'Tous les titres',
+  pocketCatalogue(room,room.querySelector('.audio-masthead'),'Tous les titres',
     playlists.map(list=>({title:list.title,detail:list.subtitle+' · '+list.year,extra:list.items.map(t=>t.title+' '+t.chapter).join(' '),
       cover:'<img loading="lazy" alt="" src="'+browseSafe(list.image)+'">'})),i=>openList(i));
   function openList(i){
@@ -249,14 +251,13 @@ function mountAudioLibrary(category, items, saved) {
     if(!phoneLayout.matches)return;
     const i=playlists.indexOf(displayedList);
     if(i<0)return;
-    showIndex(i);
     room.toggleAttribute('data-series',displayedList.items.length>1);
     const queue=matches.get(displayedList.id)||displayedList.items;
     const selected=queue.includes(current)?current:queue[0];
     const n=displayedList.items.indexOf(selected);
     const name=displayedList.id==='mof-stories'?selected.format:selected.title;
-    lists[i].label.textContent=(displayedList.items.length>1?String(n+1).padStart(2,'0')+' · ':'')+name;
-    lists[i].heading.textContent='الحلقات ('+queue.length+')';
+    lists[i].label.textContent=name;
+    lists[i].heading.textContent='الحلقات';
     lists[i].section.querySelectorAll('li').forEach((li,j)=>li.toggleAttribute('data-cued',j===n));
   }
   function browse(list) {
@@ -335,6 +336,7 @@ function mountAudioLibrary(category, items, saved) {
     const seconds = metadata ? audio.duration : track?.seconds || 0;
     const progress = isCurrent ? audio.currentTime : 0;
     deck.seek.disabled = !metadata;
+    for (const jump of deck.jumps) jump.disabled = !metadata;
     deck.seek.max = seconds || 1;
     deck.seek.value = progress;
     deck.waveform.style.setProperty("--played", `${seconds ? Math.min(100, progress / seconds * 100) : 0}%`);
@@ -462,11 +464,16 @@ function mountAudioLibrary(category, items, saved) {
     else select(track, true);
   }
 
-  albums.forEach(button => button.addEventListener("click", () => {
-    const list = playlists.find(work => work.id === button.dataset.listSelect);
-    if(phoneLayout.matches && list!==activeList){audio.pause();player.hidden=true;select(list.items[0]);}
+  function startSelection(list, track = list.items[0]) {
+    if (!track || disposed) return;
     browse(list);
-    if (!searching && list.intro && !introduced.has(list.id)) launchOpening(list);
+    if (list.intro && !introduced.has(list.id)) launchOpening(list, track);
+    else select(track, true);
+  }
+
+  content.querySelectorAll("[data-list-select], [data-title-start]").forEach(button => button.addEventListener("click", () => {
+    const list = playlists.find(work => work.id === (button.dataset.listSelect || button.dataset.titleStart));
+    startSelection(list, (matches.get(list.id) ?? list.items)[0]);
   }));
   content.querySelectorAll("[data-opening]").forEach(button => button.addEventListener("click", () => {
     const list = playlists.find(work => work.id === button.dataset.opening);
@@ -494,7 +501,12 @@ function mountAudioLibrary(category, items, saved) {
       });
     }
   }
-  player.querySelectorAll("[data-audio-jump]").forEach(button=>button.addEventListener("click",()=>{seekMediaBy(audio,Number(button.dataset.audioJump));syncTime();}));
+  for (const button of [...player.querySelectorAll("[data-audio-jump]"), ...room.querySelectorAll("[data-audio-jump]")]) {
+    button.addEventListener("click", () => {
+      seekMediaBy(audio, Number(button.dataset.audioJump));
+      syncTime();
+    });
+  }
   toggleButton.addEventListener("click", toggle);
   steps.forEach(button => button.addEventListener("click", () => select(neighbor(Number(button.dataset.step)), !audio.paused)));
   seek.addEventListener("input", () => { if (Number.isFinite(audio.duration)) audio.currentTime = Number(seek.value); });

@@ -86,7 +86,7 @@ function mountSocialCarousel(gallery, collections) {
     const group = project.group || "Créations";
     const title = album?.title ?? projectDisplayTitle(project);
     const showTitle = project.clip && !project.hideSocialTitle;
-    const caption = album ? `${album.items.length} ${project.clip ? "vidéos" : "visuels"}` : group;
+    const caption = album ? (project.clip ? "Vidéos" : "Visuels") : group;
     const fitFrame = ["Communication scolaire", "Langues & apprentissages", "Créations religieuses"].includes(group);
     const selectedCover = project.image?.startsWith("assets/social-covers/");
     const poster = project.clip

@@ -2,7 +2,7 @@
 function pocketCatalogue(root, host, title, rows, choose, searchButton) {
   const bar = document.createElement('div');
   bar.className='pocket-bar';
-  bar.innerHTML='<button type="button" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 6h3m3 0h12M3 12h3m3 0h12M3 18h3m3 0h12"/></svg>'+title+mediaIcon('right')+'</button><span></span>';
+  bar.innerHTML='<button type="button" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 6h3m3 0h12M3 12h3m3 0h12M3 18h3m3 0h12"/></svg>'+title+mediaIcon('right')+'</button>';
   if(host)host.append(bar);
   const dialog=document.createElement('dialog');
   dialog.className='pocket-dialog';
@@ -33,7 +33,6 @@ function pocketCatalogue(root, host, title, rows, choose, searchButton) {
   dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
   bar.querySelector('button').onclick=()=>open(false);
   if(searchButton)searchButton.onclick=()=>open(true);
-  return i=>bar.querySelector('span').textContent=String(i+1).padStart(2,'0')+' / '+String(rows.length).padStart(2,'0');
 }
 const bookImageCache = new Map();
 const portraitBookCovers = {
@@ -112,21 +111,25 @@ function mountBookLibrary(category, items, saved) {
   dial.className='pocket-books';
   dial.innerHTML=`<div><button aria-label="Livre précédent">${mediaIcon('left')}</button><section aria-live="polite"><h2 dir="auto"></h2><small dir="auto"></small></section><button aria-label="Livre suivant">${mediaIcon('right')}</button></div><a class="work-link" href="#">Feuilleter</a>`;
   shelf.after(dial);
-  const countBooks=pocketCatalogue(root,header,'Bibliothèque',books.map((b,i)=>({
+  pocketCatalogue(root,header,'Bibliothèque',books.map((b,i)=>({
     title:b.title,detail:b.format,extra:b.description,cover:choices[i].firstElementChild.outerHTML
   })),i=>select(books[i]),search);
   function positionBook(book){
     const index=books.indexOf(book);
-    countBooks(index);
     choices.forEach((link,i)=>{
       const delta=(i-index+books.length)%books.length;
-      link.dataset.place=delta===0?'center':delta===1?'right':delta===books.length-1?'left':'away';
-      if(phone.matches && link.dataset.place!=="away"){const image=link.querySelector("img");if(image)image.loading="eager";}
+      // Stage the two incoming covers offscreen before the next swipe.
+      link.dataset.place=delta===0?'center':delta===1?'right':delta===books.length-1?'left':
+        delta===2?'next':delta===books.length-2?'previous':'away';
+      if (phone.matches && link.dataset.place!=='away') {
+        const image=link.querySelector('img');
+        if (image) image.loading='eager';
+      }
     });
     const title=dial.querySelector('h2');
     title.textContent=book.title;
     title.lang=book.language==='ar'?'ar':'fr';
-    dial.querySelector('small').textContent=book.format+' · '+bookPreviewIndices(book).length+(book.language==='ar'?' صفحة':' pages');
+    dial.querySelector('small').textContent=book.format;
     dial.querySelector('a').href=projectHref(book);
   }
   function shiftBook(d){
@@ -163,7 +166,7 @@ function mountBookLibrary(category, items, saved) {
     choices.forEach(link => link.toggleAttribute("data-selected",link.dataset.bookChoice === book.id));
     details.setAttribute("lang",book.language);
     details.setAttribute("dir",arabic ? "rtl" : "ltr");
-    details.querySelector(".library-detail-kicker").textContent = book.format + " · " + bookPreviewIndices(book).length + (arabic ? " صفحة" : " pages");
+    details.querySelector(".library-detail-kicker").textContent = book.format;
     details.querySelector("h2").textContent = book.title;
     details.querySelector(".library-detail-description").textContent = book.description;
     details.querySelector("ul").innerHTML = book.features.map(text => "<li>" + text + "</li>").join("");

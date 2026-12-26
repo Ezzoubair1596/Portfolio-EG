@@ -706,14 +706,14 @@ function mountSeries(project, root = content, { preload = "metadata", poster = p
     list.querySelectorAll("[data-episode]").forEach(button => {
       button.setAttribute("aria-pressed", String(Number(button.dataset.episode) === index));
     });
-    description.innerHTML = `<p class="meta">${itemLabel} ${index + 1}</p>
+    description.innerHTML = `<p class="meta">${itemLabel}</p>
       <h2>${episode.title}</h2>${episode.summary ? `<p>${episode.summary}</p>` : ""}`;
   }
 
   function renderSeason() {
     list.innerHTML = project.seasons[season].map((episode, index) => `<li style="--item:${Math.min(index, 7)}">
       <button type="button" class="episode" ${language} data-episode="${index}" aria-pressed="false">
-        <span class="episode-number">${String(index + 1).padStart(2, "0")}</span>
+        <span class="episode-number" aria-hidden="true">${mediaIcon("play")}</span>
         <strong>${episode.title}</strong>
         ${episode.duration ? `<small>${episode.duration}</small>` : ""}
       </button>
@@ -748,7 +748,7 @@ function mountProject(project, category) {
     if (source) content.firstElementChild.addEventListener("portfolio-ready", () => openInlinePreview(source, project), {once:true});
     return;
   }
-  if (["graphisme", "imprimes"].includes(project.category) && (project.folder || project.gallery?.length > 1)) {
+  if (project.category === "imprimes" || (project.category === "graphisme" && (project.folder || project.gallery?.length > 1))) {
     collectionViews[project.category](category, projects.filter(p => p.category === project.category));
     const source = [...content.querySelectorAll(".work-link")].find(link => link.getAttribute("href") === projectHref(project));
     const origin = source || content.querySelector(".room-work, .collection-card");
@@ -850,7 +850,9 @@ function renderPreviewProject(project) {
   state.drag = null;
   state.suppressClick = false;
   const type = project.seasons ? "series" : project.category === "social" ? "vertical" : project.clip ? "video" : "image";
-  const preload = state.cassette && preview.dataset.phase === "opening" ? "none" : "metadata";
+  // Buffer the requested film during the cassette animation, keeping the original fade.
+  const preload = project.id === "al-aaber-video" ? "auto" :
+    state.cassette && preview.dataset.phase === "opening" ? "none" : "metadata";
   const poster = state.fadeToBlack ? "" : projectImage(project);
   preview.dataset.mediaType = type;
   preview.toggleAttribute("data-social-preview", project.category === "social");
@@ -878,9 +880,9 @@ function renderPreviewProject(project) {
   preview.dataset.hideCaption=String(Boolean(project.hideCaption));
   if (state.collectionTitle) {
     const video = Boolean(project.clip);
-    kind.textContent = `${state.queue.length} ${video ? "vidéos" : "visuels"}`;
+    kind.hidden = true;
     renderDesignCarousel(state.queue, { video, social: true });
-  } else if(project.folder || (project.category==='imprimes' && project.gallery?.length>1)) { renderFolderPreview(project); }
+  } else if(project.folder || project.category==='imprimes') { renderFolderPreview(project); }
   else if (project.seasons) {
     previewBody.innerHTML = seriesLayout(project);
     previewBody.querySelector("#episode-art").classList.add("preview-media");
@@ -898,9 +900,8 @@ function renderPreviewProject(project) {
   }
   previewBody.scrollTop = 0;
   installFilmPoster(previewBody,project);
-  const index = state.queue.indexOf(project);
   previewQueue.hidden = Boolean(state.collectionTitle) || state.queue.length < 2;
-  previewQueue.querySelector(".preview-position").textContent = state.queue.length ? `${index + 1} / ${state.queue.length}` : "";
+  previewQueue.querySelector(".preview-position").hidden = true;
 }
 
 function updateImagePan(frame, x, y) {

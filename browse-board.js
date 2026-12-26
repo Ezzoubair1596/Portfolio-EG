@@ -82,7 +82,11 @@ function roomCollections(kind, items) {
   if (kind === 'museum') {
     const collections = designCollectionGroups(unique);
     const allDesigns = collections.flatMap(group => group.cover ? [group.cover] : group.items);
-    const firstDesign = Math.max(0, allDesigns.findIndex(project => project.id === 'r2-extra-agadir-sortie'));
+    // The opening trio is Agadir (left), Rabat (active), Zoo de Rabat (right).
+    const rabat = allDesigns.findIndex(project => project.id === 'conception25-42');
+    const agadir = allDesigns.findIndex(project => project.id === 'r2-extra-agadir-sortie');
+    if (rabat >= 0 && agadir >= 0) [allDesigns[rabat], allDesigns[agadir]] = [allDesigns[agadir], allDesigns[rabat]];
+    const firstDesign = Math.max(0, allDesigns.findIndex(project => project.id === 'conception25-42'));
     const orderedDesigns = [...allDesigns.slice(firstDesign), ...allDesigns.slice(0, firstDesign)];
     return [{ name: 'Tous', items: orderedDesigns }, ...collections];
   }
@@ -121,7 +125,7 @@ function museumCollectionIcon(name) {
 function roomCategoryControls(kind, groups) {
   const buttons = groups.map((group, index) => `
     <button type="button" data-collection-tab="${index}" aria-pressed="${index === 0}">
-      ${kind === 'museum' ? `<span class="museum-collection-icon">${museumCollectionIcon(group.name)}</span>` : ''}<span class="room-group-name">${browseSafe(group.name)}</span><small>${group.items.length}</small>
+      ${kind === 'museum' ? `<span class="museum-collection-icon">${museumCollectionIcon(group.name)}</span>` : ''}<span class="room-group-name">${browseSafe(group.name)}</span>
     </button>`).join('');
   if (kind === 'film') return `<nav class="room-groups" aria-label="Sélection vidéo">${buttons}</nav>`;
   if (kind === 'museum') return `<div class="museum-rail-wrap">
@@ -130,7 +134,7 @@ function roomCategoryControls(kind, groups) {
   </div>`;
   const phoneButtons = groups.map((group, index) => `
     <button type="button" data-collection-tab="${index}" aria-pressed="${index === 0}">
-      ${index === 0 ? museumCollectionIcon('Tous') : ''}<span>${browseSafe(group.name)}</span><small>${group.items.length}</small>
+      ${index === 0 ? museumCollectionIcon('Tous') : ''}<span>${browseSafe(group.name)}</span>
     </button>`).join('');
   return `<div class="room-filter">
     <button type="button" class="room-filter-toggle" aria-expanded="false" aria-controls="room-groups">
@@ -175,6 +179,14 @@ function cassetteShell(project, priorityCover = true) {
 }
 
 
+// Only use small secondary covers, keeping the primary artwork first in the DOM.
+function designStack(project) {
+  const samples = project.gallery.filter(view => !view.hidden && view.image !== project.image && view.thumb).slice(0,2);
+  return [0,1].map(i => {
+    const image = samples[i]?.thumb;
+    return `<span aria-hidden="true" class="stack-sheet">${image ? `<img src="${browseSafe(image)}" alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false">` : ''}</span>`;
+  }).join('');
+}
 const wideDesignAspect = 1.35;
 
 function designAspect(project) {
@@ -195,9 +207,8 @@ function roomCard(kind, project, slot, isActive, priorityCover) {
     const cover = project.gallery?.find(view => view.image === project.image);
     presentation = roomArtwork(project, project.thumb || cover?.thumb || projectImage(project));
     if (project.folder) {
-      const count = project.gallery.length;
-      presentation += `<span class="museum-folder-tag" aria-hidden="true">${collectionStackIcon()}<span>${count}</span></span>`;
-      openLabel = `la collection ${title} (${count} visuels)`;
+      presentation += designStack(project) + `<span class="museum-folder-tag" aria-hidden="true">${collectionStackIcon()}</span>`;
+      openLabel = `la collection ${title}`;
     }
     appearance = `--slot:${slot};--depth:${Math.abs(slot)};--aspect:${aspect};z-index:${10 - Math.abs(slot)}`;
     extra = project.folder ? 'museum-piece museum-folder-cover' : 'museum-piece';
@@ -227,6 +238,17 @@ function roomCard(kind, project, slot, isActive, priorityCover) {
 function mountBrowseBoard(category, items, initialDesignId) {
   const kind = category.id === 'videos' ? 'film' : category.id === 'imprimes' ? 'print' : 'museum';
   const groups = roomCollections(kind, items);
+  // Open the R2 connection without downloading the film while browsing.
+  if (kind === 'film' && !navigator.connection?.saveData && !document.querySelector('link[data-aaber-origin]')) {
+    const film = items.find(item => item.id === 'al-aaber-video');
+    if (film?.clip) {
+      const hint = document.createElement('link');
+      hint.rel = 'preconnect';
+      hint.href = new URL(film.clip, location.href).origin;
+      hint.dataset.aaberOrigin = '';
+      document.head.append(hint);
+    }
+  }
   const smallScreen = matchMedia('(max-width: 680px)');
   const tabletFilm = matchMedia('(min-width: 681px) and (max-width: 1080px)');
   const mobileGrid = () => smallScreen.matches && kind !== 'museum';
@@ -378,7 +400,10 @@ function mountBrowseBoard(category, items, initialDesignId) {
         photo.alt = project.title;
         photo.src = project.thumb || project.gallery?.find(v=>v.image===project.image)?.thumb || projectImage(project);
         link.append(photo);
-        if (project.folder) link.insertAdjacentHTML('beforeend',collectionStackIcon());
+        if (project.folder) {
+          link.classList.add('stack-tile');
+          link.insertAdjacentHTML('beforeend',designStack(project)+collectionStackIcon());
+        }
         columns[column].append(link);
       });
       tiles.replaceChildren(...columns);
