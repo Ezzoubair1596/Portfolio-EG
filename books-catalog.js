@@ -1692,7 +1692,7 @@ const portfolioBooks = [
       {
         "id": "opening",
         "label": "Vidéo de présentation",
-        "title": "الأربعين الإكسيلية",
+        "title": "الأربعين الإكسيلية في قصار الأحاديث النبوية",
         "src": "https://pub-01b7dc5c219c4e3bb1b596f5d9754446.r2.dev/PRV.mp4",
         "aspect": 1.7777777777777777
       }

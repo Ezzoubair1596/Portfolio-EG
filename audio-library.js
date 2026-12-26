@@ -439,6 +439,7 @@ function mountAudioLibrary(category, items, saved) {
     player.hidden=true;
     syncButtons();
     introduced.add(list.id);
+    room.querySelector('[data-title-start="' + list.id + '"]').disabled = !phoneLayout.matches;
     function restore(track,time,autoplay,visible=true) {
       if (disposed) return;
       select(track);
@@ -467,9 +468,9 @@ function mountAudioLibrary(category, items, saved) {
   function startSelection(list, track = list.items[0]) {
     if (!track || disposed) return;
     browse(list);
-    if (!phoneLayout.matches) return;
+    // First-visit openings take precedence over desktop browse-only mode.
     if (list.intro && !introduced.has(list.id)) launchOpening(list, track);
-    else select(track, true);
+    else if (phoneLayout.matches) select(track, true);
   }
 
   content.querySelectorAll("[data-list-select], [data-title-start]").forEach(button => button.addEventListener("click", () => {
@@ -544,7 +545,10 @@ function mountAudioLibrary(category, items, saved) {
     player.remove();
   };
   function adaptPicker() {
-    room.querySelectorAll('[data-title-start]').forEach(button => button.disabled = !phoneLayout.matches);
+    room.querySelectorAll('[data-title-start]').forEach(button => {
+      const list = playlists.find(work => work.id === button.dataset.titleStart);
+      button.disabled = !phoneLayout.matches && !(list?.intro && !introduced.has(list.id));
+    });
     other.querySelector("h2").textContent=phoneLayout.matches?"أعمال أخرى":originalLabel;
     refreshPhone();
     syncDeck();
