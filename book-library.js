@@ -77,6 +77,14 @@ function libraryWall() {
   return `<div class="library-wall" aria-hidden="true">${rows.join("")}</div>`;
 }
 
+// Keep the same phrase breaks while the Arabic typeface is loading.
+function bookTitleMarkup(book) {
+  const title = browseSafe(book.title);
+  return book.id === "arbaeen-excel"
+    ? title.replace(/ (في قصار .+)$/, ' <span class="book-subphrase">$1</span>')
+    : title;
+}
+
 function mountBookLibrary(category, items, saved) {
   const rank = book => {
     if (book.id === 'excel-academy-livre') return bookShelfOrder.size + 2;
@@ -95,7 +103,7 @@ function mountBookLibrary(category, items, saved) {
         : book.id === 'voyage-systeme-solaire'
           ? '<span class="library-solar-cover" aria-hidden="true"><span>Voyage dans <strong>le système<br>solaire</strong></span><i></i></span>'
           : '<img src="' + (portraitBookCovers[book.id] || book.image) + '" alt="" loading="' + (index < 4 ? 'eager' : 'lazy') + '" decoding="async">') + '</span>' +
-      '<span class="library-book-name" ' + (book.language === "ar" ? 'dir="rtl" lang="ar"' : '') + '>' + book.title + '</span></a>'
+      '<span class="library-book-name" ' + (book.language === "ar" ? 'dir="rtl" lang="ar"' : '') + '>' + bookTitleMarkup(book) + '</span></a>'
     ).join("") +
     '</div><aside class="library-details" aria-label="Présentation du livre"><p class="library-detail-kicker"></p><h2 dir="auto"></h2>' +
     '<p class="library-detail-description"></p><ul class="library-detail-features"></ul><a class="work-link library-read" href="#">Feuilleter ce livre</a></aside></div></section>';
@@ -323,7 +331,7 @@ function mountPublishedBook(project, category) {
   let motions = [];
   content.innerHTML = '<article class="project-page published-book-page" aria-labelledby="title">' +
     '<header class="reader-topbar">' + localNavigation(category,true) +
-      '<div class="reader-book-name" ' + (arabic ? 'lang="ar" dir="rtl"' : '') + '><p>' + project.format + '</p><h1 id="title" tabindex="-1">' + project.title + '</h1>' + (project.bookVideos ? '<div class="reader-video-actions">' + project.bookVideos.map((video,index)=>'<button type="button" data-book-video="'+index+'">'+mediaIcon("play")+video.label+'</button>').join("")+'</div>' : '') +
+      '<div class="reader-book-name" ' + (arabic ? 'lang="ar" dir="rtl"' : '') + '><p>' + project.format + '</p><h1 id="title" tabindex="-1">' + bookTitleMarkup(project) + '</h1>' + (project.bookVideos ? '<div class="reader-video-actions">' + project.bookVideos.map((video,index)=>'<button type="button" data-book-video="'+index+'">'+mediaIcon("play")+video.label+'</button>').join("")+'</div>' : '') +
       (project.description ? '<details class="mobile-book-description"><summary>' + (arabic ? 'عن الكتاب' : 'À propos du livre') + '</summary><div>' + browseSafe(project.description) + '</div></details>' : '') + '</div></header>' +
     '<section class="pdf-reader"' + (project.preimposedSpreads ? ' data-preimposed-spreads' : '') +
       (phoneReader ? ' data-phone-reader' : '') + ' aria-label="' + (arabic ? "معاينة الكتاب" : "Aperçu du livre") + '">' +

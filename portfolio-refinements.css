@@ -1230,11 +1230,18 @@ img[data-preview-late] { opacity:0; }
 .book-video-stage :is([data-book-video-close],[data-book-video-skip]){
   font-family:"Portfolio Inter",sans-serif;font-weight:600;
 }
+#contenu .published-book-page .reader-book-name{min-width:0;text-align:right}
+#contenu .published-book-page .reader-video-actions{direction:ltr;justify-content:flex-end}
+#contenu .published-book-page .reader-book-name h1{white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
+.library-book-name .book-subphrase{display:block}
 @media(min-width:681px){
   #contenu .published-book-page .reader-topbar{gap:clamp(2rem,4vw,5rem)}
-  #contenu .published-book-page .reader-book-name{min-width:0;text-align:left}
-  #contenu .published-book-page .reader-video-actions{direction:ltr;justify-content:flex-start}
-  #contenu .published-book-page .reader-book-name h1{white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
+}
+@media(max-width:560px){
+  .reader-book-name .book-subphrase{display:block}
+}
+@media(max-width:680px){
+  .social-gallery .social-arrow{touch-action:manipulation}
 }
 @media(max-width:680px) and (prefers-reduced-motion:no-preference){
   #contenu .home[data-intro-arrival="portrait"][data-network-ready] .node{

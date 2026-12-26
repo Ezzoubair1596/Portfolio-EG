@@ -64,6 +64,7 @@ function mountSocialCarousel(gallery, collections) {
   let cardStep = 0;
   let paused = reducedMotion.matches;
   let pageMotion;
+  let queuedSteps = 0;
   let outgoing;
   let pendingPage;
   let frame = 0;
@@ -86,7 +87,7 @@ function mountSocialCarousel(gallery, collections) {
     const group = project.group || "Créations";
     const title = album?.title ?? projectDisplayTitle(project);
     const showTitle = project.clip && !project.hideSocialTitle;
-    const caption = album ? (project.clip ? "Vidéos" : "Visuels") : group;
+    const caption = album ? (project.clip ? "Vidéos" : "") : group;
     const fitFrame = ["Communication scolaire", "Langues & apprentissages", "Créations religieuses"].includes(group);
     const selectedCover = project.image?.startsWith("assets/social-covers/");
     const poster = project.clip
@@ -95,7 +96,7 @@ function mountSocialCarousel(gallery, collections) {
     const el = document.createElement("a");
     el.className = "work-link social-piece";
     el.href = projectHref(project);
-    el.setAttribute("aria-label", `${title}, ${album ? caption : project.format}`);
+    el.setAttribute("aria-label", `${title}, ${album ? caption || "Album" : project.format}`);
     if (album) el.dataset.socialAlbum = project.id;
     el.draggable = false;
     el.innerHTML = `<div class="social-screen ${project.clip ? "is-reel" : "is-story"}">
@@ -106,7 +107,7 @@ function mountSocialCarousel(gallery, collections) {
         ${album ? `<span class="social-album-mark" aria-hidden="true">${collectionStackIcon()}</span>` : ""}
       </div>
     </div>
-    ${showTitle || album ? `<div class="social-caption">${showTitle ? `<h2>${socialText(title)}</h2>` : ""}<p class="meta">${socialText(caption)}</p></div>` : ""}`;
+    ${showTitle || (album && caption) ? `<div class="social-caption">${showTitle ? `<h2>${socialText(title)}</h2>` : ""}<p class="meta">${socialText(caption)}</p></div>` : ""}`;
     const image = el.querySelector(".room-art img");
     const card = { el, image, decoded: false };
     card.ready = imageDecoded(image).then(async () => {
@@ -283,6 +284,7 @@ function mountSocialCarousel(gallery, collections) {
   }
 
   function clearPageMotion() {
+    queuedSteps = 0;
     pendingPage = null;
     pageMotion?.cancel();
     pageMotion = null;
@@ -306,19 +308,32 @@ function mountSocialCarousel(gallery, collections) {
     alignment.finished.then(() => {
       if (pageMotion !== alignment) return;
       finishMove(action, false, arrive);
-      clearPageMotion();
-      autoplay();
+      continuePhoneMotion();
     }, () => {});
   }
 
-  function shiftPhone(direction) {
+  // Coalesce opposite gestures and cap the time spent catching up.
+  function continuePhoneMotion() {
+    const remaining = queuedSteps;
+    clearPageMotion();
+    if (remaining && phone.matches && !reducedMotion.matches && !disposed &&
+        !preview.open && !document.hidden && canAdvance()) {
+      const direction = Math.sign(remaining);
+      queuedSteps = remaining - direction;
+      shiftPhone(direction, true);
+    } else {
+      autoplay();
+    }
+  }
+
+  function shiftPhone(direction, rapid = false) {
     stopFrame();
     const entering = move?.started ? move.entering : null;
     const offset = entering ? -move.step * move.progress : 0;
     const entry = direction > 0 && entering
       ? entering : availableCard(direction > 0 ? first + count : first - 1).el;
     if (move) finishMove(move, false, false);
-    const step = measureStep();
+    const step = cardStep || measureStep();
     const leaving = direction > 0 ? track.firstElementChild : track.lastElementChild;
     if (direction > 0) track.append(entry);
     else {
@@ -328,22 +343,28 @@ function mountSocialCarousel(gallery, collections) {
     const animation = track.animate([
       {transform:`translateX(${offset - (direction < 0 ? step : 0)}px)`},
       {transform:`translateX(${direction > 0 ? -step : 0}px)`}
-    ], {duration:motionTime, easing:'cubic-bezier(.3,.72,.28,1)', fill:'both'});
+    ], {duration:rapid ? 125 : 310, easing:'cubic-bezier(.3,.72,.28,1)', fill:'both'});
     pageMotion = animation;
     animation.finished.then(() => {
       if (pageMotion !== animation) return;
       leaving.remove();
       if (direction < 0) entering?.remove();
       first = wrap(first + direction);
-      clearPageMotion();
       warmNeighbors();
-      autoplay();
       announce.textContent = track.children[1]?.getAttribute("aria-label") || "";
+      continuePhoneMotion();
     }, () => {});
   }
 
   async function shift(direction) {
-    if (disposed || preview.open || pageMotion || pendingPage || !canAdvance()) return;
+    if (disposed || preview.open || pendingPage || !canAdvance()) return;
+    if (pageMotion) {
+      if (phone.matches && !reducedMotion.matches) {
+        queuedSteps = Math.max(-3, Math.min(3, queuedSteps + direction));
+        if (pageMotion.effect.getTiming().duration > 150) pageMotion.playbackRate = 2.5;
+      }
+      return;
+    }
     if (jumping) { ++jumpRevision; jumping = false; }
     if (phone.matches && !reducedMotion.matches) return shiftPhone(direction);
     const nextFirst = wrap(first + direction * (phone.matches ? 1 : count));
@@ -529,7 +550,7 @@ function mountSocialCarousel(gallery, collections) {
     const x = event.clientX - down.x, y = event.clientY - down.y;
     down = null;
     if (Math.abs(x) < 35 || Math.abs(x) < Math.abs(y) * 1.3) return;
-    ignoreClickUntil = performance.now() + motionTime;
+    ignoreClickUntil = performance.now() + (phone.matches ? 160 : motionTime);
     shift(x < 0 ? 1 : -1);
   });
   rail.addEventListener("pointercancel", () => { down = null; });
