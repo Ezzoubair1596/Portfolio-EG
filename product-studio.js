@@ -97,6 +97,7 @@ function materialLabelImage(variant,id) {
  return '<svg class="material-native-label" viewBox="0 0 '+variant.width+' '+variant.height+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+variant.title+'"><defs><clipPath id="'+id+'" clipPathUnits="objectBoundingBox"><path d="'+variant.cutPath+'"/></clipPath></defs><image href="'+variant.image+'" width="'+variant.width+'" height="'+variant.height+'" clip-path="url(#'+id+')"></image></svg>';
 }
 function mountProductStudio(category,items,saved,loadViewerModule=loadProductViewer) {
+ const stillModels=new Set(['maquette','carte-mandoub','contoire','tableaux-84-62']);
  const collections=materialCollections;let current=collections[0],option=0,variant=0,photo=0,mode='object',disposed=false,viewer,viewerPromise,revision=0;const remembered=new Map();
  content.innerHTML=`<section class="scene material-room" data-collection-view aria-labelledby="title">
   <div class="material-backdrop" aria-hidden="true"><div class="material-dieline"><i></i><i></i><i></i><i></i></div></div>
@@ -194,8 +195,9 @@ function mountProductStudio(category,items,saved,loadViewerModule=loadProductVie
  async function getViewer(){if(viewer)return viewer;if(!viewerPromise)viewerPromise=loadViewerModule().then(module=>{if(disposed)return null;viewer=module.createProductViewer(modelHost,{reduced:reducedMotion.matches,resolveImage:resolveMaterialImage,onReady:()=>{if(!disposed&&stage.dataset.mode==='model'){
    status.hidden=true;
    modelHost.removeAttribute('data-loading');
-   const rotation = viewer.action('rotate');
-   room.querySelector('[data-object-action="rotate"]').setAttribute('aria-pressed', String(rotation.auto));
+   // show() resets rotation on every successful model load.
+   const auto = !stillModels.has(current.id) && viewer.action('rotate').auto;
+   room.querySelector('[data-object-action="rotate"]').setAttribute('aria-pressed', String(auto));
   }},onError:()=>{if(!disposed&&stage.dataset.mode==='model'){status.hidden=false;status.textContent='Cette vue n’a pas pu être chargée. Les images restent disponibles.';}}});return viewer;}).catch(()=>{if(!disposed&&stage.dataset.mode==='model'){status.hidden=false;status.textContent='La vue 3D n’est pas disponible sur ce navigateur. Ouvrez les images du projet.';}viewerPromise=undefined;return null;});return viewerPromise;}
  function showLabels(){
   labelHost.innerHTML=current.options[option].variants.map((v,index)=>'<button type="button" class="material-label-unit" data-label="'+index+'" aria-pressed="'+(index===variant)+'"><span class="material-label-body">'+materialLabelImage(v,'native-label-'+index)+'</span><span class="material-label-caption">'+v.title.replace('Visuel ','')+'</span></button>').join('');
@@ -277,7 +279,10 @@ function mountProductStudio(category,items,saved,loadViewerModule=loadProductVie
    if (offset) dockStrip.scrollBy({left:offset, behavior:reducedMotion.matches ? 'instant' : 'smooth'});
   }
   info.querySelector('.material-kind').textContent = work.subtitle;
-  info.querySelector('h2').textContent = work.title;
+  const heading = info.querySelector('h2');
+  heading.textContent = work.title;
+  heading.lang = /\p{Script=Arabic}/u.test(work.title) ? 'ar' : 'fr';
+  heading.dir = 'auto';
   info.querySelector('.material-description').textContent = work.description;
   room.querySelector('[data-object-action="rotate"]').setAttribute('aria-pressed','false');
   bookButton.textContent = 'Ouvrir le carnet';

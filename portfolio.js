@@ -116,7 +116,7 @@ function aboutProfileMarkup() {
   const experience = [
     ["2024–2027", "Excel Academy"],
     ["2023", "Groupe des instituts Excel"],
-    ["2023", "Imprimerie JINO PUB"],
+    ["2023", "JINO PUB - Marrakech"],
     ["2021–2022", "EL WATANYA"],
     ["2015–2020", "Freelance"]
   ];

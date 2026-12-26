@@ -223,118 +223,123 @@ const portfolioBooks = [
     "title": "Recueil de fables",
     "language": "fr",
     "format": "Recueil scolaire",
-    "description": "Des fables écrites par les élèves de première année collège d’Excel Academy, sous l’encadrement de Nadia Elkili. Une édition qui met en regard leurs récits, leurs personnages et leurs illustrations.",
+    "description": "Des fables écrites par les élèves de première année collège d’Excel Academy, sous l’encadrement de Nadia Elkili. Une édition qui réunit leurs récits, leurs personnages et les morales de leurs fables.",
     "features": [
       "Textes des élèves de première année collège",
       "Récits et morales",
       "Mise en page d’un recueil collectif"
     ],
-    "image": "assets/books/recueil-fables/cover.webp",
-    "pdf": "https://pub-01b7dc5c219c4e3bb1b596f5d9754446.r2.dev/Recueil%20de%20fables.pdf",
-    "pageCount": 23,
+    "image": "assets/books/recueil-fables/cover.webp?v=122",
+    "pdf": "https://pub-01b7dc5c219c4e3bb1b596f5d9754446.r2.dev/Recueil%20de%20fables%20V2.pdf",
+    "pageCount": 22,
     "pages": [
       {
-        "src": "assets/books/recueil-fables/page-001.webp",
+        "src": "assets/books/recueil-fables/page-001.webp?v=122",
         "width": 1200,
         "height": 1703
       },
       {
-        "src": "assets/books/recueil-fables/page-003.webp",
+        "src": "assets/books/recueil-fables/page-002.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-004.webp",
+        "src": "assets/books/recueil-fables/page-003.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-005.webp",
+        "src": "assets/books/recueil-fables/page-004.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-006.webp",
+        "src": "assets/books/recueil-fables/page-005.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-007.webp",
+        "src": "assets/books/recueil-fables/page-006.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-008.webp",
+        "src": "assets/books/recueil-fables/page-007.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-009.webp",
+        "src": "assets/books/recueil-fables/page-008.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-010.webp",
+        "src": "assets/books/recueil-fables/page-009.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-011.webp",
+        "src": "assets/books/recueil-fables/page-010.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-012.webp",
+        "src": "assets/books/recueil-fables/page-011.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-013.webp",
+        "src": "assets/books/recueil-fables/page-012.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-014.webp",
+        "src": "assets/books/recueil-fables/page-013.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-015.webp",
+        "src": "assets/books/recueil-fables/page-014.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-016.webp",
+        "src": "assets/books/recueil-fables/page-015.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-017.webp",
+        "src": "assets/books/recueil-fables/page-016.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-018.webp",
+        "src": "assets/books/recueil-fables/page-017.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-019.webp",
+        "src": "assets/books/recueil-fables/page-018.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-020.webp",
+        "src": "assets/books/recueil-fables/page-019.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-021.webp",
+        "src": "assets/books/recueil-fables/page-020.webp?v=122",
         "width": 1200,
-        "height": 1698
+        "height": 1699
       },
       {
-        "src": "assets/books/recueil-fables/page-023.webp",
+        "src": "assets/books/recueil-fables/page-021.webp?v=122",
+        "width": 1200,
+        "height": 1699
+      },
+      {
+        "src": "assets/books/recueil-fables/page-022.webp?v=122",
         "width": 1200,
         "height": 1698
       }

@@ -1317,16 +1317,12 @@ img[data-preview-late] { opacity:0; }
   #contenu .book-library-room .pocket-dialog button>span[dir=auto]{min-width:0;overflow-wrap:anywhere}
   #contenu .book-library-room .pocket-dialog button>span:dir(rtl){font-family:"Portfolio Arabic",sans-serif;line-height:1.5}
   #contenu .book-library-room .pocket-dialog small{font-size:.7rem;line-height:1.35;color:#c4d1bb;margin-top:3px}
-  #contenu .listening-room .kifah-rouh .audio-list-info{
-    display:grid;direction:rtl;grid-template-columns:max-content minmax(0,1fr);
-    gap:4px 8px;align-items:center;align-content:center;
+  /* Keep the two audio actions below their own RTL titles. */
+  #contenu .listening-room .audio-list-info .audio-work-actions{
+    width:100%;direction:rtl;justify-content:flex-start;
   }
-  #contenu .listening-room .kifah-rouh .audio-list-info .audio-work-subtitle{grid-column:1/-1;grid-row:1}
-  #contenu .listening-room .kifah-rouh .audio-list-info .audio-work-actions{
-    grid-column:1;grid-row:2;justify-self:start;width:auto;margin:0;
-  }
-  #contenu .listening-room .kifah-rouh .audio-list-info h2{
-    grid-column:2;grid-row:2;justify-self:start;width:auto;min-width:0;margin:0;
+  #contenu .listening-room .audio-work-actions .replay-opening{
+    margin:0;
   }
 }
 /* One landscape layout, with a CSS fallback when orientation locking is unavailable. */
@@ -1347,3 +1343,25 @@ img[data-preview-late] { opacity:0; }
 @media(orientation:portrait){
   .audio-opening[data-horizontal-opening] .opening-stage{rotate:90deg}
 }
+
+
+/* Packaging uses the same fonts already loaded for Livres & édition. */
+#contenu .material-room :is(.material-info,.material-rail,.material-viewer) {
+  font-family:"Portfolio Inter","Portfolio Arabic",var(--sans);
+}
+#contenu .material-room .material-info h2 {
+  font-family:"Portfolio Inter","Portfolio Arabic",var(--sans);
+  font-weight:750;line-height:1.2;letter-spacing:-.035em;text-wrap:balance;
+}
+#contenu .material-room .material-info h2:lang(ar) {
+  font-family:"Portfolio Arabic",var(--sans);
+  font-weight:600;line-height:1.65;letter-spacing:0;
+}
+#contenu .material-room :is(.material-kind,.material-description,.material-note,.material-section-label,
+  .material-gesture,.material-label-caption,.material-stage-status,.material-options button,
+  .material-variants button>span:last-child,.material-orientations button,.material-mode,
+  .material-open-book,.material-rail-project,.material-mode-count) {
+  font-family:"Portfolio Inter","Portfolio Arabic",var(--sans);font-weight:500;
+}
+#contenu .material-room .material-kind {letter-spacing:.02em}
+#contenu .material-room .material-description {line-height:1.65;letter-spacing:-.015em}
