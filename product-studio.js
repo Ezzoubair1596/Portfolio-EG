@@ -191,7 +191,12 @@ function mountProductStudio(category,items,saved,loadViewerModule=loadProductVie
    status.hidden=false;
   }
  }
- async function getViewer(){if(viewer)return viewer;if(!viewerPromise)viewerPromise=loadViewerModule().then(module=>{if(disposed)return null;viewer=module.createProductViewer(modelHost,{reduced:reducedMotion.matches,resolveImage:resolveMaterialImage,onReady:()=>{if(!disposed&&stage.dataset.mode==='model'){status.hidden=true;modelHost.removeAttribute('data-loading');}},onError:()=>{if(!disposed&&stage.dataset.mode==='model'){status.hidden=false;status.textContent='Cette vue n’a pas pu être chargée. Les images restent disponibles.';}}});return viewer;}).catch(()=>{if(!disposed&&stage.dataset.mode==='model'){status.hidden=false;status.textContent='La vue 3D n’est pas disponible sur ce navigateur. Ouvrez les images du projet.';}viewerPromise=undefined;return null;});return viewerPromise;}
+ async function getViewer(){if(viewer)return viewer;if(!viewerPromise)viewerPromise=loadViewerModule().then(module=>{if(disposed)return null;viewer=module.createProductViewer(modelHost,{reduced:reducedMotion.matches,resolveImage:resolveMaterialImage,onReady:()=>{if(!disposed&&stage.dataset.mode==='model'){
+   status.hidden=true;
+   modelHost.removeAttribute('data-loading');
+   const rotation = viewer.action('rotate');
+   room.querySelector('[data-object-action="rotate"]').setAttribute('aria-pressed', String(rotation.auto));
+  }},onError:()=>{if(!disposed&&stage.dataset.mode==='model'){status.hidden=false;status.textContent='Cette vue n’a pas pu être chargée. Les images restent disponibles.';}}});return viewer;}).catch(()=>{if(!disposed&&stage.dataset.mode==='model'){status.hidden=false;status.textContent='La vue 3D n’est pas disponible sur ce navigateur. Ouvrez les images du projet.';}viewerPromise=undefined;return null;});return viewerPromise;}
  function showLabels(){
   labelHost.innerHTML=current.options[option].variants.map((v,index)=>'<button type="button" class="material-label-unit" data-label="'+index+'" aria-pressed="'+(index===variant)+'"><span class="material-label-body">'+materialLabelImage(v,'native-label-'+index)+'</span><span class="material-label-caption">'+v.title.replace('Visuel ','')+'</span></button>').join('');
   labelHost.querySelectorAll('[data-label]').forEach(button=>{

@@ -46,11 +46,17 @@ function showAudioOpening(work, completed, canceled) {
   },{once:true});
   const stage = dialog.querySelector(".opening-stage");
   let finished = false;
+  let locked = false;
+  const horizontalIntro = work.id === 'shabahan' && matchMedia(
+    '(max-width:680px), (pointer:coarse) and (max-height:680px)'
+  ).matches;
+  if (horizontalIntro) dialog.setAttribute('data-horizontal-opening', '');
   let closing = false;
   let leaving;
   function finish(continueListening, restoreFocus) {
     if (finished) return;
     finished = true;
+    if (locked) screen.orientation?.unlock?.();
     video.pause();
     video.removeAttribute("src");
     video.load();
@@ -79,6 +85,15 @@ function showAudioOpening(work, completed, canceled) {
   mountFilmPlayer(dialog);
   dialog.dataset.phase = "opening";
   dialog.showModal();
+  // Inline orientation locks can be declined. CSS also fits the long edge.
+  if (horizontalIntro && screen.orientation?.lock) {
+    try {
+      screen.orientation.lock('landscape').then(() => {
+        if (finished) screen.orientation.unlock();
+        else locked = true;
+      }).catch(() => {});
+    } catch {}
+  }
   dialog.querySelector(".opening-skip").focus({ preventScroll: true });
   dialog.querySelector(".opening-skip").addEventListener("click", () => dismiss(true));
   dialog.querySelector(".opening-close").addEventListener("click", () => dismiss());

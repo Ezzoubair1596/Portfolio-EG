@@ -61,7 +61,9 @@ function installFilmPoster(root,project) {
   const film=root.querySelector('.film-player');
   if(!film||film.querySelector('[data-film-poster]'))return;
   const button=document.createElement('button');button.type='button';button.className='film-poster-button';button.setAttribute('data-film-poster','');button.setAttribute('aria-haspopup','dialog');button.textContent='Afficher l’affiche';button.lang='fr';
-  film.querySelector(".film-surface").append(button);
+  // Keep this action outside the clipped video surface on narrow screens.
+  if (project.id === 'inscriptions-2026') film.append(button);
+  else film.querySelector(".film-surface").append(button);
   button.addEventListener('click',event=>{
     event.preventDefault();event.stopPropagation();clearFilmPoster();
     const video=film.querySelector('video'),playing=!video.paused,src=video.src;video.pause();

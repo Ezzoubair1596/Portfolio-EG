@@ -227,7 +227,47 @@ function mountFilmPlayer(root, {coverFade = false, fallbackSource} = {}) {
     });
   }
 
-  [start, toggle, video].forEach(node => node.addEventListener("click", togglePlay));
+  [start, toggle].forEach(node => node.addEventListener("click", togglePlay));
+  let tapTimer, tapSide, feedback;
+  function cancelTap() {
+    clearTimeout(tapTimer);
+    tapTimer = 0;
+  }
+  video.addEventListener('emptied', cancelTap);
+  video.addEventListener('click', event => {
+    if (!phoneViewport() || (!event.detail && event.pointerType !== 'touch')) {
+      cancelTap();
+      togglePlay();
+      return;
+    }
+    // offsetX follows the local video axis even on a rotated film surface.
+    const position = event.offsetX / video.clientWidth;
+    const side = position < .44 ? -1 : position > .56 ? 1 : 0;
+    if (!side) { cancelTap(); togglePlay(); return; }
+    if (tapTimer && tapSide === side) {
+      cancelTap();
+      seekMediaBy(video, side * 5);
+      syncTime();
+      wake();
+      if (!feedback) {
+        feedback = document.createElement('span');
+        feedback.className = 'film-jump-feedback';
+        feedback.setAttribute('aria-hidden','true');
+        video.parentElement.append(feedback);
+      }
+      feedback.textContent = side > 0 ? '+5 s' : '−5 s';
+      feedback.style.left = side > 0 ? '76%' : '24%';
+      feedback.getAnimations().forEach(a => a.cancel());
+      feedback.animate([{opacity:1},{opacity:1,offset:.48},{opacity:0}], {duration:560});
+      return;
+    }
+    cancelTap();
+    tapSide = side;
+    tapTimer = setTimeout(() => {
+      tapTimer = 0;
+      if (player.isConnected && player.getClientRects().length) togglePlay();
+    }, 285);
+  });
   video.addEventListener("playing", () => player.setAttribute("data-has-frame", ""), { once: true });
   for (const event of ["play", "pause", "ended"]) video.addEventListener(event, syncPlayback);
   for (const event of ["durationchange", "loadedmetadata", "timeupdate", "seeked"]) video.addEventListener(event, syncTime);

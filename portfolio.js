@@ -117,8 +117,8 @@ function aboutProfileMarkup() {
     ["2024–2027", "Excel Academy"],
     ["2023", "Groupe des instituts Excel"],
     ["2023", "Imprimerie JINO PUB"],
-    ["2021–2022", "Imprimerie Elwatanya"],
-    ["2017–2020", "Freelance"]
+    ["2021–2022", "EL WATANYA"],
+    ["2015–2020", "Freelance"]
   ];
   const software = [
     ["Ps", "Photoshop", "#8ed7fc", "#102b52"], ["Ai", "Illustrator", "#ffbf7e", "#4b2b1a"],
@@ -146,7 +146,7 @@ function aboutProfileMarkup() {
       </header>
       <div class="about-columns">
         <section aria-labelledby="about-experience">
-          <h3 id="about-experience">Expérience</h3>
+          <h3 id="about-experience">Acquis</h3>
           <ol class="about-timeline">${experience.map(([date, place, detail]) =>
             `<li><span>${date}</span><strong>${place}</strong>${detail ? `<small>${detail}</small>` : ""}</li>`).join("")}</ol>
         </section>
