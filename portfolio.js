@@ -796,6 +796,13 @@ function flightTransform(from, to, roll = 0) {
   return `translate3d(${x}px,${y}px,0) rotate(${roll}deg) scale(${to.width / Math.max(1, from.width)},${to.height / Math.max(1, from.height)})`;
 }
 
+// Match the image painted by object-fit:contain, excluding the unused rail space.
+function containedArtworkRect(box, aspect) {
+  const width = Math.min(box.width, box.height * aspect);
+  const height = width / aspect;
+  return {width, height, left:box.left + (box.width - width) / 2, top:box.top + (box.height - height) / 2};
+}
+
 function makePreviewFlight(visual, rect) {
   // The thumbnail already displayed in the collection provides the first
   // frame, even when the selected video is still loading.
@@ -1195,9 +1202,16 @@ async function openInlinePreview(link, project, queue = [], collectionTitle) {
       return;
     }
     // The animated copy travels above a dimmed but intact gallery.
-    const flight=makePreviewFlight(media,origin);
+    let from = origin, to = destination;
+    if (target.classList.contains('design-carousel-art') && media.tagName === 'IMG') {
+      const aspect = media.naturalWidth / media.naturalHeight || project.width / project.height || origin.width / origin.height;
+      if (!Number.isFinite(aspect) || aspect <= 0) { revealPreview(state); return; }
+      from = containedArtworkRect(origin, aspect);
+      to = containedArtworkRect(destination, aspect);
+    }
+    const flight=makePreviewFlight(media,from);
     state.flight=flight;
-    const entrance=flight.animate([{transform:'none',borderRadius:'.15rem'},{transform:flightTransform(origin,destination),borderRadius:'.45rem'}],{duration:500,easing:'cubic-bezier(.19,.76,.19,1)',fill:'both'});state.animations.push(entrance);
+    const entrance=flight.animate([{transform:'none',borderRadius:'.15rem'},{transform:flightTransform(from,to),borderRadius:'.45rem'}],{duration:500,easing:'cubic-bezier(.19,.76,.19,1)',fill:'both'});state.animations.push(entrance);
     await finishPreviewMotion(entrance);if(previewState!==state||state.closing)return;
     revealPreview(state);const fade=flight.animate([{opacity:1},{opacity:0}],{duration:150,fill:'both'});state.animations.push(fade);await finishPreviewMotion(fade,350);
     if(previewState===state&&!state.closing){flight.remove();state.flight=null;}

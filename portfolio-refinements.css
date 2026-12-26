@@ -1241,6 +1241,8 @@ img[data-preview-late] { opacity:0; }
   .reader-book-name .book-subphrase{display:block}
 }
 @media(max-width:680px){
+  #contenu .published-book-page .reader-book-name{text-align:center}
+  #contenu .published-book-page .reader-video-actions{justify-content:center}
   .social-gallery .social-arrow{touch-action:manipulation}
 }
 @media(max-width:680px) and (prefers-reduced-motion:no-preference){
