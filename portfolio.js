@@ -1536,9 +1536,9 @@ const roomMotion = {
     ["translateY(-31%) skewX(10deg) scale(.76)", "translate(12%, 9%) skewX(6deg) scale(.89)", "translateY(-110%) skewX(17deg) scale(.88)"]
   ],
   objets: [
-    ["translateY(24%) scale(.61)", "translateY(13%) scale(1.07)", "translateY(56%) scale(1.66)"],
-    ["translateY(-18%) scale(.78)", "translateY(-3%) scale(1)", "translateY(-47%) scale(1.33)"],
-    ["translateY(56%) scaleX(.66) scaleY(.1)", "translateY(53%) scaleX(1.2) scaleY(.13)", "translateY(88%) scaleX(1.64) scaleY(.06)"]
+    ["translateY(24%) scale(.61)", "scale(.9)", "translateY(56%) scale(1.66)"],
+    ["translateY(-18%) scale(.62)", "scale(.76)", "translateY(-47%) scale(1.33)"],
+    ["translateY(46%) scaleX(.66) scaleY(.1)", "translateY(45%) scaleX(.96) scaleY(.11)", "translateY(88%) scaleX(1.64) scaleY(.06)"]
   ],
   social: [
     ["translate(-12%, 38%) rotate(-16deg) scale(.7)", "translate(-70%, 8%) rotate(-13deg) scale(.85)", "translate(-170%, 80%) rotate(-31deg) scale(.91)"],
@@ -1934,7 +1934,70 @@ if (getCategory(location.hash.slice(1).split("/")[0])) {
   mountSiteIntro(categories, worldIconPath, reducedMotion);
 }
 
-// The native picker mirrors the existing filters, including choices made in search.
+// A compact menu mirrors the existing filter without triggering the mobile OS picker.
+function installCollectionMenu(root, select) {
+  const dialog = document.createElement('dialog');
+  if (typeof dialog.showModal !== 'function') return {sync(){},dispose(){}};
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'collection-picker-button';
+  trigger.setAttribute('aria-haspopup','dialog');
+  trigger.setAttribute('aria-expanded','false');
+  select.before(trigger);
+  select.hidden = true;
+  dialog.className = 'collection-menu-dialog';
+  dialog.setAttribute('aria-label','Collections');
+  dialog.innerHTML = '<header><h2>Collections</h2><button type="button" aria-label="Fermer"><span aria-hidden="true">×</span></button></header><div class="collection-menu-list"></div>';
+  const list = dialog.querySelector('.collection-menu-list');
+  const rows = Array.from(select.options,(option,index)=>{
+    const row=document.createElement('button');
+    row.type='button';
+    row.className='collection-menu-option';
+    row.append(document.createTextNode(option.text));
+    const check=document.createElement('span');
+    check.setAttribute('aria-hidden','true');
+    check.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>';
+    row.append(check);
+    row.addEventListener('click',()=>{
+      select.selectedIndex=index;
+      dialog.close();
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+      sync();
+    });
+    list.append(row);
+    return row;
+  });
+  function sync(){
+    const selected=select.selectedIndex;
+    trigger.setAttribute('aria-label','Collections : '+(select.options[selected]?.text||''));
+    rows.forEach((row,i)=>row.setAttribute('aria-pressed',String(i===selected)));
+  }
+  root.append(dialog);
+  trigger.onclick=()=>{
+    if(dialog.open)return;
+    sync();
+    dialog.showModal();
+    trigger.setAttribute('aria-expanded','true');
+    rows[select.selectedIndex]?.scrollIntoView({block:'nearest'});
+  };
+  dialog.querySelector('header button').onclick=()=>dialog.close();
+  dialog.onclick=e=>{
+    if(e.target!==dialog)return;
+    const r=dialog.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+  };
+  dialog.addEventListener('close',()=>{
+    trigger.setAttribute('aria-expanded','false');
+    if(trigger.getClientRects().length)trigger.focus({preventScroll:true});
+  });
+  const phone=matchMedia('(max-width:680px)');
+  const resize=()=>{if(!phone.matches&&dialog.open)dialog.close();};
+  phone.addEventListener('change',resize);
+  sync();
+  return {sync,dispose(){phone.removeEventListener('change',resize);if(dialog.open)dialog.close();}};
+}
+
+
 function mobileCollectionBar(root) {
   const product = root.matches('.material-room');
   const social = root.matches('.social-gallery');
@@ -1942,7 +2005,7 @@ function mobileCollectionBar(root) {
   const host = root.querySelector('.room-nav,.social-platforms,.material-rail');
   const rail = host.querySelector(product ? '.material-rail-strip' : social ? '.social-collection-rail' : print ? '.print-collection-rail' : '.room-groups');
   const buttons = [...rail.querySelectorAll('button')];
-  const label = document.createElement('label');
+  const label = document.createElement('div');
   label.className = 'mobile-picker';
   label.innerHTML = '<span></span>' + mediaIcon('right') + '<select aria-label="Collections"></select>';
   const select = label.querySelector('select');
@@ -1951,17 +2014,19 @@ function mobileCollectionBar(root) {
     const title = button.querySelector('span:last-of-type').textContent.trim();
     select.add(new Option(!index && !product ? 'Toutes les collections' : title, index));
   });
+  const menu = installCollectionMenu(root, select);
   function sync() {
     const active = buttons.findIndex(button => button.getAttribute('aria-pressed') === 'true');
     select.selectedIndex = Math.max(active,0);
     output.textContent = select.options[select.selectedIndex].text;
+    menu.sync();
   }
   select.onchange = () => buttons[select.selectedIndex].click();
   host.prepend(label);
   sync();
   const observer = new MutationObserver(sync);
   observer.observe(rail,{subtree:true,attributeFilter:['aria-pressed']});
-  return () => observer.disconnect();
+  return () => {observer.disconnect(); menu.dispose();};
 }
 
 function mountPackagingSearch(room, projects, buttons) {

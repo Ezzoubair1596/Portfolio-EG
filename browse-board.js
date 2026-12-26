@@ -314,18 +314,19 @@ function mountBrowseBoard(category, items, initialDesignId) {
   const filterMenu = filter?.querySelector('.room-filter-menu');
 
   let galleryGrid = false;
-  let syncPhoneGallery;
+  let syncPhoneGallery, galleryMenu;
   if (isGallery) {
     const toolbar = document.createElement('div');
     toolbar.className = 'design-toolbar';
-    toolbar.innerHTML = `<label><span></span>${mediaIcon('right')}<select aria-label="Collections"></select></label>
+    toolbar.innerHTML = `<div class="collection-picker-control"><span></span>${mediaIcon('right')}<select aria-label="Collections"></select></div>
       <button type="button" aria-label="Grille"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button>
       <button type="button" aria-label="Carrousel"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="1"/></svg></button>`;
     root.querySelector('.museum-sidebar').append(toolbar);
     const select = toolbar.querySelector('select');
     groups.forEach((group,i) => select.add(new Option(i ? group.name : 'Toutes les collections',i)));
     select.onchange = () => tabs[select.selectedIndex].click();
-    const modes = toolbar.querySelectorAll('button');
+    const modes = toolbar.querySelectorAll(':scope > button');
+    galleryMenu = installCollectionMenu(root,select);
     const tiles = document.createElement('div');
     tiles.className = 'design-tiles';
     stage.after(tiles);
@@ -356,6 +357,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
       root.toggleAttribute('data-tiles',galleryGrid);
       select.selectedIndex = groupIndex;
       toolbar.querySelector('span').textContent = select.options[groupIndex].text;
+      galleryMenu.sync();
       modes.forEach((button,i) => button.setAttribute('aria-pressed',String(galleryGrid === !i)));
       [...meter.children].forEach((mark,i) => mark.classList.toggle('current',i === cursor % 4));
       if (!galleryGrid) { tiles.replaceChildren(); return; }
@@ -890,6 +892,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
   disposeView = () => {
     railObserver?.disconnect();
     releaseSearch();
+    galleryMenu?.dispose();
     clearTimeout(railFadeTimer);
     cancelAnimationFrame(galleryStepFrame);
     clearTimeout(galleryStepTimer);

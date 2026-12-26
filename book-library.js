@@ -123,7 +123,9 @@ function mountBookLibrary(category, items, saved) {
       link.dataset.place=delta===0?'center':delta===1?'right':delta===books.length-1?'left':'away';
       if(phone.matches && link.dataset.place!=="away"){const image=link.querySelector("img");if(image)image.loading="eager";}
     });
-    dial.querySelector('h2').textContent=book.title;
+    const title=dial.querySelector('h2');
+    title.textContent=book.title;
+    title.lang=book.language==='ar'?'ar':'fr';
     dial.querySelector('small').textContent=book.format+' · '+bookPreviewIndices(book).length+(book.language==='ar'?' صفحة':' pages');
     dial.querySelector('a').href=projectHref(book);
   }

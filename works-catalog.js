@@ -4,7 +4,7 @@ const portfolioAudioWorks = [
     "title": "العابر الأخير",
     "subtitle": "خاطرة صوتية",
     "year": 2020,
-    "image": "assets/works/al-aaber.webp?v=95",
+    "image": "assets/works/al-aaber.webp?v=110",
     "tracks": [
       {
         "id": "aaber",

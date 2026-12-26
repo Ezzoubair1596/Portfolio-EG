@@ -631,10 +631,10 @@ img[data-preview-late] { opacity:0; }
 #contenu .museum-masthead .collection-emblem-slot {width:min(23vw,13svh,120px);transform:translateY(5%)}
 #contenu .museum-room .museum-rail-wrap,#contenu .museum-room .room-caption,#contenu .museum-podium {display:none}
 .design-toolbar {display:flex;align-items:center;height:clamp(42px,5.8svh,64px);border-block:1px solid;gap:5px}
-.design-toolbar label {flex:1;display:flex;align-items:center;gap:10px;position:relative;min-width:0;height:100%;font-weight:700;font-size:min(3.5vw,18px);letter-spacing:-.03em}
+.design-toolbar .collection-picker-control {flex:1;display:flex;align-items:center;gap:10px;position:relative;min-width:0;height:100%;font-weight:700;font-size:min(3.5vw,18px);letter-spacing:-.03em}
 .design-toolbar span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .design-toolbar svg {width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;flex:none}
-.design-toolbar label svg {transform:rotate(90deg)}
+.design-toolbar .collection-picker-control svg {transform:rotate(90deg)}
 .design-toolbar select {position:absolute;inset:0;width:100%;opacity:0;font-size:16px}
 
 .design-toolbar button {display:grid;place-items:center;color:inherit;width:40px;height:100%;border:0;background:none;position:relative}
@@ -711,13 +711,13 @@ img[data-preview-late] { opacity:0; }
 .mobile-picker span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .mobile-picker svg {width:21px;height:21px;flex:none;transform:rotate(90deg)}
 .mobile-picker select {position:absolute;inset:0;width:100%;opacity:0;font-size:16px}
-#contenu :is(.mobile-picker,.design-toolbar label,.design-toolbar button,.phone-search-toggle,.social-motion) {-webkit-tap-highlight-color:transparent}
-#contenu [data-collection-view]:not([data-pointer-mode]) :is(.mobile-picker,.design-toolbar label):has(select:focus-visible) {outline:2px solid currentColor;outline-offset:-3px}
+#contenu :is(.mobile-picker,.design-toolbar .collection-picker-control,.design-toolbar button,.phone-search-toggle,.social-motion) {-webkit-tap-highlight-color:transparent}
+#contenu [data-collection-view]:not([data-pointer-mode]) :is(.mobile-picker,.design-toolbar .collection-picker-control):has(select:focus-visible) {outline:2px solid currentColor;outline-offset:-3px}
 #contenu .package-search {color:#ebf6e6}
 .package-search input {width:100%;font-size:16px;border-radius:10px;padding:12px;color:#16342b;background:#fff}
 .package-search div {overflow:auto;max-height:45svh}
 .package-search button {width:100%;text-align:left;padding:12px 6px;background:none;border:none;border-bottom:1px solid #fff3;color:inherit}
-#contenu [data-pointer-mode] :is(.mobile-picker,.design-toolbar label,.design-toolbar button,.social-motion,.phone-search-toggle,.room-stepper button,.social-arrow):focus {outline:none}
+#contenu [data-pointer-mode] :is(.mobile-picker,.design-toolbar .collection-picker-control,.design-toolbar button,.social-motion,.phone-search-toggle,.room-stepper button,.social-arrow):focus {outline:none}
 #contenu .mobile-picker select,#contenu .design-toolbar select {-webkit-tap-highlight-color:transparent;cursor:pointer}
 #contenu .material-room .collection-heading .scene-title {line-height:1.08}
 #contenu .material-room .collection-heading .scene-title .headline-line {word-spacing:.06em}
@@ -911,4 +911,66 @@ img[data-preview-late] { opacity:0; }
    box-sizing:border-box;width:48px;height:48px;min-width:48px;min-height:48px;
    flex:none;aspect-ratio:1;border-radius:50%;padding:0;
  }
+}
+
+/* Keep the animated packaging emblem centered within its wireframe,
+   with clear space between the artwork and the caption. */
+.portal[data-world="objets"] .portal-display{gap:clamp(1.25rem,4.8vh,3.5rem)}
+.portal[data-world="objets"] .portal-scene{width:min(62vw,42vh,27rem)}
+.portal[data-world="objets"] .portal-panel:first-child>svg{opacity:.53}
+.portal[data-world="objets"] .portal-panel:last-child>svg{opacity:.70}
+
+/* Custom collection chooser, shared by the mobile collection pages. */
+#contenu .collection-menu-dialog{
+  box-sizing:border-box;width:min(87vw,340px);max-width:none;margin:auto;
+  max-height:min(64dvh,430px);padding:12px;border-radius:16px;
+  color:var(--paper);background:var(--panel);border:1px solid var(--rule);
+  box-shadow:0 18px 65px #0005;overflow:hidden;font-family:"Portfolio Inter","Portfolio Arabic",sans-serif;
+}
+.collection-menu-dialog:not([open]){display:none}
+.collection-menu-dialog::backdrop{background:#100c19a1}
+.collection-menu-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 4px 8px}
+.collection-menu-dialog h2{font-size:16px;font-weight:750;line-height:1.2;margin:0}
+.collection-menu-dialog header button{
+  border:0;background:var(--control);color:inherit;border-radius:50%;
+  display:grid;place-items:center;width:32px;height:32px;font-size:24px;line-height:1;padding:0
+}
+.collection-menu-dialog .collection-menu-list{
+  max-height:min(47dvh,340px);overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--rule) transparent;padding:1px 2px 2px
+}
+.collection-menu-dialog .collection-menu-option{
+  width:100%;min-height:39px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  color:inherit;background:none;border:0;border-bottom:1px solid color-mix(in srgb,var(--rule) 55%,transparent);
+  border-radius:7px;padding:8px 10px;text-align:left;font:500 13px/1.25 "Portfolio Inter","Portfolio Arabic",sans-serif;
+}
+.collection-menu-dialog .collection-menu-option[aria-pressed="true"]{
+  background:color-mix(in srgb,var(--accent) 17%,var(--panel));color:var(--accent);font-weight:700;border-color:transparent
+}
+.collection-menu-dialog .collection-menu-option span{width:18px;height:18px;flex:none;opacity:0}
+.collection-menu-dialog .collection-menu-option svg{width:100%;height:100%;display:block}
+.collection-menu-dialog .collection-menu-option[aria-pressed="true"] span{opacity:1}
+#contenu :is(.mobile-picker,.design-toolbar .collection-picker-control) .collection-picker-button{
+  display:block;position:absolute;inset:0;width:100%;height:100%;padding:0;background:transparent;border:0;border-radius:5px;
+  cursor:pointer;z-index:1;-webkit-tap-highlight-color:transparent
+}
+#contenu :is(.mobile-picker,.design-toolbar .collection-picker-control) select[hidden]{display:none}
+#contenu :is(.mobile-picker,.design-toolbar .collection-picker-control) .collection-picker-button:focus:not(:focus-visible){outline:none}
+#contenu :is(.mobile-picker,.design-toolbar .collection-picker-control) .collection-picker-button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+@media(max-width:680px){
+  /* Reserve a consistent title and metadata area across the book carousel. */
+  #contenu .book-library-room .library-shelves{
+    height:clamp(181px,calc(100svh - 360px),44svh);
+    --shelf-book-height:min(81vw,calc(clamp(181px,calc(100svh - 360px),44svh) * .89),495px);
+  }
+  .pocket-books>div{grid-template-columns:40px minmax(0,1fr) 40px}
+  .pocket-books>div>section{min-width:0;display:grid;grid-template-rows:clamp(62px,12vw,80px) 29px;align-items:center}
+  .pocket-books h2{
+    display:block;margin:0;font:750 clamp(17px,5.2vw,25px)/1.14 "Portfolio Inter","Portfolio Arabic",sans-serif;
+    letter-spacing:-.035em;text-wrap:balance;overflow-wrap:break-word;
+  }
+  .pocket-books h2:lang(ar){font-family:"Portfolio Arabic",sans-serif;line-height:1.32;letter-spacing:0}
+  .pocket-books small{font:400 12px/1.25 "Portfolio Inter","Portfolio Arabic",sans-serif;display:block}
+  .pocket-books button{width:40px;height:40px}
+  .pocket-books a{margin:14px auto 0;padding:12px 27px;min-height:44px}
 }
