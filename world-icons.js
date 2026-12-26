@@ -1,5 +1,5 @@
 function worldIconPath(id) {
-  return "assets/icons/" + id + ".svg" + (id === "objets" ? "?v=113" : "");
+  return "assets/icons/" + id + ".svg" + (id === "objets" ? "?v=114" : "");
 }
 
 // Each entrance is composed from the same emblem shown on the home card

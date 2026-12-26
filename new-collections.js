@@ -670,20 +670,6 @@ const portfolioNewCollections = [
     "hideCaption": true
   },
   {
-    "id": "conception25-12",
-    "category": "graphisme",
-    "title": "Création graphique",
-    "description": "",
-    "format": "",
-    "image": "assets/conceptions25/conception-12.webp",
-    "thumb": "assets/conceptions25/conception-12-thumb.webp",
-    "width": 2480,
-    "height": 3508,
-    "source": "https://pub-4609d33d3ff049c1b87ea7ea3d3fe54f.r2.dev/Cantine%20conception.jpg",
-    "publishedWork": true,
-    "hideCaption": true
-  },
-  {
     "id": "conception25-13",
     "category": "graphisme",
     "title": "Création graphique",
@@ -839,20 +825,6 @@ const portfolioNewCollections = [
     "hideCaption": true
   },
   {
-    "id": "conception25-28",
-    "category": "graphisme",
-    "title": "Création graphique",
-    "description": "",
-    "format": "",
-    "image": "assets/conceptions25/conception-28.webp",
-    "thumb": "assets/conceptions25/conception-28-thumb.webp",
-    "width": 3508,
-    "height": 4961,
-    "source": "https://pub-4609d33d3ff049c1b87ea7ea3d3fe54f.r2.dev/Intilaka-PS.jpg",
-    "publishedWork": true,
-    "hideCaption": true
-  },
-  {
     "id": "conception25-29",
     "category": "graphisme",
     "title": "Création graphique",
@@ -992,34 +964,6 @@ const portfolioNewCollections = [
     "width": 1240,
     "height": 1754,
     "source": "https://pub-4609d33d3ff049c1b87ea7ea3d3fe54f.r2.dev/Smiley%20Dental%20Center_Plan%20de%20travail%201.jpg",
-    "publishedWork": true,
-    "hideCaption": true
-  },
-  {
-    "id": "conception25-42",
-    "category": "graphisme",
-    "title": "Création graphique",
-    "description": "",
-    "format": "",
-    "image": "assets/conceptions25/conception-42.webp",
-    "thumb": "assets/conceptions25/conception-42-thumb.webp",
-    "width": 4500,
-    "height": 6408,
-    "source": "https://pub-4609d33d3ff049c1b87ea7ea3d3fe54f.r2.dev/Sortie-P%C3%A9dagogique-Rabat-2026.jpg",
-    "publishedWork": true,
-    "hideCaption": true
-  },
-  {
-    "id": "conception25-43",
-    "category": "graphisme",
-    "title": "Création graphique",
-    "description": "",
-    "format": "",
-    "image": "assets/conceptions25/conception-43.webp",
-    "thumb": "assets/conceptions25/conception-43-thumb.webp",
-    "width": 1240,
-    "height": 1754,
-    "source": "https://pub-4609d33d3ff049c1b87ea7ea3d3fe54f.r2.dev/The%20Ranch%202_Plan%20de%20travail%201.jpg",
     "publishedWork": true,
     "hideCaption": true
   },
@@ -5033,6 +4977,20 @@ const portfolioNewCollections = [
     "hideCaption": true,
     "source": "https://pub-4609d33d3ff049c1b87ea7ea3d3fe54f.r2.dev/%D8%B1%D8%AD%D9%84%D8%A9%D9%8B--%D8%AB%D9%82%D8%A7%D9%81%D9%8A%D8%A9-PS.jpg",
     "publishedWork": true
+  },
+  {
+    "id": "conception25-42",
+    "category": "graphisme",
+    "title": "Création graphique",
+    "description": "",
+    "format": "",
+    "image": "assets/conceptions25/conception-42.webp",
+    "thumb": "assets/conceptions25/conception-42-thumb.webp",
+    "width": 4500,
+    "height": 6408,
+    "source": "https://pub-4609d33d3ff049c1b87ea7ea3d3fe54f.r2.dev/Sortie-P%C3%A9dagogique-Rabat-2026.jpg",
+    "publishedWork": true,
+    "hideCaption": true
   },
   {
     "id": "r2-extra-agadir-sortie",

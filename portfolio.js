@@ -851,7 +851,7 @@ function renderPreviewProject(project) {
   state.suppressClick = false;
   const type = project.seasons ? "series" : project.category === "social" ? "vertical" : project.clip ? "video" : "image";
   const preload = state.cassette && preview.dataset.phase === "opening" ? "none" : "metadata";
-  const poster = state.fadeToBlack ? "" : projectImage(project);
+  const poster = state.fadeToBlack && !project.keepMobilePoster ? "" : projectImage(project);
   preview.dataset.mediaType = type;
   preview.toggleAttribute("data-social-preview", project.category === "social");
   preview.dataset.projectId = project.id;
@@ -1203,7 +1203,7 @@ async function openInlinePreview(link, project, queue = [], collectionTitle) {
     console.error('Preview failed',project.id,error);state.flight?.remove();state.source.classList.remove('preview-origin');
     // Preserve a usable native preview if an enhanced player cannot initialize.
     if(previewState!==state||state.closing)return;
-    previewBody.innerHTML=project.clip?'<figure class="preview-media"><video controls playsinline src="'+browseSafe(project.clip)+'"'+(state.fadeToBlack?'':' poster="'+browseSafe(project.image)+'"')+'></video></figure>':'<figure class="preview-media preview-image"><img src="'+browseSafe(project.image)+'" alt=""></figure>';
+    previewBody.innerHTML=project.clip?'<figure class="preview-media"><video controls playsinline src="'+browseSafe(project.clip)+'"'+(state.fadeToBlack&&!project.keepMobilePoster?'':' poster="'+browseSafe(project.image)+'"')+'></video></figure>':'<figure class="preview-media preview-image"><img src="'+browseSafe(project.image)+'" alt=""></figure>';
     if(!preview.open)preview.showModal();revealPreview(state);
   }
 }

@@ -30,10 +30,10 @@ function designCollectionGroups(items) {
     })).filter(view => !view.hidden).sort((left, right) => Number(right.collectionViewIndex === project.firstView) - Number(left.collectionViewIndex === project.firstView))
   }));
   const taxonomy = [
-    ['Voyages & découvertes', [4, 7, 8, 10, 19, 21, 29, 31, 33, 38, 42, 43, 49, 52, 'added28-b1cb1871d631', 'r2-extra-agadir-sortie', 'r2-extra-zoo-rabat']],
+    ['Voyages & découvertes', [4, 7, 8, 10, 19, 21, 29, 31, 33, 38, 49, 52, 'added28-b1cb1871d631', 42, 'r2-extra-agadir-sortie', 'r2-extra-zoo-rabat']],
     ['Culture & expression', [2, 3, 11, 16, 17, 46, 47, 51, 56, 'r2-extra-projet-personnel']],
     ['Fêtes, commémorations et solidarité', [24, 30, 48, 53, 54, 58]],
-    ['École & orientation', [12, 13, 14, 15, 27, 28, 35, 36, 39, 57, 59, 'added28-ff4ba3d7cff5', 'added28-0590f80279fd', 'added28-ccb873bafd2e', 'added28-1ea897ed6750', 'r2-extra-journee-enseignants', 'r2-extra-orientation-post-bac', 'r2-extra-mohamed-bendouri']],
+    ['École & orientation', [13, 14, 15, 27, 35, 36, 39, 57, 59, 'added28-ff4ba3d7cff5', 'added28-0590f80279fd', 'added28-ccb873bafd2e', 'added28-1ea897ed6750', 'r2-extra-journee-enseignants', 'r2-extra-orientation-post-bac', 'r2-extra-mohamed-bendouri']],
     ['Identités visuelles & campagnes', [1, 25, 40, 41]],
     ['Créations sportives', [44, 'club-basket-2026', 'club-foot-2026']]
   ];
@@ -82,7 +82,7 @@ function roomCollections(kind, items) {
   if (kind === 'museum') {
     const collections = designCollectionGroups(unique);
     const allDesigns = collections.flatMap(group => group.cover ? [group.cover] : group.items);
-    const firstDesign = Math.max(0, allDesigns.findIndex(project => project.id === 'r2-extra-orientation-post-bac'));
+    const firstDesign = Math.max(0, allDesigns.findIndex(project => project.id === 'r2-extra-agadir-sortie'));
     const orderedDesigns = [...allDesigns.slice(firstDesign), ...allDesigns.slice(0, firstDesign)];
     return [{ name: 'Tous', items: orderedDesigns }, ...collections];
   }
