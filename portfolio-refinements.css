@@ -973,3 +973,57 @@ img[data-preview-late] { opacity:0; }
   .pocket-books button{width:40px;height:40px}
   .pocket-books a{margin:14px auto 0;padding:12px 27px;min-height:44px}
 }
+
+/* Keep the reader typography consistent with the book catalogue. */
+#contenu .published-book-page .reader-book-name h1{
+  font-family:"Portfolio Inter","Portfolio Arabic",sans-serif;font-weight:750;letter-spacing:-.035em;
+}
+#contenu .published-book-page .reader-book-name:lang(ar) h1{
+  font-family:"Portfolio Arabic",sans-serif;letter-spacing:0
+}
+@media(max-width:680px){
+  /* The whole mobile Accueil control owns its press highlight and hit area. */
+  #contenu .collection-heading .local-nav .home-link{
+    box-sizing:border-box;min-height:36px;min-width:max-content;
+    padding:6px 10px;margin:0 0 0 -10px;gap:7px;
+    border:0;border-radius:999px;line-height:1.2;
+    background:transparent;box-shadow:none;-webkit-tap-highlight-color:transparent;
+  }
+  #contenu .collection-heading .local-nav .home-link .home-mark{
+    box-sizing:border-box;width:22px;height:22px;flex:none;
+    margin:0;padding:0;border:0;background:none;box-shadow:none;color:inherit
+  }
+  #contenu .collection-heading .local-nav .home-link .home-mark svg{
+    display:block;width:22px;height:22px;flex:none
+  }
+  #contenu .local-nav .home-link:active,
+  #contenu .collection-heading .local-nav .home-link:is(:active,:focus-visible){
+    color:var(--accent-ink,#222);background:var(--accent);border-color:var(--accent)
+  }
+  @media(hover:hover){
+    #contenu .collection-heading .local-nav .home-link:hover{
+      color:var(--accent-ink,#222);background:var(--accent);
+    }
+  }
+  #contenu .published-book-page{
+    font-family:"Portfolio Inter","Portfolio Arabic",sans-serif
+  }
+  #contenu .published-book-page .reader-book-name h1{
+    font-size:clamp(19px,5.5vw,27px);line-height:1.24;white-space:normal;text-wrap:balance;
+  }
+  #contenu .published-book-page .reader-book-name:lang(ar) h1{
+    font-size:clamp(18px,5.35vw,25px);line-height:1.45;
+  }
+  #contenu .published-book-page .reader-book-name :is(summary,.mobile-book-description){
+    font-family:inherit
+  }
+  #contenu .published-book-page .reader-book-name summary{
+    font-weight:550;font-size:clamp(12px,3.4vw,15px)
+  }
+  #contenu .published-book-page :is(.pdf-toolbar,.pdf-toolbar button,.pdf-toolbar input){
+    font-family:"Portfolio Inter","Portfolio Arabic",sans-serif
+  }
+  #contenu .published-book-page .pdf-reader:lang(ar) :is(.pdf-toolbar,.pdf-toolbar button,.pdf-toolbar input){
+    font-family:"Portfolio Arabic",sans-serif
+  }
+}
