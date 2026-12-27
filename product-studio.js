@@ -73,7 +73,7 @@ function loadProductViewer() {
  if (!productViewerModule) {
   productViewerModule = new Promise((resolve, reject) => {
    const script = document.createElement('script');
-   script.src = 'product-viewer.js?v=84';
+   script.src = 'product-viewer.js?v=128';
    script.onload = () => resolve(window.PortfolioProductViewer);
    script.onerror = () => {
     script.remove();
@@ -300,8 +300,7 @@ function mountProductStudio(category,items,saved,loadViewerModule=loadProductVie
   dockPrevious.disabled = dockStrip.scrollLeft < 2;
   dockNext.disabled = remaining - dockStrip.scrollLeft < 2;
  }
- const dockObserver = new ResizeObserver(syncDockArrows);
- dockObserver.observe(dockStrip);
+ const stopWatchingDock = watchPortfolioSize(dockStrip, syncDockArrows);
  dockStrip.addEventListener('scroll', syncDockArrows, { passive: true });
  function activateDockButton(button) {
   if (!button || button.disabled) return;
@@ -345,5 +344,5 @@ function mountProductStudio(category,items,saved,loadViewerModule=loadProductVie
  if (activeDockProject) dockStrip.scrollLeft = Math.max(0, activeDockProject.offsetLeft - dockStrip.clientWidth / 2);
  syncDockArrows();
  const releaseSearch = mountPackagingSearch(room,collections,dockProjects);
- disposeView=()=>{releaseSearch();window.removeEventListener('message', showReadyStand);disposed=true;++revision;dockObserver.disconnect();viewer?.dispose();};
+ disposeView=()=>{releaseSearch();window.removeEventListener('message', showReadyStand);disposed=true;++revision;stopWatchingDock();viewer?.dispose();};
 }

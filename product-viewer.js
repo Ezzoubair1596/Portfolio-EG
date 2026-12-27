@@ -14199,9 +14199,17 @@ var PortfolioProductViewer = (() => {
     map.colorSpace = Je;
     return map;
   }
-  function homography(quad) {
+  function homography(quad, faceWidth, faceHeight) {
     const [p0, p1, p2, p3] = quad, dx1 = p1[0] - p2[0], dx2 = p3[0] - p2[0], dx3 = p0[0] - p1[0] + p2[0] - p3[0], dy1 = p1[1] - p2[1], dy2 = p3[1] - p2[1], dy3 = p0[1] - p1[1] + p2[1] - p3[1], det = dx1 * dy2 - dx2 * dy1;
     const g2 = Math.abs(det) < 1e-8 ? 0 : (dx3 * dy2 - dx2 * dy3) / det, h2 = Math.abs(det) < 1e-8 ? 0 : (dx1 * dy3 - dx3 * dy1) / det;
+    // CSS needs the inverse of the same texture mapping, in CSS pixels.
+    if (faceWidth) {
+      return new THREE.Matrix4().set(
+        (p1[0]-p0[0]+g2*p1[0])/faceWidth, (p3[0]-p0[0]+h2*p3[0])/faceHeight, 0, p0[0],
+        (p1[1]-p0[1]+g2*p1[1])/faceWidth, (p3[1]-p0[1]+h2*p3[1])/faceHeight, 0, p0[1],
+        0, 0, 1, 0, g2/faceWidth, h2/faceHeight, 0, 1
+      ).invert();
+    }
     return (u2, v2) => {
       const d2 = g2 * u2 + h2 * v2 + 1;
       return [((p1[0] - p0[0] + g2 * p1[0]) * u2 + (p3[0] - p0[0] + h2 * p3[0]) * v2 + p0[0]) / d2, ((p1[1] - p0[1] + g2 * p1[1]) * u2 + (p3[1] - p0[1] + h2 * p3[1]) * v2 + p0[1]) / d2];
@@ -14306,9 +14314,9 @@ var PortfolioProductViewer = (() => {
         group.userData.hingeAxis = "x";
         const wire = mat("#3b3b37", { metalness: 0.7, roughness: 0.34 });
         for (let i2 = 0; i2 < 12; i2++) {
-          const ring = new Bs(new sd(0.09, 0.012, 8, 32), wire);
+          const ring = new Bs(new sd(0.166, 0.011, 8, 32), wire);
           ring.rotation.y = Math.PI / 2;
-          ring.position.set(-w2 / 2 + 0.11 + i2 * (w2 - 0.22) / 11, h2 / 2 + 0.015, 0.01);
+          ring.position.set(-w2 / 2 + 0.11 + i2 * (w2 - 0.22) / 11, h2 / 2, 0);
           group.add(ring);
         }
       }
@@ -14347,6 +14355,12 @@ var PortfolioProductViewer = (() => {
       group.add(board);
     }
     const box = new Li().setFromObject(group), center = box.getCenter(new Ci());
+    if (group.userData.hingeAxis === "x") {
+      // Cache local bounds. Only the lid moves relative to the paper and binding.
+      const lid = group.userData.hinge.children[0];
+      const leaf = lid.geometry.boundingBox.clone().translate(lid.position).expandByScalar(0.002);
+      group.userData.spiral = { closed:box, leaf, bounds:new Li(), size:new Ci() };
+    }
     group.position.sub(center);
     group.updateMatrixWorld(true);
     group.userData.kind = kind;
@@ -14367,20 +14381,79 @@ var PortfolioProductViewer = (() => {
     textures.forEach((t2) => t2.dispose());
   }
 
+  // Some embedded browsers disable WebGL2. Project the spiral notebook's
+  // planes independently so WebKit can also render them without a GPU.
+  function notebookLayers(surface, model, variant) {
+    surface.textContent = "";
+    const rig = document.createElement("div");
+    rig.style.cssText = "position:absolute;left:50%;top:50%;pointer-events:none;transform-style:preserve-3d";
+    surface.appendChild(rig);
+    function plane(w, h, pose, rules) {
+      const node = document.createElement("div");
+      node.style.cssText = "position:absolute;top:0;left:0;transform-origin:0 0;width:" + w + "px;height:" + h +
+        "px;transform:var(--view) " + pose + " translate(-50%,-50%);" + rules;
+      rig.appendChild(node);
+      return node;
+    }
+    const back = plane(150, 218, "translateZ(-12.5px)", "border-radius:7px;background:#ded9cc");
+    plane(144, 210, "translateZ(10px)", "background:#f6f2e7");
+    const edge = "background:repeating-linear-gradient(90deg,#dfd8ca 0 1px,#f4efe2 1px 2px)";
+    for (const side of [-1, 1]) {
+      plane(22, 210, "translateX(" + side * 72 + "px) rotateY(90deg)", edge);
+      plane(22, 144, "translateY(" + side * 105 + "px) rotateZ(90deg) rotateY(90deg)", edge);
+    }
+    const lid = plane(150, 218, "translate3d(0,-109px,12.5px) rotateX(var(--lift)) translateY(109px)",
+      "overflow:hidden;border-radius:7px;background:#eeeadd;border:1px solid #d4cfc1");
+    const { hinge } = model.userData;
+    const image = hinge.children[1].material.map.image.cloneNode();
+    image.style.cssText = "display:block;position:absolute;left:0;top:0;max-width:none;max-height:none;transform-origin:0 0";
+    image.style.width = variant.width + "px";
+    image.style.height = variant.height + "px";
+    image.style.transform = "matrix3d(" + homography(variant.quad, 150, 218).elements.join(",") + ")";
+    lid.appendChild(image);
+    for (let i = 0; i < 12; i++) {
+      plane(33, 33, "translate3d(" + (i * 128 / 11 - 64) + "px,-109px,0) rotateY(82deg)",
+        "border-radius:50%;border:2px solid #342f29");
+    }
+    return function project(pivot, camera, focalLength) {
+      const { x, y } = pivot.rotation;
+      const pos = model.position, angle = hinge.rotation.x;
+      const scale = focalLength / (100 * camera.position.z);
+      rig.style.setProperty("--view", "perspective(" + focalLength + "px) scale3d(" + [scale,scale,scale].join(",") +
+        ") translateY(" + -100 * pivot.position.y + "px) rotateX(" + -x + "rad) rotateY(" + y +
+        "rad) translate3d(0," + -100 * pos.y + "px," + 100 * pos.z + "px)");
+      lid.style.setProperty("--lift", -angle + "rad");
+      const front = Math.cos(x) * Math.cos(y);
+      image.style.visibility = front * Math.cos(angle) - Math.sin(x) * Math.sin(angle) > 0 ? "visible" : "hidden";
+      back.style.zIndex = front < 0 ? "1" : "auto";
+    };
+  }
+
   // product-viewer.mjs
   function createProductViewer(host, { reduced = false, resolveImage = (source) => Promise.resolve(source), onReady = () => {
   }, onError = () => {
   } } = {}) {
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
-    renderer.setClearColor(0, 0);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
-    renderer.domElement.setAttribute("aria-label", "Objet 3D. Glisser pour tourner, molette pour zoomer.");
-    renderer.domElement.setAttribute("role", "img");
-    renderer.domElement.tabIndex = 0;
-    host.append(renderer.domElement);
+    let renderer, layers, focalLength;
+    try {
+      if (window.WebGL2RenderingContext) {
+        renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
+      }
+    } catch { /* Some WebViews expose WebGL2 but deny context creation. */ }
+    const canvas = renderer ? renderer.domElement : document.createElement("div");
+    if (renderer) {
+      renderer.setClearColor(0, 0);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+    } else {
+      canvas.className = "notebook-layers";
+      canvas.style.cssText = "position:relative;width:100%;height:100%;overflow:hidden;touch-action:none";
+    }
+    canvas.setAttribute("aria-label", "Objet 3D. Glisser pour tourner, molette pour zoomer.");
+    canvas.setAttribute("role", "img");
+    canvas.tabIndex = 0;
+    host.append(canvas);
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100), pivot = new THREE.Group();
     scene.add(pivot);
     scene.add(new THREE.HemisphereLight("#f4fff4", "#596e65", 3));
@@ -14412,7 +14485,7 @@ var PortfolioProductViewer = (() => {
       }
       const image = await imageCache.get(src), map = new THREE.Texture(image);
       map.colorSpace = THREE.SRGBColorSpace;
-      map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      if (renderer) map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
       map.needsUpdate = true;
       if (crop) {
         const [x0, y0, x1, y1] = crop;
@@ -14421,13 +14494,29 @@ var PortfolioProductViewer = (() => {
       }
       return map;
     }
+    function frameNotebook() {
+      const { hinge, spiral } = object.userData;
+      hinge.updateMatrix();
+      const bounds = spiral.bounds.copy(spiral.leaf).applyMatrix4(hinge.matrix).union(spiral.closed);
+      bounds.getCenter(object.position).negate();
+      // Fit the entire turning notebook, including its far corners at side angles.
+      const radius = bounds.getSize(spiral.size).length() / 2;
+      const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+      const limit = Math.atan(Math.tan(halfFov) * Math.min(1, camera.aspect));
+      fit = 1.015 * radius / Math.sin(limit);
+    }
     function resize() {
       if (disposed) return;
       const width = Math.max(1, host.clientWidth), height = Math.max(1, host.clientHeight);
-      renderer.setSize(width, height, false);
+      if (renderer) renderer.setSize(width, height, false);
+      else {
+        focalLength = height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+      }
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      if (object) {
+      if (object?.userData.spiral) {
+        frameNotebook();
+      } else if (object) {
         pivot.rotation.set(0, 0, 0);
         pivot.updateMatrixWorld(true);
         const size = new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3());
@@ -14437,6 +14526,16 @@ var PortfolioProductViewer = (() => {
     }
     async function show(kind, variant) {
       const request = ++epoch;
+      if (!renderer && !(kind === "notebook" && variant.spiral)) {
+        if (object) {
+          pivot.remove(object);
+          disposeProduct(object);
+          object = layers = null;
+          canvas.textContent = "";
+        }
+        onError();
+        return;
+      }
       try {
         const next = await buildProductModel(kind, variant, texture);
         if (disposed || request !== epoch) {
@@ -14449,6 +14548,7 @@ var PortfolioProductViewer = (() => {
         }
         object = next;
         pivot.add(next);
+        if (!renderer) layers = notebookLayers(canvas, object, variant);
         hingeTarget = 0;
         auto = false;
         zoom = 1;
@@ -14468,7 +14568,7 @@ var PortfolioProductViewer = (() => {
     }
     function draw(now) {
       frame = 0;
-      if (disposed || !visible || document.hidden) return;
+      if (disposed || !visible || document.hidden || !renderer && !layers) return;
       if (now - last < 30) {
         frame = requestAnimationFrame(draw);
         return;
@@ -14481,8 +14581,14 @@ var PortfolioProductViewer = (() => {
       pivot.position.y = reduced ? 0 : Math.sin(now * 7e-4) * 0.018;
       if (object?.userData.hinge) {
         const axis = object.userData.hingeAxis || "y";
-        const target = axis === "x" ? -hingeTarget : hingeTarget;
-        object.userData.hinge.rotation[axis] += (target - object.userData.hinge.rotation[axis]) * 0.11;
+        // The top-bound cover extends down (-Y). Negative X rotation lifts
+        // its free edge towards +Z, away from the page block.
+        const rotation = object.userData.hinge.rotation;
+        const delta = hingeTarget - rotation[axis];
+        if (delta) {
+          rotation[axis] = Math.abs(delta) < 0.0001 ? hingeTarget : rotation[axis] + delta * 0.11;
+          if (object.userData.spiral) frameNotebook();
+        }
       }
       renderScene();
       frame = requestAnimationFrame(draw);
@@ -14490,7 +14596,8 @@ var PortfolioProductViewer = (() => {
     function renderScene() {
       camera.position.set(0, 0, fit * zoom);
       camera.lookAt(0, 0, 0);
-      renderer.render(scene, camera);
+      if (renderer) renderer.render(scene, camera);
+      else if (layers) layers(pivot, camera, focalLength);
     }
     function frontYaw(kind) {
       // The Marrakech T-shirt's chest print is on the negative Z side.
@@ -14507,9 +14614,9 @@ var PortfolioProductViewer = (() => {
     }
     function down(event) {
       if (event.button !== 0 && event.pointerType !== "touch") return;
-      renderer.domElement.focus({ preventScroll: true });
+      canvas.focus({ preventScroll: true });
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      renderer.domElement.setPointerCapture(event.pointerId);
+      canvas.setPointerCapture(event.pointerId);
       host.setAttribute("data-dragging", "");
       if (pointers.size === 2) {
         const [a2, b2] = [...pointers.values()];
@@ -14591,10 +14698,10 @@ var PortfolioProductViewer = (() => {
       event.stopPropagation();
       wake();
     }
-    const canvas = renderer.domElement;
     for (const [n2, fn2, options] of [["pointerdown", down], ["pointermove", move], ["pointerup", up2], ["pointercancel", up2], ["lostpointercapture", up2], ["pointerleave", leave], ["wheel", wheel, { passive: false }], ["keydown", key]]) canvas.addEventListener(n2, fn2, options);
-    const observer = new ResizeObserver(resize);
-    observer.observe(host);
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
+    if (observer) observer.observe(host);
+    else window.addEventListener("resize", resize);
     const intersection = typeof IntersectionObserver === "function" ? new IntersectionObserver((entries) => {
       visible = entries[0].isIntersecting;
       if (visible) wake();
@@ -14617,13 +14724,14 @@ var PortfolioProductViewer = (() => {
       disposed = true;
       ++epoch;
       cancelAnimationFrame(frame);
-      observer.disconnect();
+      if (observer) observer.disconnect();
+      else window.removeEventListener("resize", resize);
       intersection?.disconnect();
       document.removeEventListener("visibilitychange", visibility);
       disposeProduct(object);
       imageCache.clear();
-      renderer.dispose();
-      renderer.forceContextLoss();
+      renderer?.dispose();
+      renderer?.forceContextLoss();
       canvas.remove();
     } };
   }

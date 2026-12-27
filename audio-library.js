@@ -84,6 +84,7 @@ function showAudioOpening(work, completed, canceled) {
   }
   mountFilmPlayer(dialog);
   dialog.dataset.phase = "opening";
+  supportPortfolioDialog(dialog);
   dialog.showModal();
   // Inline orientation locks can be declined. CSS also fits the long edge.
   if (horizontalIntro && screen.orientation?.lock) {
@@ -243,6 +244,13 @@ function mountAudioLibrary(category, items, saved) {
   pocketCatalogue(room,room.querySelector('.audio-masthead'),'Tous les titres',
     playlists.map(list=>({title:list.title,detail:list.subtitle+' · '+list.year,extra:list.items.map(t=>t.title+' '+t.chapter).join(' '),
       cover:'<img loading="lazy" alt="" src="'+browseSafe(list.image)+'">'})),i=>openList(i));
+  // Without a top layer, a dialog inside the animated room sits behind the player.
+  const fallbackLists = [...room.querySelectorAll(".pocket-dialog")].filter(d => !d.showModal);
+  for (const dialog of fallbackLists) {
+    supportPortfolioDialog(dialog);
+    dialog.setAttribute("data-audio-list-picker", "");
+    document.body.appendChild(dialog);
+  }
   function openList(i){
     if(search.value){search.value='';search.dispatchEvent(new Event('input'))}
     albums[i].click();
@@ -260,12 +268,27 @@ function mountAudioLibrary(category, items, saved) {
     const heading=document.createElement('h3');
     heading.className='episodes-name';heading.dir='rtl';
     section.querySelector('ol').before(heading);
-    return {section,heading,label:label.lastChild};
+    return {section,deck,heading,label:label.lastChild};
   });
+  // An animated scroll container becomes the containing block of fixed children
+  // in WebViews. Dock the existing controls outside it, keeping all listeners.
+  let dockedList = null;
+  function dockControls(next) {
+    if (next === dockedList) return;
+    if (dockedList) {
+      dockedList.deck.removeAttribute('id');
+      dockedList.section.appendChild(dockedList.deck);
+    }
+    dockedList = next;
+    if (next) {
+      next.deck.id = 'phone-audio-deck';
+      document.body.appendChild(next.deck);
+    }
+  }
   function refreshPhone(){
-    if(!phoneLayout.matches)return;
     const i=playlists.indexOf(displayedList);
-    if(i<0)return;
+    dockControls(phoneLayout.matches && i >= 0 ? lists[i] : null);
+    if(!phoneLayout.matches || i<0)return;
     room.toggleAttribute('data-series',displayedList.items.length>1);
     const queue=matches.get(displayedList.id)||displayedList.items;
     const selected=queue.includes(current)?current:queue[0];
@@ -551,7 +574,9 @@ function mountAudioLibrary(category, items, saved) {
   disposeView = () => {
 
     disposed = true;
-    phoneLayout.removeEventListener("change", adaptPicker);
+    stopWatchingLayout();
+    dockControls(null);
+    for (const dialog of fallbackLists) dialog.remove();
     ++playRequest;
     closeOpening?.();
     audio.pause();
@@ -568,7 +593,7 @@ function mountAudioLibrary(category, items, saved) {
     refreshPhone();
     syncDeck();
   }
-  phoneLayout.addEventListener("change", adaptPicker);
+  const stopWatchingLayout = watchPortfolioMedia(phoneLayout, adaptPicker);
   adaptPicker();
   browse(playlists.find(list => list.id === saved?.audioPlaylist) ?? activeList);
   select(current);

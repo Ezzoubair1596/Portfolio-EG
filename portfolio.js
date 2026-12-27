@@ -31,6 +31,67 @@ const portal = document.querySelector(".portal");
 const previewWait = document.querySelector(".preview-wait");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const phoneNavigation = matchMedia("(max-width:680px), (pointer:coarse) and (max-height:680px)").matches;
+// Old WebKit exposes MediaQueryList.addListener but not EventTarget.
+function watchPortfolioMedia(query, change) {
+  if (query.addEventListener) {
+    query.addEventListener("change", change);
+    return () => query.removeEventListener("change", change);
+  }
+  query.addListener(change);
+  return () => query.removeListener(change);
+}
+function watchPortfolioSize(element, resize) {
+  if (typeof ResizeObserver === "function") {
+    const observer = new ResizeObserver(resize);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }
+  window.addEventListener("resize", resize);
+  return () => window.removeEventListener("resize", resize);
+}
+
+// Older iOS WebViews have no native dialog. Keep the entrance and audio
+// controls reachable without changing the browser's prototypes.
+function supportPortfolioDialog(dialog) {
+  if (!dialog || typeof dialog.showModal === "function") return;
+  let previous;
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-modal", "true");
+  dialog.setAttribute("data-fallback-dialog", "");
+  dialog.showModal = () => {
+    previous = document.activeElement;
+    dialog.open = true;
+    dialog.setAttribute("open", "");
+    dialog.querySelector("button:not([hidden])")?.focus({preventScroll:true});
+  };
+  dialog.close = () => {
+    if (!dialog.open) return;
+    dialog.open = false;
+    dialog.removeAttribute("open");
+    if (previous?.isConnected) previous.focus({preventScroll:true});
+    dialog.dispatchEvent(new Event("close"));
+  };
+  dialog.addEventListener("keydown", event => {
+    if (event.key === "Escape" && dialog.dispatchEvent(new Event("cancel", {cancelable:true}))) dialog.close();
+  });
+}
+
+const supportsFocusVisible = window.CSS && CSS.supports("selector(:focus-visible)");
+// Some in-app browsers only record a new document in their native back stack.
+// Use a regular same-origin link where state-only and fragment links get skipped.
+function needsProfileDocument() {
+  const ua = navigator.userAgent;
+  return /\bwv\b|FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|Bytedance|Snapchat|MicroMessenger|Line\/|LinkedInApp|Twitter|GSA\/|WebView/i.test(ua)
+    || (/AppleWebKit/i.test(ua) && !/Safari\//i.test(ua))
+    || !window.CSS || !CSS.supports("height", "100dvh");
+}
+function isProfileDocument() {
+  return new URLSearchParams(location.search).get("view") === "about";
+}
+function isProfileRoute() {
+  return location.hash === "#about" || (!location.hash && isProfileDocument());
+}
+
 // Keep the same effects across devices. Limit speculative work, not motion.
 const conserveResources = navigator.connection?.saveData ||
   (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4) ||
@@ -100,7 +161,9 @@ function mountHome() {
         </a>`).join("")}
       </nav>
     </div>
-    <button type="button" class="about-open" aria-controls="about-profile" aria-expanded="false">About me</button>
+    ${phoneNavigation
+      ? '<a href="#about" class="about-open" aria-controls="about-profile" aria-expanded="false">About me</a>'
+      : '<button type="button" class="about-open" aria-controls="about-profile" aria-expanded="false">About me</button>'}
     ${aboutProfileMarkup()}
     <footer class="home-signature">
       <button type="button" class="home-sound" aria-label="Couper la musique"><svg viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16C7 16 8 22 12 22S16 10 20 10 24 16 29 16"/></svg></button>
@@ -194,23 +257,46 @@ function showAbout(home, active) {
 }
 
 function mountAboutProfile(home) {
+  const link = home.querySelector(".about-open");
+  if (!phoneNavigation) {
+    link.addEventListener("click", () => showAbout(home, true));
+  } else if (needsProfileDocument()) {
+    const url = new URL(location.href);
+    url.searchParams.set("view", "about");
+    url.hash = "";
+    link.href = url.href;
+    link.addEventListener("click", event => {
+      if (!plainActivation(event)) return;
+      // A history restore may reload the home document instead of using bfcache.
+      history.replaceState({ ...history.state, portfolioHomeReady:true }, "");
+    });
+  }
   function exitAbout() {
     if (!home.hasAttribute("data-about")) return;
-    showAbout(home, false);
-    if (phoneNavigation && history.state?.portfolioAbout) history.back();
-  }
-  home.querySelector(".about-open").addEventListener("click", () => {
-    // The profile overlays the home screen. Keep its URL and its existing history depth.
-    if (phoneNavigation && !history.state?.portfolioAbout) {
-      history.pushState({ ...history.state, portfolioAbout: true }, "");
+    if (isProfileRoute()) {
+      const referrer = document.referrer && new URL(document.referrer);
+      const fromHome = isProfileDocument() && referrer && referrer.origin === location.origin
+        && referrer.pathname === location.pathname && referrer.searchParams.get("view") !== "about";
+      if ((fromHome || history.state?.portfolioAbout) && history.length > 1) {
+        history.back();
+        return;
+      }
+      // A direct link or a WebView with a stripped referrer must stay on site.
+      history.replaceState({ portfolioDepth:0 }, "", profileHomeUrl().href + "#accueil");
     }
-    showAbout(home, true);
-  });
+    showAbout(home, false);
+  }
   home.querySelector(".about-close").addEventListener("click", exitAbout);
   home.addEventListener("keydown", event => {
     if (event.key === "Escape") exitAbout();
   });
-  if (phoneNavigation && history.state?.portfolioAbout) showAbout(home, true);
+  if (isProfileRoute()) showAbout(home, true);
+}
+function profileHomeUrl() {
+  const url = new URL(location.href);
+  if (isProfileDocument()) url.searchParams.delete("view");
+  url.hash = "";
+  return url;
 }
 
 function mountNetwork() {
@@ -436,7 +522,7 @@ function mountNetwork() {
       highlight();
     });
     link.addEventListener("focus", () => {
-      if (link.matches(":focus-visible")) keyboardFocus = link;
+      if (supportsFocusVisible && link.matches(":focus-visible")) keyboardFocus = link;
       highlight();
     });
     link.addEventListener("blur", () => {
@@ -445,10 +531,9 @@ function mountNetwork() {
     });
   });
 
-  const observer = new ResizeObserver(measure);
-  observer.observe(network);
+  const stopMeasurement = watchPortfolioSize(network, measure);
   disposeView = () => {
-    observer.disconnect();
+    stopMeasurement();
     clearTimeout(arrivalCleanup);
     clearTimeout(paintDelay);
     portfolioMusic.unbind();
@@ -505,6 +590,7 @@ function mountCompactSearch(root, field, {title = "Rechercher une création", ch
   const dialog = document.createElement("dialog");
   dialog.id = "phone-search";
   dialog.className = "phone-search-dialog";
+  supportPortfolioDialog(dialog);
   dialog.setAttribute("aria-labelledby", "phone-search-title");
   dialog.innerHTML = `<div class="phone-search-sheet">
     <div class="phone-search-heading"><h2 id="phone-search-title">${title}</h2>
@@ -547,10 +633,10 @@ function mountCompactSearch(root, field, {title = "Rechercher une création", ch
   });
   const phone = matchMedia("(max-width: 680px)");
   const closeOnDesktop = () => { if (!phone.matches && dialog.open) dialog.close(); };
-  phone.addEventListener("change", closeOnDesktop);
+  const stopWatchingPhone = watchPortfolioMedia(phone, closeOnDesktop);
   return () => {
     releasePicker?.();
-    phone.removeEventListener("change", closeOnDesktop);
+    stopWatchingPhone();
     if (dialog.open) dialog.close();
   };
 }
@@ -1866,7 +1952,7 @@ previewZoom.addEventListener("click", () => {
 if (phoneNavigation) {
   window.addEventListener("popstate", event => {
     const home = content.querySelector(".home");
-    if (home) showAbout(home, Boolean(event.state?.portfolioAbout));
+    if (home) showAbout(home, isProfileRoute());
     if (preview.open && !event.state?.portfolioPreview) closeInlinePreview(true, true);
     else if (!preview.open && event.state?.portfolioPreview) {
       const link = [...content.querySelectorAll("a.work-link")].find(item => {
@@ -1877,8 +1963,17 @@ if (phoneNavigation) {
   });
 }
 let bookHashGeneration=0;
-window.addEventListener("hashchange", async () => {
+window.addEventListener("hashchange", async event => {
   const generation=++bookHashGeneration;
+  const home = content.querySelector(".home");
+  if (home && !journey && (isProfileRoute() ||
+      (event.oldURL?.endsWith("#about") && ["", "#accueil"].includes(location.hash)))) {
+    if (location.hash === "#about" && !history.state?.portfolioAbout) {
+      history.replaceState({ portfolioDepth:0, portfolioAbout:true }, "");
+    }
+    showAbout(home, isProfileRoute());
+    return;
+  }
   if(["","#accueil"].includes(location.hash)){await fadeOutCurrentMedia();if(generation!==bookHashGeneration)return;}
   if (content.querySelector(".published-book-page")) {
     await leaveBookPreview();
@@ -1895,8 +1990,11 @@ window.addEventListener("hashchange", async () => {
   }
 });
 history.scrollRestoration = "manual";
+const navigationType = performance.getEntriesByType?.("navigation")[0]?.type;
+const restoredHome = (history.state?.portfolioHomeReady && navigationType !== "reload")
+  || (phoneNavigation && (navigationType === "back_forward" || performance.navigation?.type === 2));
 if (location.hash && location.hash !== "#accueil" &&
-    performance.getEntriesByType("navigation")[0]?.type === "reload") {
+    navigationType === "reload") {
   if (!phoneNavigation || history.state?.portfolioDepth == null) history.replaceState(null, "", "#accueil");
 }
 if (phoneNavigation && history.state?.portfolioDepth == null) {
@@ -1912,7 +2010,10 @@ if (getCategory(location.hash.slice(1).split("/")[0])) {
   showPreparedRoute({focus:false});
 } else {
   renderRoute({focus:false});
-  mountSiteIntro(categories, worldIconPath, reducedMotion);
+  if (!isProfileRoute() && !restoredHome) {
+    supportPortfolioDialog(document.getElementById("site-intro"));
+    mountSiteIntro(categories, worldIconPath, reducedMotion);
+  } else document.getElementById("site-intro")?.remove();
 }
 
 // A compact menu mirrors the existing filter without triggering the mobile OS picker.
@@ -1973,9 +2074,9 @@ function installCollectionMenu(root, select) {
   });
   const phone=matchMedia('(max-width:680px)');
   const resize=()=>{if(!phone.matches&&dialog.open)dialog.close();};
-  phone.addEventListener('change',resize);
+  const stopWatchingPhone = watchPortfolioMedia(phone, resize);
   sync();
-  return {sync,dispose(){phone.removeEventListener('change',resize);if(dialog.open)dialog.close();}};
+  return {sync,dispose(){stopWatchingPhone();if(dialog.open)dialog.close();}};
 }
 
 
@@ -2043,6 +2144,6 @@ function trackCollectionInput(root) {
   root.addEventListener('pointerdown', () => root.setAttribute('data-pointer-mode',''), {capture:true,passive:true});
   root.addEventListener('keydown', () => root.removeAttribute('data-pointer-mode'), true);
   root.addEventListener('focusin', event => {
-    if (event.target.matches(':focus-visible') && !event.target.matches('select')) root.removeAttribute('data-pointer-mode');
+    if (supportsFocusVisible && event.target.matches(':focus-visible') && !event.target.matches('select')) root.removeAttribute('data-pointer-mode');
   });
 }
