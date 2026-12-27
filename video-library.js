@@ -39,11 +39,24 @@ function switchFilmSource(player, src, autoplay) {
   if (autoplay) video.play().catch(() => { if (video.readyState >= 2) reveal(); });
 }
 
+function setFilmDescription(heading, project) {
+  const header = heading.closest("header");
+  header.querySelector(".film-description")?.remove();
+  if (!project.showFilmDescription || !project.description) return;
+  const note = document.createElement("p");
+  note.className = "film-description";
+  note.lang = filmTitleLanguage(project.description);
+  note.dir = "auto";
+  note.textContent = project.description;
+  header.append(note);
+}
+
 function mountStandaloneFilm(project,category) {
   content.innerHTML='<article class="project-page standalone-film-page" aria-labelledby="title"><header class="standalone-film-header"><h1 id="title" tabindex="-1" dir="auto" lang="' + filmTitleLanguage(project.title) + '">' +
     project.title + '</h1><a class="nav-control back-link" href="#' + category.id + '">Retour <span class="close-mark" aria-hidden="true"></span></a></header>' +
     '<div class="standalone-film-stage"><div class="standalone-film-screen" style="--film-ratio:' + (project.aspect ?? 16/9) + '">' +
     filmPlayerMarkup(project.clip,projectImage(project),project.title,project.portraitFilm,project.portraitFilm) + '</div></div></article>';
+  setFilmDescription(content.querySelector("#title"), project);
   mountFilmPlayer(content, { coverFade:true, fallbackSource:project.fallbackClip });
   installFilmPoster(content,project);
   const player = content.querySelector(".film-player");

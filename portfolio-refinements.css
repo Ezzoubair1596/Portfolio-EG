@@ -1427,3 +1427,89 @@ img[data-preview-late] { opacity:0; }
     padding-block:.3rem;
   }
 }
+
+/* Only explicitly captioned solo films get a second header row. */
+:is(.preview-header,.standalone-film-header):has(.film-description) {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; row-gap:.22rem;
+}
+.film-description {
+  grid-column:1 / -1; margin:0; color:#dfd6cd;
+  font:400 clamp(.8rem,1.1vw,.94rem)/1.65 "Portfolio Arabic",var(--sans);
+  letter-spacing:normal; text-align:left; text-wrap:balance;
+}
+#work-preview .preview-header:has(.film-description) #preview-title,
+.standalone-film-page .standalone-film-header:has(.film-description) h1:lang(fr) {
+  text-transform:none; text-wrap:balance;
+}
+#work-preview:has(.film-description) { --media-limit:max(6rem,calc(100dvh - 10rem)); }
+.standalone-film-page:has(.film-description) .standalone-film-stage { container-type:size; }
+.standalone-film-page:has(.film-description) .standalone-film-screen { width:min(100%,calc(100cqh * var(--film-ratio))); }
+
+/* Empty slots use the same case and spine, with a quiet branded sleeve. */
+.film-upcoming { pointer-events:none; }
+.film-upcoming .tape-cover-bleed,.film-upcoming .tape-sheen { display:none !important; }
+#contenu .film-upcoming .tape-face {
+  background:radial-gradient(ellipse at 50% 40%,#47323d,transparent 70%),linear-gradient(145deg,#2e202c,#18121c);
+  border-color:#b8916a99;
+}
+.film-upcoming .tape-face::before {
+  content:""; position:absolute; inset:5%; border:1px solid #edcda54f; border-radius:.15rem;
+}
+#contenu .film-upcoming .tape-face .room-art img {
+  position:absolute; inset:0; width:42%; height:44%; object-fit:contain; margin:auto; opacity:.92;
+}
+.film-upcoming .sleeve-ticket { grid-template-columns:1fr; text-align:center; }
+.film-upcoming .sleeve-ticket strong { margin-inline:.3rem; }
+@media (min-width:681px) {
+  .film-upcoming .sleeve-heading { display:none; }
+  .film-upcoming .tape-slot { grid-row:2; }
+  .film-upcoming .tape-label {
+    color:#f1d5b5; background:none; text-transform:none; white-space:normal;
+    padding:.35rem 8%; bottom:11%; font:600 clamp(.7rem,9cqw,.96rem)/1.35 var(--sans);
+  }
+}
+
+/* Leave room for multi-word titles without measuring text during a slide. */
+@media (max-width:680px) {
+  #contenu .film-sleeves { align-items:stretch; }
+  .film-room .film-sleeve { grid-template-rows:auto 1fr; }
+  .film-sleeve .sleeve-ticket strong { display:block; overflow:visible; text-wrap:pretty; }
+}
+@media (min-width:681px) {
+  .sleeve-long-title .sleeve-heading { width:94%; padding-inline:0; }
+  .sleeve-long-title .sleeve-ticket {
+    container-type:inline-size; --stub:clamp(1rem,1.55vw,1.7rem);
+    height:clamp(2.72rem,5.4vh,3rem); padding-block:.08rem;
+  }
+  .sleeve-long-title .sleeve-ticket strong {
+    -webkit-line-clamp:3; font-size:clamp(.6rem,min(8.1cqw,1.5vh),.8rem);
+    line-height:1.12; margin-inline:.38rem .2rem; text-wrap:pretty;
+  }
+  .sleeve-long-title .sleeve-ticket strong:lang(ar) { line-height:1.25; }
+  @container (max-width:98px) {
+    .sleeve-long-title .sleeve-ticket strong:lang(fr) { margin-inline:.25rem .1rem; letter-spacing:-.03em; }
+  }
+  .sleeve-long-title .tape-label {
+    white-space:normal; text-wrap:balance; padding:.9rem .36rem .58rem;
+    background:linear-gradient(transparent,#130d19e6 38%);
+  }
+}
+
+/* The heading can be wider than a portrait frame when the phone turns. */
+#work-preview:has(.film-player-portrait-feature) .preview-shell { min-width:min(100%,23rem); }
+#work-preview:has(.film-player-portrait-feature) #preview-title {
+  display:block; max-height:none; overflow:visible; text-wrap:balance;
+  font-size:clamp(.85rem,4vw,1.05rem); line-height:1.3;
+}
+.film-player-portrait-feature:not(:fullscreen,[data-film-immersive]) { container:portrait-player / inline-size; }
+@container portrait-player (max-width:15rem) {
+  .film-transport { padding-inline:.4rem; }
+  .film-tools { gap:0; justify-content:space-between; }
+  .film-level { margin-left:0; }
+  .film-player .film-tools button { width:2rem; height:2rem; }
+  .film-time { font-size:.68rem; letter-spacing:0; }
+}
+@container portrait-player (max-width:11.5rem) {
+  .film-tools { display:grid; grid-template-columns:repeat(3,1fr); justify-items:center; }
+  .film-time { grid-column:1 / -1; grid-row:1; }
+}

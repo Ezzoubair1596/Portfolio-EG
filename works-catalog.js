@@ -237,6 +237,21 @@ const portfolioVideoSeries = [
     "publishedWork": true
   },
   {
+    "id": "hilda-ar-dub",
+    "category": "videos",
+    "title": "Hilda Cartoon AR-DUB",
+    "language": "fr",
+    "format": "Vidéo",
+    "description": "دبلجة حلقة من مسلسل هيلدا الكرتوني ضمن مسابقة دبلجة هواة",
+    "showFilmDescription": true,
+    "image": "assets/videos/covers/hilda-ar-dub.webp",
+    "thumb": "assets/videos/covers/hilda-ar-dub-sm.webp",
+    "clip": "https://pub-44ff7600153049fd909226ce2b52913c.r2.dev/DUB_2022_-_TEAM_1.mp4",
+    "seconds": 491.08,
+    "aspect": 1.7777777777777777,
+    "publishedWork": true
+  },
+  {
     "id": "excel-promotions",
     "category": "videos",
     "title": "Excel Promotions",
@@ -473,6 +488,19 @@ const portfolioVideoSeries = [
     "publishedWork": true
   },
   {
+    "id": "kifah-rouh-video",
+    "category": "videos",
+    "title": "كفاح روح",
+    "language": "ar",
+    "format": "Vidéo",
+    "image": "assets/videos/covers/kifah-rouh-video.webp",
+    "thumb": "assets/videos/covers/kifah-rouh-video-sm.webp",
+    "clip": "https://pub-44ff7600153049fd909226ce2b52913c.r2.dev/kifah-rouh_j3vj75.mp4",
+    "seconds": 655.42,
+    "aspect": 1.7777777777777777,
+    "publishedWork": true
+  },
+  {
     "id": "r2-extra-centre-langue-promo",
     "category": "videos",
     "title": "Centre de langue — Promo",
@@ -484,6 +512,20 @@ const portfolioVideoSeries = [
     "lastInGallery": true,
     "seconds": 74.507767,
     "image": "assets/r2-extralast/centre-langue-promo.webp?v=111"
+  },
+  {
+    "id": "centre-langue-non-arabophones",
+    "category": "videos",
+    "title": "Centre de langue Non Arabophones",
+    "language": "fr",
+    "format": "Vidéo",
+    "image": "assets/videos/covers/centre-langue-non-arabophones.webp",
+    "clip": "https://pub-583b19b2cc814f2298c0df5f83f9547e.r2.dev/Centre%20de%20langue%20Non%20Arabophones.mp4",
+    "seconds": 45.29,
+    "aspect": 0.5625,
+    "publishedWork": true,
+    "portraitFilm": true,
+    "lastInGallery": true
   },
   {
     "id": "r2-extra-excel-land",

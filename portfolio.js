@@ -175,26 +175,39 @@ function aboutProfileMarkup() {
   </section>`;
 }
 
-function mountAboutProfile(home) {
+function showAbout(home, active) {
+  if (home.hasAttribute("data-about") === active) return;
   const open = home.querySelector(".about-open");
   const close = home.querySelector(".about-close");
   const profile = home.querySelector(".about-profile");
-  const nodes = home.querySelector(".nodes");
-  function showAbout(active) {
-    home.toggleAttribute("data-about", active);
-    open.setAttribute("aria-expanded", String(active));
-    open.inert = active;
-    nodes.inert = active;
-    profile.inert = !active;
-    home.scrollTop = 0;
-    if (active) profile.scrollTop = 0;
-    (active ? close : open).focus({ preventScroll: true });
+  home.toggleAttribute("data-about", active);
+  open.setAttribute("aria-expanded", String(active));
+  open.inert = active;
+  home.querySelector(".nodes").inert = active;
+  profile.inert = !active;
+  home.scrollTop = 0;
+  if (active) profile.scrollTop = 0;
+  (active ? close : open).focus({ preventScroll: true });
+}
+
+function mountAboutProfile(home) {
+  function exitAbout() {
+    if (!home.hasAttribute("data-about")) return;
+    showAbout(home, false);
+    if (phoneNavigation && history.state?.portfolioAbout) history.back();
   }
-  open.addEventListener("click", () => showAbout(true));
-  close.addEventListener("click", () => showAbout(false));
-  home.addEventListener("keydown", event => {
-    if (event.key === "Escape" && home.hasAttribute("data-about")) showAbout(false);
+  home.querySelector(".about-open").addEventListener("click", () => {
+    // The profile overlays the home screen. Keep its URL and its existing history depth.
+    if (phoneNavigation && !history.state?.portfolioAbout) {
+      history.pushState({ ...history.state, portfolioAbout: true }, "");
+    }
+    showAbout(home, true);
   });
+  home.querySelector(".about-close").addEventListener("click", exitAbout);
+  home.addEventListener("keydown", event => {
+    if (event.key === "Escape") exitAbout();
+  });
+  if (phoneNavigation && history.state?.portfolioAbout) showAbout(home, true);
 }
 
 function mountNetwork() {
@@ -876,6 +889,7 @@ function renderPreviewProject(project) {
   heading.dir = project.episodeDirection ?? "auto";
   heading.lang = /[\u0600-\u06ff]/.test(title) ? "ar" : "fr";
   heading.title = project.category === "social" ? title : "";
+  setFilmDescription(heading, project);
   const details = ["imprimes", "objets"].includes(project.category) ? (project.specs ?? []).slice(0, 2).map(([, value]) => value) : [];
   const kind = preview.querySelector("#preview-kind");
   kind.hidden = (isSocialPhoto(project) || project.hideSocialTitle) && !state.collectionTitle;
@@ -1078,9 +1092,11 @@ function flyCassette(state, playerRect, returning) {
   const cover = carrier.querySelector('.tape-face .room-art img');
   const sourceCover = state.source.querySelector('.tape-face .room-art img');
   const poster = previewBody.querySelector('.film-playback-cover');
+  const sameArtwork = poster && (sourceCover.src === poster.src ||
+    (sourceCover.getAttribute("src") === state.project.thumb && poster.getAttribute("src") === state.project.image));
   let landingCrop;
   if (sourceCover.naturalWidth && cover.offsetWidth && cover.offsetHeight &&
-      sourceCover.src === poster?.src && getComputedStyle(cover).objectFit === 'contain') {
+      sameArtwork && getComputedStyle(cover).objectFit === 'contain') {
     // Match the printed cover itself to the poster in the player. Near the
     // end of the turn the player frame trims the extra width of the case.
     const shelfFit = Math.min(cover.offsetWidth / sourceCover.naturalWidth, cover.offsetHeight / sourceCover.naturalHeight);
@@ -1846,6 +1862,8 @@ previewZoom.addEventListener("click", () => {
 });
 if (phoneNavigation) {
   window.addEventListener("popstate", event => {
+    const home = content.querySelector(".home");
+    if (home) showAbout(home, Boolean(event.state?.portfolioAbout));
     if (preview.open && !event.state?.portfolioPreview) closeInlinePreview(true, true);
     else if (!preview.open && event.state?.portfolioPreview) {
       const link = [...content.querySelectorAll("a.work-link")].find(item => {

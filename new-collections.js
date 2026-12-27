@@ -3974,6 +3974,32 @@ const portfolioNewCollections = [
     "thumb": "assets/videos/covers/morocco-world-war-ii.webp"
   },
   {
+    "id": "petrole-monde-arabe",
+    "category": "videos",
+    "title": "النفط في العالم العربي",
+    "language": "ar",
+    "format": "Vidéo",
+    "image": "assets/videos/covers/petrole-monde-arabe.webp",
+    "thumb": "assets/videos/covers/petrole-monde-arabe-sm.webp",
+    "clip": "https://pub-e81deb13b75e45bba9c6cb56cf6991f5.r2.dev/%D8%A7%D9%84%D9%86%D9%81%D8%B7%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A.mp4",
+    "seconds": 515.97,
+    "aspect": 1.7777777777777777,
+    "publishedWork": true
+  },
+  {
+    "id": "eau-monde-arabe",
+    "category": "videos",
+    "title": "نذرة المياه في العالم العربي",
+    "language": "ar",
+    "format": "Vidéo",
+    "image": "assets/videos/covers/eau-monde-arabe.webp",
+    "thumb": "assets/videos/covers/eau-monde-arabe-sm.webp",
+    "clip": "https://pub-e81deb13b75e45bba9c6cb56cf6991f5.r2.dev/%D9%86%D8%B0%D8%B1%D8%A9%20%D8%A7%D9%84%D9%85%D9%8A%D8%A7%D9%87%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A.mp4",
+    "seconds": 497.99,
+    "aspect": 1.7777777777777777,
+    "publishedWork": true
+  },
+  {
     "id": "video25-13",
     "category": "videos",
     "title": "منظمة التجارة العالمية",
@@ -3989,17 +4015,17 @@ const portfolioNewCollections = [
     "thumb": "assets/videos/covers/world-trade-organization.webp"
   },
   {
-    "id": "video27-0",
+    "id": "man-akoun",
     "category": "videos",
-    "title": "Baby Bee Promo",
-    "description": "Présentation vidéo de Baby Bee, avec une animation graphique colorée.",
-    "format": "Film",
-    "image": "assets/videos/covers/baby-bee-promo.webp",
-    "clip": "https://pub-33c7aaf3d2af402bb60360f7566d15ac.r2.dev/Baby%20Bee.mp4",
+    "title": "من أكون",
+    "language": "ar",
+    "format": "Vidéo",
+    "image": "assets/videos/covers/man-akoun.webp",
+    "thumb": "assets/videos/covers/man-akoun-sm.webp",
+    "clip": "https://pub-583b19b2cc814f2298c0df5f83f9547e.r2.dev/%D9%85%D9%86%20%D8%A3%D9%83%D9%88%D9%86.mp4",
+    "seconds": 61.43,
     "aspect": 1.7777777777777777,
-    "runtime": "1:10",
-    "publishedWork": true,
-    "thumb": "assets/videos/covers/baby-bee-promo.webp"
+    "publishedWork": true
   },
   {
     "id": "video27-1",

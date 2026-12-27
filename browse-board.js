@@ -57,9 +57,10 @@ function designCollectionGroups(items) {
 }
 const openingFilmOrder = [
   'video25-11', 'mof-reports', 'inscriptions-2026', 'video25-5', 'video25-3',
-  'video25-8', 'video25-9', 'video25-13', 'video25-12', 'video25-10',
-  'video25-7', 'video25-4', 'excel-promotions', 'video25-6', 'video27-0',
-  'tarikh-al-qoroun', 'photographe-peintures', 'ahsan-hadaiq'
+  'video25-8', 'video25-9', 'video25-13', 'video25-12', 'petrole-monde-arabe',
+  'eau-monde-arabe', 'video25-10', 'video25-7', 'video25-4', 'excel-promotions',
+  'video25-6', 'man-akoun', 'tarikh-al-qoroun', 'photographe-peintures',
+  'ahsan-hadaiq', 'kifah-rouh-video'
 ];
 function roomCollections(kind, items) {
   let unique = [...new Map(items.map(project => [projectHref(project), project])).values()];
@@ -179,6 +180,16 @@ function cassetteShell(project, priorityCover = true) {
 }
 
 
+// Decorative sleeves stay outside the project registry, search and keyboard navigation.
+function upcomingCassette() {
+  const title = 'Bientôt disponible';
+  const shell = cassetteShell({ id:'upcoming', title, image:'assets/eg-spine.webp' }, false);
+  return `<div class="film-sleeve film-upcoming" inert aria-hidden="true" style="--tape-angle:-34deg">
+    <div class="sleeve-heading"><div class="sleeve-ticket"><strong>${title}</strong></div></div>
+    <div class="tape-slot">${shell}</div>
+  </div>`;
+}
+
 // Only use small secondary covers, keeping the primary artwork first in the DOM.
 function designStack(project) {
   const samples = project.gallery.filter(view => !view.hidden && view.image !== project.image && view.thumb).slice(0,2);
@@ -214,6 +225,7 @@ function roomCard(kind, project, slot, isActive, priorityCover) {
     extra = project.folder ? 'museum-piece museum-folder-cover' : 'museum-piece';
   } else if (kind === 'film') {
     extra = project.seasons ? 'film-sleeve sleeve-playlist' : 'film-sleeve';
+    if (project.title.length >= 20) extra += ' sleeve-long-title';
     presentation = `<div class="sleeve-heading">
         <div class="sleeve-ticket" dir="${filmTitleLanguage(project.title) === 'ar' ? 'rtl' : 'ltr'}">
           <strong lang="${filmTitleLanguage(project.title)}" dir="auto">${title}</strong>
@@ -628,10 +640,14 @@ function mountBrowseBoard(category, items, initialDesignId) {
     }
     let bindCards = true;
     if (kind === 'film') {
-      const signature = JSON.stringify([grid, ...records.map(projectHref)]);
+      // Phones scroll through a two-column grid. Larger screens page by shelf.
+      const columns = grid ? 2 : pageSize();
+      const vacancies = query ? 0 : (columns - records.length % columns) % columns;
+      const signature = JSON.stringify([columns, vacancies, ...records.map(projectHref)]);
       bindCards = signature !== railSignature;
       if (bindCards) {
-        track.innerHTML = records.map((project, i) => roomCard(kind, project, i, false, Math.floor(i / pageSize()) === cursor)).join('');
+        track.innerHTML = records.map((project, i) => roomCard(kind, project, i, false, Math.floor(i / pageSize()) === cursor)).join('') +
+          (vacancies ? upcomingCassette().repeat(vacancies) : '');
         railSignature = signature;
       }
       track.style.setProperty('--slots', pageSize());
