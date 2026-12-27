@@ -221,7 +221,7 @@ function mountAudioLibrary(category, items, saved) {
     if(search.value){search.value='';search.dispatchEvent(new Event('input'))}
     const track=tracks[i], list=playlists.find(l=>l.items.includes(track));
     startSelection(list, track);
-    window.scrollTo(0,0);
+    pageScroller().scrollTo(0,0);
   },phoneSearch);
   const searchEmpty = content.querySelector(".audio-search-empty");
   const normalizeSearch = value => String(value ?? "").normalize("NFD")
@@ -246,7 +246,7 @@ function mountAudioLibrary(category, items, saved) {
   function openList(i){
     if(search.value){search.value='';search.dispatchEvent(new Event('input'))}
     albums[i].click();
-    window.scrollTo(0,0);
+    pageScroller().scrollTo(0,0);
   }
   const other=room.querySelector('.audio-collections');
   const originalLabel=other.querySelector("h2").textContent;

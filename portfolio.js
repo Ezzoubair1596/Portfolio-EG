@@ -24,6 +24,9 @@ const projects = [
 const portraitImage = { src: "assets/eg-portrait.webp", alt: "Ezzoubair Ghazaouat" };
 
 const content = document.querySelector("#contenu");
+function pageScroller() {
+  return content.hasAttribute("data-room-scroll") ? content : document.scrollingElement;
+}
 const portal = document.querySelector(".portal");
 const previewWait = document.querySelector(".preview-wait");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -1169,7 +1172,7 @@ async function openInlinePreview(link, project, queue = [], collectionTitle) {
   const seat = link.querySelector('.tape-slot');
   const source = seat || link.querySelector('.room-art, .collection-art, .art') || link;
   const origin = source.getBoundingClientRect();
-  const state={source,link,queue,project,collectionTitle,scrollY:window.scrollY,flight:null,animations:[],closing:false};previewState=state;
+  const state={source,link,queue,project,collectionTitle,scrollY:pageScroller().scrollTop,flight:null,animations:[],closing:false};previewState=state;
   state.cassette = Boolean(seat);
   state.phoneCassette = state.cassette && matchMedia("(max-width:680px)").matches;
   state.posterCassette = state.cassette && !state.phoneCassette && Boolean(project.portraitFilm);
@@ -1258,7 +1261,7 @@ function finishPreviewClose(restoreFocus = true) {
   previewBody.replaceChildren();
   if (restoreFocus && state?.link.isConnected) {
     state.link.focus({ preventScroll: true });
-    window.scrollTo(0, state.scrollY);
+    pageScroller().scrollTo(0, state.scrollY);
   }
 }
 
@@ -1335,7 +1338,7 @@ function saveCollectionAndOpen(link) {
   const collection = document.body.dataset.world;
   const savedView = {
     collection,
-    y: window.scrollY,
+    y: pageScroller().scrollTop,
     link: link.hash,
     audioTrack: document.querySelector(".listen-player")?.dataset.track ?? "",
     audioPlaylist: content.querySelector(".audio-album[aria-pressed=\"true\"]")?.dataset.listSelect ?? "",
@@ -1349,7 +1352,7 @@ function saveCollectionAndOpen(link) {
 function restoreCollection(savedView) {
   const link = [...content.querySelectorAll(".work-link")].find(item => item.hash === savedView.link);
   if (link) link.focus({ preventScroll: true });
-  window.scrollTo(0, savedView.y);
+  pageScroller().scrollTo(0, savedView.y);
 }
 
 function imageDecoded(image) {
@@ -1460,8 +1463,8 @@ function renderRoute({ focus = true, arriving = false, prepare = false } = {}) {
     ? `${project ? projectDisplayTitle(project) : category.name} · Ezzoubair Ghazaouat`
     : "Ezzoubair Ghazaouat · Infographiste & Éditeur";
   const scene = content.firstElementChild;
-  if (savedView) window.scrollTo(0, savedView.y);
-  else window.scrollTo(0, 0);
+  content.toggleAttribute("data-room-scroll", scene.matches(".book-library-room,.listening-room,.material-room"));
+  pageScroller().scrollTo(0, savedView?.y ?? 0);
   const images = prepare ? visiblePreviewImages(scene) : [];
 
   function reveal() {

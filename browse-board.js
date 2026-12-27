@@ -92,7 +92,10 @@ function roomCollections(kind, items) {
     // Move the existing cards in Tous only, keeping the enrolment album intact.
     const zoo = orderedDesigns.find(project => project.id === 'r2-extra-zoo-rabat');
     if (zoo) {
-      const nextIds = ['added28-0590f80279fd', 'r2-extra-journee-enseignants', 'r2-extra-orientation-post-bac'];
+      const nextIds = [
+        'added28-0590f80279fd', 'r2-extra-journee-enseignants', 'r2-extra-orientation-post-bac',
+        'conception25-56', 'r2-extra-projet-personnel'
+      ];
       const nextDesigns = nextIds.map(id => orderedDesigns.find(project => project.id === id)).filter(Boolean);
       const lineup = orderedDesigns.filter(project => !nextDesigns.includes(project));
       lineup.splice(lineup.indexOf(zoo) + 1, 0, ...nextDesigns);

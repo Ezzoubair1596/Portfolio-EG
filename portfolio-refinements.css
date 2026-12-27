@@ -13,22 +13,26 @@ html, body { touch-action:pan-x pan-y; }
 }
 
 #contenu[data-preview-wait] { opacity:0; pointer-events:none; }
-:root:has(.portal:not([hidden]),.preview-wait:not([hidden])):not(:has(.book-library-room,.listening-room,.material-room)) {
+:root:has(.portal:not([hidden]),.preview-wait:not([hidden])) {
   overflow:hidden; scrollbar-width:none;
 }
-:root:has(.portal:not([hidden]),.preview-wait:not([hidden])):not(:has(.book-library-room,.listening-room,.material-room))::-webkit-scrollbar { display:none; }
-/* Give these rooms their final viewport while the entrance is still opaque. */
-:root:has(.book-library-room,.listening-room,.material-room) {
-  overflow-y:scroll;
+:root:has(.portal:not([hidden]),.preview-wait:not([hidden]))::-webkit-scrollbar { display:none; }
+/* Keep the native scrollbar inside the room, behind the full-width entrance. */
+:root:has(#contenu[data-room-scroll]), body:has(> #contenu[data-room-scroll]) {
+  overflow:hidden; scrollbar-gutter:auto;
+}
+#contenu[data-room-scroll] {
+  isolation:isolate;
+  height:100vh; height:100dvh;
+  overflow-x:hidden; overflow-y:auto;
   scrollbar-gutter:stable;
 }
-/* On short screens the packaging body used to acquire a second scrollbar. */
-body:has(.material-room) { overflow:visible; }
-body:has(.book-library-room,.listening-room,.material-room) > .portal { width:100vw; }
-/* The vertical arrival motion must not create temporary extra scroll range. */
-#contenu:has(> :is(.book-library-room,.listening-room,.material-room)) {
-  overflow:clip;
+body:has(dialog[open]) > #contenu[data-room-scroll] { overflow-y:hidden; }
+/* Move the viewport with its contents so the entrance cannot add scroll height. */
+#contenu[data-room-scroll]:has(> .portal-arrival) {
+  animation:arrival .64s cubic-bezier(.21,.74,.26,1) both;
 }
+#contenu[data-room-scroll] > .portal-arrival { animation:none; }
 img[data-preview-late] { opacity:0; }
 .preview-wait[hidden] { display:none; }
 .preview-wait {
