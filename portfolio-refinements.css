@@ -1513,3 +1513,49 @@ img[data-preview-late] { opacity:0; }
   .film-tools { display:grid; grid-template-columns:repeat(3,1fr); justify-items:center; }
   .film-time { grid-column:1 / -1; grid-row:1; }
 }
+
+/* Video shelf. The phone grid keeps its own cover proportions. */
+.film-bay,.film-rack { display:contents; }
+@media (min-width:681px) {
+  .film-room {
+    grid-template:"heading nav" auto "stage stage" minmax(0,1fr) / minmax(0,1fr) auto;
+  }
+  .film-bay {
+    grid-area:stage; container-type:size;
+    display:grid; place-items:center; min-width:0; min-height:0;
+  }
+  .film-rack {
+    /* Reserve the tickets, shelf edge and arrows before fitting the whole row.
+       The reference has 218px per case and 480px of height before perspective. */
+    --case-ratio:2.2;
+    --ticket-row:clamp(4.3rem,11vh,7rem);
+    --headroom:clamp(1.35rem,4.2vh,2.65rem);
+    --shelf-edge:calc(var(--shelf-height) - var(--shelf-top) * .52);
+    --controls-gap:clamp(.55rem,1.6vh,1rem);
+    --controls-size:3.65rem;
+    --reserved:calc(var(--ticket-row) + var(--headroom) + var(--shelf-edge) + var(--controls-gap) + var(--controls-size));
+    --case-height:min(100cqw * var(--case-ratio) / var(--slots), 100cqh - var(--reserved));
+    display:grid; grid-template:"stage" minmax(0,1fr) "controls" auto / minmax(0,1fr);
+    width:calc(var(--case-height) * var(--slots) / var(--case-ratio));
+    height:calc(var(--case-height) + var(--reserved));
+  }
+  .film-rack .room-stage { padding-top:var(--headroom); }
+  .film-rack .film-sleeves { padding-bottom:var(--shelf-edge); }
+  .film-rack .film-sleeve { grid-template-rows:var(--ticket-row) minmax(0,1fr); }
+  .film-rack .tape-slot { perspective:calc(825cqw / var(--slots)); }
+  .film-rack .room-controls { margin-top:var(--controls-gap); min-height:var(--controls-size); }
+}
+/* Keep the shelf and both arrows together on short landscape screens. */
+@media (min-width:681px) and (max-height:560px) {
+  .film-room { min-height:20rem; padding-block:.5rem; row-gap:0; }
+  #contenu .film-room .collection-heading {
+    grid-template-columns:auto minmax(0,1fr); align-items:center; gap:.8rem;
+  }
+  #contenu .film-room .collection-heading > .local-nav,.film-room .room-nav { margin:0; }
+  #contenu .film-room .collection-heading .scene-title { font-size:clamp(1rem,2.6vw,1.65rem); }
+  #contenu .film-room .collection-signature { grid-template-columns:2.3rem minmax(0,1fr); }
+  .film-room .room-nav { gap:.5rem; }
+  .film-rack { --headroom:.62rem; --ticket-row:3.5rem; --controls-gap:.4rem; --controls-size:2.65rem; }
+  .film-rack .sleeve-heading { width:96%; padding:0 0 .6rem; }
+  .film-rack .room-stepper button { width:2.6rem; height:2.6rem; }
+}

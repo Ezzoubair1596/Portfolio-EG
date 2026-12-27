@@ -59,7 +59,7 @@ const openingFilmOrder = [
   'video25-11', 'mof-reports', 'inscriptions-2026', 'video25-5', 'video25-3',
   'video25-8', 'video25-9', 'video25-13', 'video25-12', 'petrole-monde-arabe',
   'eau-monde-arabe', 'video25-10', 'video25-7', 'video25-4', 'excel-promotions',
-  'video25-6', 'man-akoun', 'tarikh-al-qoroun', 'photographe-peintures',
+  'video25-6', 'tarikh-al-qoroun', 'man-akoun', 'photographe-peintures',
   'ahsan-hadaiq', 'kifah-rouh-video'
 ];
 function roomCollections(kind, items) {
@@ -314,7 +314,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
       <h2 id="museum-collection-title">Collections</h2>
       ${collectionControls}
     </aside>` : `${heading}<div class="room-nav">${collectionControls}${searchField}</div>`}
-    ${kind === 'film' ? '<div class="film-shelf" aria-hidden="true"><span class="film-shelf-light"></span></div>' : ''}
+    ${kind === 'film' ? '<div class="film-bay"><div class="film-rack"><div class="film-shelf" aria-hidden="true"><span class="film-shelf-light"></span></div>' : ''}
     ${kind === 'print' ? '<div class="press-backdrop" aria-hidden="true"></div><div class="press-window">' : ''}
     <section class="room-stage" tabindex="0" aria-label="Parcourir les créations">
       ${kind === 'print' ? '<div class="press-ruler" aria-hidden="true"></div>' : ''}
@@ -331,6 +331,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
         <button type="button" data-collection-step="1" aria-label="${isGallery ? 'Création suivante' : 'Page suivante'}">${mediaIcon('right')}</button>
       </div>
     </footer>
+    ${kind === 'film' ? '</div></div>' : ''}
     ${isGallery ? '<p class="museum-archive-note">D’autres créations issues des archives seront ajoutées prochainement.</p>' : ''}
   </section>`;
   const root = content.querySelector('.work-room');
@@ -650,7 +651,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
           (vacancies ? upcomingCassette().repeat(vacancies) : '');
         railSignature = signature;
       }
-      track.style.setProperty('--slots', pageSize());
+      root.style.setProperty('--slots', pageSize());
       const previousPage = filmRailCursor;
       const sliding = !grid && !bindCards && previousPage !== cursor && !reducedMotion.matches;
       if (sliding) {
