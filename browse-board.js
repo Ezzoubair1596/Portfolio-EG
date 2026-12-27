@@ -89,6 +89,15 @@ function roomCollections(kind, items) {
     if (rabat >= 0 && agadir >= 0) [allDesigns[rabat], allDesigns[agadir]] = [allDesigns[agadir], allDesigns[rabat]];
     const firstDesign = Math.max(0, allDesigns.findIndex(project => project.id === 'conception25-42'));
     const orderedDesigns = [...allDesigns.slice(firstDesign), ...allDesigns.slice(0, firstDesign)];
+    // Move the existing cards in Tous only, keeping the enrolment album intact.
+    const zoo = orderedDesigns.find(project => project.id === 'r2-extra-zoo-rabat');
+    if (zoo) {
+      const nextIds = ['added28-0590f80279fd', 'r2-extra-journee-enseignants', 'r2-extra-orientation-post-bac'];
+      const nextDesigns = nextIds.map(id => orderedDesigns.find(project => project.id === id)).filter(Boolean);
+      const lineup = orderedDesigns.filter(project => !nextDesigns.includes(project));
+      lineup.splice(lineup.indexOf(zoo) + 1, 0, ...nextDesigns);
+      return [{ name: 'Tous', items: lineup }, ...collections];
+    }
     return [{ name: 'Tous', items: orderedDesigns }, ...collections];
   }
   const collections = kind === 'film'
@@ -226,9 +235,13 @@ function roomCard(kind, project, slot, isActive, priorityCover) {
   } else if (kind === 'film') {
     extra = project.seasons ? 'film-sleeve sleeve-playlist' : 'film-sleeve';
     if (project.title.length >= 20) extra += ' sleeve-long-title';
+    // Keep the full title in the player, search results and accessible name.
+    const ticketTitle = project.id === 'photographe-peintures'
+      ? title.replace(/ \(.+\)$/, '<span class="ticket-subtitle">$&</span>')
+      : title;
     presentation = `<div class="sleeve-heading">
         <div class="sleeve-ticket" dir="${filmTitleLanguage(project.title) === 'ar' ? 'rtl' : 'ltr'}">
-          <strong lang="${filmTitleLanguage(project.title)}" dir="auto">${title}</strong>
+          <strong lang="${filmTitleLanguage(project.title)}" dir="auto">${ticketTitle}</strong>
           <span class="sleeve-ticket-stub" aria-hidden="true">${project.seasons ? playlistMark() : mediaIcon('play')}</span>
         </div>
       </div><div class="tape-slot">${cassetteShell(project, priorityCover)}</div>`;

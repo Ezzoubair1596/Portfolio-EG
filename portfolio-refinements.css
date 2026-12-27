@@ -13,10 +13,22 @@ html, body { touch-action:pan-x pan-y; }
 }
 
 #contenu[data-preview-wait] { opacity:0; pointer-events:none; }
-:root:has(.portal:not([hidden]),.preview-wait:not([hidden])) {
+:root:has(.portal:not([hidden]),.preview-wait:not([hidden])):not(:has(.book-library-room,.listening-room,.material-room)) {
   overflow:hidden; scrollbar-width:none;
 }
-:root:has(.portal:not([hidden]),.preview-wait:not([hidden]))::-webkit-scrollbar { display:none; }
+:root:has(.portal:not([hidden]),.preview-wait:not([hidden])):not(:has(.book-library-room,.listening-room,.material-room))::-webkit-scrollbar { display:none; }
+/* Give these rooms their final viewport while the entrance is still opaque. */
+:root:has(.book-library-room,.listening-room,.material-room) {
+  overflow-y:scroll;
+  scrollbar-gutter:stable;
+}
+/* On short screens the packaging body used to acquire a second scrollbar. */
+body:has(.material-room) { overflow:visible; }
+body:has(.book-library-room,.listening-room,.material-room) > .portal { width:100vw; }
+/* The vertical arrival motion must not create temporary extra scroll range. */
+#contenu:has(> :is(.book-library-room,.listening-room,.material-room)) {
+  overflow:clip;
+}
 img[data-preview-late] { opacity:0; }
 .preview-wait[hidden] { display:none; }
 .preview-wait {
@@ -1444,6 +1456,39 @@ img[data-preview-late] { opacity:0; }
 #work-preview:has(.film-description) { --media-limit:max(6rem,calc(100dvh - 10rem)); }
 .standalone-film-page:has(.film-description) .standalone-film-stage { container-type:size; }
 .standalone-film-page:has(.film-description) .standalone-film-screen { width:min(100%,calc(100cqh * var(--film-ratio))); }
+@media (max-width:680px), (any-pointer:coarse) and (max-height:680px) {
+  /* Place the note under the player, including when a film opens by direct link. */
+  #work-preview:has(.film-description) { --media-limit:max(6rem,calc(100dvh - 8rem)); }
+  :is(.preview-shell,.standalone-film-page):has(.film-description) {
+    container-type:inline-size;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:auto auto auto;
+    align-items:center;
+    align-content:center;
+    gap:.5rem;
+  }
+  :is(.preview-header,.standalone-film-header):has(.film-description) { display:contents; }
+  .preview-shell:has(.film-description) .preview-body,
+  .standalone-film-page:has(.film-description) .standalone-film-stage {
+    grid-area:2 / 1 / 3 / -1;
+    container-type:normal;
+  }
+  .standalone-film-page:has(.film-description) {
+    width:min(100%,calc((100dvh - 8rem) * 16 / 9 + 1.6rem));
+    padding:.8rem;
+  }
+  .standalone-film-page:has(.film-description) .standalone-film-screen { width:100%; }
+  .film-description {
+    grid-row:3; text-align:right; white-space:nowrap;
+    font-size:min(.9rem,3.1cqw); line-height:1.55;
+    text-rendering:geometricPrecision; -webkit-text-size-adjust:100%; text-size-adjust:100%;
+  }
+  .film-description::before { content:"ℹ️"; margin-inline-end:.4em; }
+  #work-preview[data-project-id="photographe-peintures"] #preview-title {
+    display:block; max-height:none; text-wrap:balance; text-transform:none;
+    font-size:clamp(.8rem,3.65vw,1rem); line-height:1.35; letter-spacing:normal;
+  }
+}
 
 /* Empty slots use the same case and spine, with a quiet branded sleeve. */
 .film-upcoming { pointer-events:none; }
@@ -1474,6 +1519,7 @@ img[data-preview-late] { opacity:0; }
   #contenu .film-sleeves { align-items:stretch; }
   .film-room .film-sleeve { grid-template-rows:auto 1fr; }
   .film-sleeve .sleeve-ticket strong { display:block; overflow:visible; text-wrap:pretty; }
+  .film-sleeve .ticket-subtitle { display:none; }
 }
 @media (min-width:681px) {
   .sleeve-long-title .sleeve-heading { width:94%; padding-inline:0; }
