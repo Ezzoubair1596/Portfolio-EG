@@ -843,7 +843,10 @@ function mountSeries(project, root = content, { preload = "metadata", poster = p
     list.querySelectorAll("[data-episode]").forEach(button => {
       button.setAttribute("aria-pressed", String(Number(button.dataset.episode) === index));
     });
-    description.innerHTML = `<p class="meta">${itemLabel}</p>
+    const numberedLabel = itemLabel === "الحلقة" || itemLabel === "الجزء"
+      ? `${itemLabel} ${index + 1}`
+      : itemLabel;
+    description.innerHTML = `<p class="meta">${numberedLabel}</p>
       <h2>${episode.title}</h2>${episode.summary ? `<p>${episode.summary}</p>` : ""}`;
   }
 

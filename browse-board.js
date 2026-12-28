@@ -104,7 +104,7 @@ function roomCollections(kind, items) {
     return [{ name: 'Tous', items: orderedDesigns }, ...collections];
   }
   const collections = kind === 'film'
-    ? [{ name: 'Films', items: unique.filter(project => !project.seasons) },
+    ? [{ name: 'Vidéos', items: unique.filter(project => !project.seasons) },
        { name: 'Playlists', items: unique.filter(project => project.seasons) }]
     : [...new Set(unique.map(project => project.group || 'Créations'))].map(name => ({
         name, items: unique.filter(project => (project.group || 'Créations') === name)
