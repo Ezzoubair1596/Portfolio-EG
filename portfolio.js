@@ -77,19 +77,17 @@ function supportPortfolioDialog(dialog) {
 }
 
 const supportsFocusVisible = window.CSS && CSS.supports("selector(:focus-visible)");
-// Some in-app browsers only record a new document in their native back stack.
-// Use a regular same-origin link where state-only and fragment links get skipped.
-function needsProfileDocument() {
+function isEmbeddedBrowser() {
   const ua = navigator.userAgent;
-  return /\bwv\b|FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|Bytedance|Snapchat|MicroMessenger|Line\/|LinkedInApp|Twitter|GSA\/|WebView/i.test(ua)
-    || (/AppleWebKit/i.test(ua) && !/Safari\//i.test(ua))
-    || !window.CSS || !CSS.supports("height", "100dvh");
+  return /\bwv\b|FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|Bytedance|Snapchat|MicroMessenger|Line\/|LinkedInApp|Twitter|GSA\/|WebView|Threads\/|Pinterest\//i.test(ua)
+    || (/AppleWebKit/i.test(ua) && !/Safari\//i.test(ua));
 }
-function isProfileDocument() {
-  return new URLSearchParams(location.search).get("view") === "about";
+const inAppProfile = phoneNavigation && isEmbeddedBrowser();
+function isProfileDocument(url = location) {
+  return new URLSearchParams(url.search).get("view") === "about";
 }
-function isProfileRoute() {
-  return location.hash === "#about" || (!location.hash && isProfileDocument());
+function isProfileRoute(url = location) {
+  return url.hash === "#about" || (!url.hash && isProfileDocument(url));
 }
 
 // Keep the same effects across devices. Limit speculative work, not motion.
@@ -241,7 +239,20 @@ function aboutProfileMarkup() {
   </section>`;
 }
 
-function showAbout(home, active) {
+// Let embedded browsers that expose a system close request use the same
+// action as the return button. Release it before leaving the profile.
+let profileWatcher;
+function watchProfileBack(close) {
+  profileWatcher?.destroy();
+  profileWatcher = undefined;
+  if (!close || typeof window.CloseWatcher !== "function") return;
+  try {
+    profileWatcher = new window.CloseWatcher();
+    profileWatcher.onclose = () => close.click();
+  } catch { /* URL history still handles Back. */ }
+}
+
+function showAbout(home, active, keyboard = false) {
   if (home.hasAttribute("data-about") === active) return;
   const open = home.querySelector(".about-open");
   const close = home.querySelector(".about-close");
@@ -253,21 +264,40 @@ function showAbout(home, active) {
   profile.inert = !active;
   home.scrollTop = 0;
   if (active) profile.scrollTop = 0;
-  (active ? close : open).focus({ preventScroll: true });
+  if (inAppProfile) watchProfileBack(active ? close : null);
+  if (inAppProfile && active && !keyboard) {
+    // Start touch navigation at the labelled region, leaving the button
+    // available as the first Tab stop with its normal keyboard indicator.
+    profile.tabIndex = -1;
+    profile.style.outline = "none";
+    profile.focus({ preventScroll: true });
+  } else {
+    (active ? close : open).focus({ preventScroll: true });
+  }
 }
 
 function mountAboutProfile(home) {
   const link = home.querySelector(".about-open");
   if (!phoneNavigation) {
     link.addEventListener("click", () => showAbout(home, true));
-  } else if (needsProfileDocument()) {
+  } else if (inAppProfile || !window.CSS || !CSS.supports("height", "100dvh")) {
     const url = new URL(location.href);
     url.searchParams.set("view", "about");
     url.hash = "";
     link.href = url.href;
     link.addEventListener("click", event => {
       if (!plainActivation(event)) return;
-      // A history restore may reload the home document instead of using bfcache.
+      if (inAppProfile) {
+        event.preventDefault();
+        if (home.hasAttribute("data-about")) return;
+        // Record a distinct URL during the tap without unloading the playing audio.
+        try {
+          history.pushState({ portfolioDepth:0, portfolioAbout:true }, "", link.href);
+        } catch { /* WebViews that restrict history can still open and close in place. */ }
+        showAbout(home, true, event.detail === 0);
+        return;
+      }
+      // Keep the regular document navigation on older standalone browsers.
       history.replaceState({ ...history.state, portfolioHomeReady:true }, "");
     });
   }
@@ -288,7 +318,10 @@ function mountAboutProfile(home) {
   }
   home.querySelector(".about-close").addEventListener("click", exitAbout);
   home.addEventListener("keydown", event => {
-    if (event.key === "Escape") exitAbout();
+    if (event.key === "Escape" && home.hasAttribute("data-about")) {
+      if (inAppProfile) event.preventDefault();
+      exitAbout();
+    }
   });
   if (isProfileRoute()) showAbout(home, true);
 }
@@ -533,6 +566,7 @@ function mountNetwork() {
 
   const stopMeasurement = watchPortfolioSize(network, measure);
   disposeView = () => {
+    if (inAppProfile) watchProfileBack(null);
     stopMeasurement();
     clearTimeout(arrivalCleanup);
     clearTimeout(paintDelay);
@@ -1967,7 +2001,7 @@ window.addEventListener("hashchange", async event => {
   const generation=++bookHashGeneration;
   const home = content.querySelector(".home");
   if (home && !journey && (isProfileRoute() ||
-      (event.oldURL?.endsWith("#about") && ["", "#accueil"].includes(location.hash)))) {
+      (["", "#accueil"].includes(location.hash) && event.oldURL && isProfileRoute(new URL(event.oldURL))))) {
     if (location.hash === "#about" && !history.state?.portfolioAbout) {
       history.replaceState({ portfolioDepth:0, portfolioAbout:true }, "");
     }
