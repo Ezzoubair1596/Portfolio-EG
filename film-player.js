@@ -15,7 +15,7 @@ function mediaIcon(name) {
 function filmPlayerMarkup(src, poster, label, vertical = false, portraitFeature = false, preload = "metadata") {
   return `<div class="film-player${vertical ? " film-player-portrait" : ""}${portraitFeature ? " film-player-portrait-feature" : ""}" role="group" aria-label="Lecteur vidéo">
     <div class="film-surface">
-      <video controls playsinline preload="${preload}"${src ? ` src="${src}"` : ""}${poster ? ` poster="${poster}"` : ""} aria-label="${label}"></video>
+      <video controls playsinline webkit-playsinline preload="${preload}"${src ? ` src="${src}"` : ""}${poster ? ` poster="${poster}"` : ""} aria-label="${label}"></video>
       <div class="film-loader" role="status" aria-label="Chargement de la vidéo" hidden><img src="assets/eg-spine.webp" alt=""></div>
       <button class="film-start" type="button" data-film-play aria-label="Lire la vidéo" hidden>${mediaIcon("play")}</button>
       <div class="film-transport" hidden>
@@ -56,8 +56,12 @@ function mountFilmPlayer(root, {coverFade = false, fallbackSource} = {}) {
   let changingFullscreen = false;
   let orientationLocked = false;
   const portraitPlayer = player.classList.contains("film-player-portrait");
-  const phoneViewport = () => matchMedia("(max-width: 680px)").matches ||
-    (matchMedia("(any-pointer: coarse)").matches && Math.min(screen.width, screen.height) <= 680);
+  let phoneSession = null;
+  const appleTouch = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const phoneViewport = () => appleTouch || matchMedia("(max-width: 680px)").matches ||
+    ((navigator.maxTouchPoints > 0 || matchMedia("(any-pointer: coarse)").matches) &&
+      Math.min(screen.width, screen.height, innerWidth, innerHeight) <= 680);
 
   function syncOrientation() {
     const portraitVideo = video.videoWidth && video.videoHeight ? video.videoHeight > video.videoWidth : portraitPlayer;
@@ -116,51 +120,141 @@ function mountFilmPlayer(root, {coverFade = false, fallbackSource} = {}) {
       orientationLocked = false;
       screen.orientation?.unlock?.();
     }
-    if (!active) player.removeAttribute("data-phone-fullscreen");
+    if (!active && !phoneSession) player.removeAttribute("data-phone-fullscreen");
     syncOrientation();
     label(full, active ? "Quitter le plein écran" : "Plein écran", active ? "contract" : "expand");
     full.setAttribute("aria-pressed", String(Boolean(active)));
     wake();
   }
 
-  function closeImmersive() {
-    if (player.hasAttribute("popover")) {
-      player.hidePopover();
-      player.removeAttribute("popover");
+  // Keep the phone's viewing session independent of native fullscreen. Some
+  // browsers leave the top layer before reporting their new orientation.
+  function startPhoneSession() {
+    const dialog = player.closest("dialog");
+    const viewport = window.visualViewport;
+    const dynamicHeight = window.CSS?.supports("height", "100dvh");
+    const hosts = [];
+    let exitTimer, settleTimer;
+    let portrait = innerHeight > innerWidth;
+    let lastTurn = -Infinity;
+    let native = false;
+    const session = { enterInline, stop, onNativeChange };
+    phoneSession = session;
+    player.setAttribute("data-phone-fullscreen", "");
+    syncOrientation();
+
+    function fit() {
+      // Let CSS handle both axes during a turn. Only older WebViews need a
+      // measured height because their vh also includes the browser bars.
+      if (!dynamicHeight && player.hasAttribute("data-film-immersive")) {
+        player.style.setProperty("--film-h", (viewport?.height || innerHeight) + "px");
+      }
     }
-    player.removeAttribute("data-film-immersive");
+    function update(event) {
+      const nowPortrait = innerHeight > innerWidth;
+      if (nowPortrait !== portrait || event?.type === "orientationchange" || event?.type === "change") {
+        portrait = nowPortrait;
+        lastTurn = performance.now();
+        clearTimeout(exitTimer);
+        wake();
+      }
+      if (!dynamicHeight) {
+        fit();
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(fit, 350);
+      }
+      if (player.hasAttribute("popover") && !player.matches(":popover-open")) enterInline();
+    }
+    function enterInline() {
+      if (phoneSession !== session || !player.isConnected) return;
+      player.setAttribute("data-film-immersive", "");
+      if (player.showPopover && !hosts.length) {
+        player.setAttribute("popover", "manual");
+        try { player.showPopover(); }
+        catch { player.removeAttribute("popover"); }
+      }
+      // Without a top layer, a transformed ancestor would clip position:fixed.
+      if (!player.hasAttribute("popover") && !hosts.length) {
+        for (let node = player.parentElement; node; node = node.parentElement) {
+          node.setAttribute("data-film-host", "");
+          hosts.push(node);
+          if (node === dialog || node === document.body) break;
+        }
+      }
+      fit();
+      full.focus({preventScroll:true});
+      syncFull();
+    }
+    function onNativeChange() {
+      if (document.fullscreenElement === player) { native = true; return; }
+      if (!native) return;
+      native = false;
+      if (!player.isConnected || document.fullscreenElement) { stop(); return; }
+      update();
+      enterInline();
+      // Give a pending orientation event a chance to arrive. A normal system
+      // exit without a turn should still return to the inline preview.
+      if (performance.now() - lastTurn > 750) exitTimer = setTimeout(stop, 500);
+    }
+    function stop() {
+      if (phoneSession !== session) return;
+      phoneSession = null;
+      observer.disconnect();
+      clearTimeout(exitTimer);
+      clearTimeout(settleTimer);
+      for (const [target, type, handler] of listeners) target?.removeEventListener?.(type, handler);
+      if (player.hasAttribute("popover")) {
+        try { player.hidePopover(); } catch {}
+        player.removeAttribute("popover");
+      }
+      for (const host of hosts) host.removeAttribute("data-film-host");
+      player.removeAttribute("data-film-immersive");
+      player.removeAttribute("data-phone-fullscreen");
+      player.style.removeProperty("--film-h");
+      syncFull();
+    }
+    const listeners = [
+      [window, "resize", update], [window, "orientationchange", update],
+      [screen.orientation, "change", update], [viewport, "resize", update],
+      [video, "webkitendfullscreen", update], [player, "toggle", update],
+      [player, "fullscreenchange", onNativeChange],
+      [dialog, "close", stop]
+    ];
+    for (const [target, type, handler] of listeners) target?.addEventListener?.(type, handler);
+    const observer = new MutationObserver(() => {
+      if (!player.isConnected || (dialog && !dialog.open)) stop();
+    });
+    for (let node = player.parentElement; node; node = node.parentElement) {
+      observer.observe(node, {childList:true});
+    }
+    return session;
   }
 
   async function toggleFull() {
     if (changingFullscreen) return;
     changingFullscreen = true;
     try {
-      if (document.fullscreenElement === player) await document.exitFullscreen();
-      else if (player.hasAttribute("data-film-immersive")) closeImmersive();
+      if (document.fullscreenElement === player) {
+        phoneSession?.stop();
+        await document.exitFullscreen();
+      } else if (phoneSession) phoneSession.stop();
       else if (video.webkitDisplayingFullscreen) video.webkitExitFullscreen?.();
       else {
-        const phone = phoneViewport();
-        player.toggleAttribute("data-phone-fullscreen", phone);
-        syncOrientation();
-        if (document.fullscreenEnabled && player.requestFullscreen) {
+        const session = phoneViewport() ? startPhoneSession() : null;
+        // On iOS keep playsinline and the same video element throughout a turn.
+        if (!appleTouch && document.fullscreenEnabled && player.requestFullscreen) {
           try { await player.requestFullscreen(); } catch {}
         }
         if (document.fullscreenElement === player) {
+          session?.onNativeChange();
           if (player.hasAttribute("data-film-landscape") && screen.orientation?.lock) {
             screen.orientation.lock("landscape").then(() => {
               if (document.fullscreenElement === player) orientationLocked = true;
               else screen.orientation.unlock?.();
             }).catch(() => {});
           }
-        } else if (phone && player.isConnected) {
-          player.setAttribute("data-film-immersive", "");
-          if (player.showPopover) {
-            player.setAttribute("popover", "manual");
-            try { player.showPopover(); }
-            catch { player.removeAttribute("popover"); }
-          }
-          full.focus({preventScroll:true});
-        } else if (video.webkitEnterFullscreen) {
+        } else if (session) session.enterInline();
+        else if (video.webkitEnterFullscreen) {
           try { video.webkitEnterFullscreen(); } catch {}
         }
       }
@@ -304,6 +398,7 @@ function mountFilmPlayer(root, {coverFade = false, fallbackSource} = {}) {
   video.addEventListener("loadedmetadata", syncOrientation);
   video.addEventListener("webkitbeginfullscreen", syncFull);
   video.addEventListener("webkitendfullscreen", syncFull);
+  player.addEventListener("pointerdown", wake);
   player.addEventListener("pointermove", wake);
   player.addEventListener("focusin", wake);
   player.addEventListener("keydown", event => {
@@ -311,8 +406,7 @@ function mountFilmPlayer(root, {coverFade = false, fallbackSource} = {}) {
     if (event.key === "Escape" && player.hasAttribute("data-film-immersive")) {
       event.preventDefault();
       event.stopPropagation();
-      closeImmersive();
-      syncFull();
+      phoneSession?.stop();
       return;
     }
     if (event.target.matches("input") || (event.target.closest("button") && [" ", "Enter"].includes(event.key))) return;

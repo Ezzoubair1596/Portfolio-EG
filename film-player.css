@@ -88,28 +88,46 @@
 }
 .film-player:focus-visible, .film-player :focus-visible { outline: 2px solid #fff3d9; outline-offset: -2px; }
 .film-player:is(:fullscreen,[data-film-immersive]) {
-  width:100vw; height:100vh; height:100dvh; max-width:none; max-height:none;
-  margin:0; padding:0; border:0; border-radius:0; box-shadow:none; background:#09080a;
+  --film-h:100vh;
+  width:100vw; height:var(--film-h); max-width:none; max-height:none;
+  margin:0; padding:0; border:0 !important; border-radius:0 !important;
+  overflow:hidden !important; box-shadow:none !important; background:#09080a;
 }
-.film-player[data-film-immersive] { position:fixed; inset:0; z-index:100; }
+@supports (height:100dvh) {
+  .film-player:is(:fullscreen,[data-film-immersive]) { --film-h:100dvh; }
+}
+.film-player[data-film-immersive] {
+  position:fixed; inset:0 auto auto 0; z-index:2147483647;
+  width:100vw !important; height:var(--film-h,100vh) !important;
+  overscroll-behavior:none; touch-action:none;
+}
 .film-player:is(:fullscreen,[data-film-immersive])::backdrop { background:#09080a; }
-.film-player:is(:fullscreen,[data-film-immersive]) :is(video,.film-playback-cover) { object-fit:contain !important; }
+.film-player:is(:fullscreen,[data-film-immersive]) .film-surface :is(video,.film-playback-cover) { object-fit:contain !important; }
+.film-player:is(:fullscreen,[data-film-immersive])>.film-poster-button { display:none; }
 .film-player:is(:fullscreen,[data-film-immersive]) .film-transport {
-  padding:.7rem max(2.5vw,1rem) max(.7rem,env(safe-area-inset-bottom));
+  padding:.7rem max(2.5vw,1rem,env(safe-area-inset-right)) max(.7rem,env(safe-area-inset-bottom)) max(2.5vw,1rem,env(safe-area-inset-left));
 }
 :root:has(.film-player[data-film-immersive]) { overflow:hidden; }
+/* Legacy browsers without popovers need a viewport-relative containing block. */
+[data-film-host] {
+  transform:none !important; translate:none !important; rotate:none !important; scale:none !important;
+  contain:none !important; container-type:normal !important; will-change:auto !important;
+  perspective:none !important; filter:none !important; -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important; clip-path:none !important; animation:none !important;
+  transition:none !important; overflow:visible !important;
+}
+dialog[data-film-host], body[data-film-host] { overflow:hidden !important; }
 @media (orientation:portrait) {
   .film-player[data-film-landscape]:is(:fullscreen,[data-film-immersive]) .film-surface {
-    inset:50% auto auto 50%; width:100dvh; height:100vw;
+    inset:50% auto auto 50%; width:var(--film-h,100vh); height:100vw;
     transform:translate(-50%,-50%) rotate(90deg);
+  }
+  .film-player[data-film-landscape] .film-transport {
+    padding-right:max(1rem,env(safe-area-inset-bottom));
+    padding-left:max(1rem,env(safe-area-inset-top));
   }
 }
 .work-preview:has(> .tape-flight) .film-player :is(.film-start,.film-transport) { visibility:hidden; }
-@media (orientation:portrait) and (max-width:680px) {
-  .audio-opening:has(.film-player[data-film-immersive]:not([popover])) .opening-stage {
-    position:static; animation:none; translate:none; rotate:none;
-  }
-}
 .film-player-portrait .film-volume { display: none !important; }
 @media (max-width: 520px) {
   .film-player input.film-volume { display: none; }
