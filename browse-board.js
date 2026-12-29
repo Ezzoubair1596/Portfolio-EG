@@ -278,6 +278,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
     }
   }
   const smallScreen = matchMedia('(max-width: 680px)');
+  const landscapeGrid = matchMedia('(orientation:landscape) and (max-height:540px) and (max-width:680px) and (any-pointer:coarse)');
   const tabletFilm = matchMedia('(min-width: 681px) and (max-width: 1080px)');
   const mobileGrid = () => smallScreen.matches && kind !== 'museum';
   const pageSize = () => {
@@ -657,8 +658,8 @@ function mountBrowseBoard(category, items, initialDesignId) {
     }
     let bindCards = true;
     if (kind === 'film') {
-      // Phones scroll through a two-column grid. Larger screens page by shelf.
-      const columns = grid ? 2 : pageSize();
+      // Fill only the remaining places on the current row or shelf.
+      const columns = grid ? (landscapeGrid.matches ? 4 : 2) : pageSize();
       const vacancies = query ? 0 : (columns - records.length % columns) % columns;
       const signature = JSON.stringify([columns, vacancies, ...records.map(projectHref)]);
       bindCards = signature !== railSignature;
@@ -958,6 +959,7 @@ function mountBrowseBoard(category, items, initialDesignId) {
   };
   smallScreen.addEventListener('change', resize);
   if (kind === 'film') tabletFilm.addEventListener('change', resize);
+  if (kind === 'film') landscapeGrid.addEventListener('change', resize);
   render();
   disposeView = () => {
     printObserver?.disconnect();
@@ -979,5 +981,6 @@ function mountBrowseBoard(category, items, initialDesignId) {
     keyboardScope.removeEventListener('keydown', onRoomKey);
     smallScreen.removeEventListener('change', resize);
     if (kind === 'film') tabletFilm.removeEventListener('change', resize);
+    if (kind === 'film') landscapeGrid.removeEventListener('change', resize);
   };
 }

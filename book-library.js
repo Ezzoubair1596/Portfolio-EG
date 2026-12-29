@@ -322,7 +322,8 @@ function mountPublishedBook(project, category) {
   if(project.foldedBrochure){mountFoldedBrochure(project,category);return;}
   const arabic = project.language === "ar";
   const indices = bookPreviewIndices(project);
-  const phoneReader = matchMedia("(max-width: 680px) and (orientation: portrait)").matches;
+  const phoneReader = matchMedia("(max-width: 680px) and (orientation: portrait)");
+  const widePhone = matchMedia("(orientation: landscape) and (max-height:540px) and (max-width:1200px) and (any-pointer:coarse)");
   const groups = pdfPageGroups(project);
   const labels = arabic
     ? { previous:"السابقة",next:"التالية",page:"صفحة",fullscreen:"ملء الشاشة",fit:"الخروج من ملء الشاشة",zoom:"تكبير المعاينة" }
@@ -334,7 +335,7 @@ function mountPublishedBook(project, category) {
       '<div class="reader-book-name" ' + (arabic ? 'lang="ar" dir="rtl"' : '') + '><p>' + project.format + '</p><h1 id="title" tabindex="-1">' + bookTitleMarkup(project) + '</h1>' + (project.bookVideos ? '<div class="reader-video-actions">' + project.bookVideos.map((video,index)=>'<button type="button" data-book-video="'+index+'">'+mediaIcon("play")+video.label+'</button>').join("")+'</div>' : '') +
       (project.description ? '<details class="mobile-book-description"><summary>' + (arabic ? 'عن الكتاب' : 'À propos du livre') + '</summary><div>' + browseSafe(project.description) + '</div></details>' : '') + '</div></header>' +
     '<section class="pdf-reader"' + (project.preimposedSpreads ? ' data-preimposed-spreads' : '') +
-      (phoneReader ? ' data-phone-reader' : '') + ' aria-label="' + (arabic ? "معاينة الكتاب" : "Aperçu du livre") + '">' +
+      (phoneReader.matches ? ' data-phone-reader' : '') + ' aria-label="' + (arabic ? "معاينة الكتاب" : "Aperçu du livre") + '">' +
       '<div class="pdf-viewport"><div class="pdf-space"><div class="pdf-canvas" tabindex="0"><div class="pdf-sheet">' + pdfSpreadMarkup(project,groups[0]) + '</div></div></div></div>' +
       '<nav class="pdf-toolbar" aria-label="' + (arabic ? "تصفح الصفحات" : "Feuilleter les pages") + '">' +
         '<div class="pdf-turn-controls"><button type="button" data-pdf-step="-1">' + labels.previous + '</button><span class="pdf-position" aria-live="polite"></span><button type="button" data-pdf-step="1">' + labels.next + '</button></div>' +
@@ -355,7 +356,8 @@ function mountPublishedBook(project, category) {
   function measure() {
     const page = project.pages[groups[position][0]];
     const ratio = page.width / page.height * (project.preimposedSpreads ? 1 : 2);
-    const margin = phoneReader ? 14 : 32;
+    reader.toggleAttribute("data-phone-reader", phoneReader.matches);
+    const margin = widePhone.matches ? 12 : phoneReader.matches ? 14 : 32;
     const width = Math.min(Math.max(1,viewport.clientWidth - margin),Math.max(1,viewport.clientHeight - margin) * ratio);
     const pixelRatio=window.devicePixelRatio||1;
     canvas.style.width = Math.max(2,Math.round(width*zoom*pixelRatio/2)*2)/pixelRatio + "px";

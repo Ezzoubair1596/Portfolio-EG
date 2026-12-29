@@ -50,7 +50,8 @@ function resolveMaterialImage(source) {
 
  const request = new Promise((resolve, reject) => {
   const script = document.createElement('script');
-  script.src = source + '.js';
+  const updated = /\/contoire\/view-(01|04|07|10)\.webp$/.test(source);
+  script.src = source + '.js' + (updated ? '?v=132' : '');
   script.onload = () => {
    script.remove();
    const data = materialImages.get(source);
@@ -73,7 +74,7 @@ function loadProductViewer() {
  if (!productViewerModule) {
   productViewerModule = new Promise((resolve, reject) => {
    const script = document.createElement('script');
-   script.src = 'product-viewer.js?v=128';
+   script.src = 'product-viewer.js?v=132';
    script.onload = () => resolve(window.PortfolioProductViewer);
    script.onerror = () => {
     script.remove();
@@ -257,7 +258,7 @@ function mountProductStudio(category,items,saved,loadViewerModule=loadProductVie
    const title=v.title.replace('Visuel ',''),selected=index===variant;
    const swatch=['labels','vest','shirt'].includes(current.kind);
    const preview=swatch?'<span class="material-color-swatch" style="--swatch-color:'+v.color+'" aria-hidden="true"></span>':'<span class="material-variant-preview"'+(v.color?' style="--variant-color:'+v.color+'"':'')+'>'+materialSymbol(current.icon)+'</span>';
-   return '<button type="button" data-material-variant="'+index+'" aria-label="'+title+'" aria-pressed="'+selected+'">'+(compact?'<img class="material-variant-mini" src="'+browseSafe(v.thumb||v.image)+'" loading="lazy" decoding="async" alt="">':preview+'<span>'+title+'</span>')+'</button>';
+   return '<button type="button" data-material-variant="'+index+'" aria-label="'+title+'" aria-pressed="'+selected+'">'+(compact?'<img class="material-variant-mini" src="'+browseSafe(v.thumb || (current.id==='contoire' ? v.image.replace('/view-', '/thumb-') : v.image))+'" loading="lazy" decoding="async" alt="">':preview+'<span>'+title+'</span>')+'</button>';
   }).join('');
   variants.querySelectorAll('[data-material-variant]').forEach(button=>button.addEventListener('click',()=>{variant=Number(button.dataset.materialVariant);remembered.set(current.id,{option,variant});markVariants();if(current.kind!=='labels')renderStage();}));
  }

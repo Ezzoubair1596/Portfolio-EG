@@ -14250,12 +14250,29 @@ var PortfolioProductViewer = (() => {
     const mat = (color, extra = {}) => new pd({ color, roughness: 0.78, metalness: 0, ...extra });
     if (kind === "soap") {
       const profile = variant.profile.slice().reverse().map((p2) => new Jn(p2.radius / 2233 * 0.7, 1.05 - (p2.y - 3020) / 7229 * 2.1));
-      profile.unshift(new Jn(0, -1.05));
+      // A flat moulded foot with a shallow recessed centre. End the wrap above
+      // the contact ring so the last row of ink never converges at the pole.
+      profile.shift();
+      profile.unshift(new Jn(0, -1.033), new Jn(.18, -1.033),
+        new Jn(.206, -1.039), new Jn(.221, -1.05), new Jn(.25, -1.05),
+        new Jn(.272, -1.044), new Jn(.272, -1.044));
       profile.push(new Jn(0.24, 1.09));
       const body = new hu(profile, 96, -Math.PI, 2 * Math.PI);
       const positions = body.attributes.position, uv = body.attributes.uv;
       for (let i2 = 0; i2 < positions.count; i2++) {
-        uv.setY(i2, Zn.clamp((positions.getY(i2) + 1.05) / 2.1, 0, 1));
+        const row = i2 % profile.length;
+        if (row < 6) uv.setXY(i2, .24, .034);
+        else uv.setY(i2, Zn.clamp((positions.getY(i2) + 1.05) / 2.1, .022, 1));
+      }
+      // Both UV islands meet on the same edge. Share a smooth normal there.
+      const normals = body.attributes.normal;
+      for (let i = 5; i < positions.count; i += profile.length) {
+        const x = normals.getX(i) + normals.getX(i + 1);
+        const y = normals.getY(i) + normals.getY(i + 1);
+        const z = normals.getZ(i) + normals.getZ(i + 1);
+        const length = Math.hypot(x, y, z) || 1;
+        normals.setXYZ(i, x / length, y / length, z / length);
+        normals.setXYZ(i + 1, x / length, y / length, z / length);
       }
       const wrap = await texture(variant.bodyMap);
       wrap.wrapS = pt;
